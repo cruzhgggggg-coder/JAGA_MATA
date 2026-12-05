@@ -55,7 +55,10 @@ class OverlayService : android.app.Service() {
     override fun onCreate() {
         super.onCreate()
         windowManager = getSystemService(WINDOW_SERVICE) as? WindowManager
-        KikoVoiceHelper.initialize(this)
+        // Init suara tidak boleh membunuh service (Android 16: AudioFocusRequest
+        // tanpa listener → IllegalStateException → force-close saat buka app).
+        runCatching { KikoVoiceHelper.initialize(this) }
+            .onFailure { Log.w("OverlayService", "KikoVoice init gagal: ${it.message}") }
         // Poin #6: satu WARNING = banner + suara Kiko bersamaan (hook sudah
         // digate AlertScheduler di requestLevel → maks 1x/menit).
         warningAlertHook = { ctx, reason -> KikoVoiceHelper.playWarning(ctx, reason) }

@@ -35,34 +35,40 @@ object KikoVoiceHelper {
 
     fun initialize(context: Context) {
         val appContext = context.applicationContext
-        if (player == null) {
-            player =
-                KikoVoicePlayer(appContext).also { p ->
-                    p.setTtsFallback { text, force -> speakTts(appContext, text, force) }
-                    p.initialize()
-                }
-        } else {
-            player?.initialize()
-        }
-        if (tts != null) return
-        tts =
-            TextToSpeech(appContext) { status ->
-                if (status == TextToSpeech.SUCCESS) {
-                    val localeId = Locale("id", "ID")
-                    val langResult = tts?.setLanguage(localeId)
-                    if (langResult == TextToSpeech.LANG_MISSING_DATA || langResult == TextToSpeech.LANG_NOT_SUPPORTED) {
-                        Log.w(TAG, "Bahasa Indonesia tidak tersedia pada engine TTS, menggunakan bahasa default")
-                        tts?.language = Locale.getDefault()
+        // SoundPool / TTS / audio focus — kegagalan salah satunya tidak boleh
+        // melempar ke pemanggil (OverlayService.onCreate = force-close).
+        runCatching {
+            if (player == null) {
+                player =
+                    KikoVoicePlayer(appContext).also { p ->
+                        p.setTtsFallback { text, force -> speakTts(appContext, text, force) }
+                        p.initialize()
                     }
-                    // Karakter Kiko (poin #6): tempo sedikit pelan, nada lebih tinggi.
-                    tts?.setSpeechRate(0.9f)
-                    tts?.setPitch(1.3f)
-                    isReady = true
-                    Log.i(TAG, "Kiko Voice TTS siap digunakan")
-                } else {
-                    Log.e(TAG, "Gagal menginisialisasi TextToSpeech: status=$status")
-                }
+            } else {
+                player?.initialize()
             }
+        }.onFailure { Log.w(TAG, "Player init gagal: ${it.message}") }
+        if (tts != null) return
+        runCatching {
+            tts =
+                TextToSpeech(appContext) { status ->
+                    if (status == TextToSpeech.SUCCESS) {
+                        val localeId = Locale("id", "ID")
+                        val langResult = tts?.setLanguage(localeId)
+                        if (langResult == TextToSpeech.LANG_MISSING_DATA || langResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+                            Log.w(TAG, "Bahasa Indonesia tidak tersedia pada engine TTS, menggunakan bahasa default")
+                            tts?.language = Locale.getDefault()
+                        }
+                        // Karakter Kiko (poin #6): tempo sedikit pelan, nada lebih tinggi.
+                        tts?.setSpeechRate(0.9f)
+                        tts?.setPitch(1.3f)
+                        isReady = true
+                        Log.i(TAG, "Kiko Voice TTS siap digunakan")
+                    } else {
+                        Log.e(TAG, "Gagal menginisialisasi TextToSpeech: status=$status")
+                    }
+                }
+        }.onFailure { Log.w(TAG, "TTS init gagal: ${it.message}") }
     }
 
     /**

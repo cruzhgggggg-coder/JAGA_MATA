@@ -64,11 +64,20 @@ class KikoVoicePlayer(
                 .build()
         audioManager = appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            // Android 16 (SDK 36): AudioFocusRequest.build() melempar IllegalStateException
+            // bila DELAY_OK / pause-on-duck dipasang tanpa OnAudioFocusChangeListener.
+            // Klip Kiko pendek → delayed focus tidak diperlukan; listener no-op
+            // tetap dipasang agar GAIN_TRANSIENT_MAY_DUCK valid di semua OEM.
             focusRequest =
-                AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
-                    .setAudioAttributes(attrs)
-                    .setAcceptsDelayedFocusGain(true)
-                    .build()
+                try {
+                    AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                        .setAudioAttributes(attrs)
+                        .setOnAudioFocusChangeListener { /* no-op: klip pendek, tidak perlu reaksi */ }
+                        .build()
+                } catch (t: Throwable) {
+                    Log.w(TAG, "AudioFocusRequest gagal dibuat: ${t.message}")
+                    null
+                }
         }
         preloadClips()
         loaded = true
