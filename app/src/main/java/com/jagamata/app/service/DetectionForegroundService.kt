@@ -131,52 +131,67 @@ class DetectionForegroundService : LifecycleService() {
             stopSelf()
             return
         }
-        database = AppDatabase.getInstance(this)
-        settings = SettingsRepository(this)
-        aggregator = CycleAggregator()
-        stateMachine = DetectionStateMachine()
-        val modelPitch = ModelPitchBackend(this)
-        modelPitchBackend = modelPitch
-        val pitchBackend =
-            PitchBackendFactory.resolve(
-                useTfliteFlag = BuildConfig.USE_TFLITE_PITCH,
-                tfliteModelAvailable = ModelPitchBackend.modelExists(this),
-                tflite = modelPitch,
-            )
-        detector = FaceDetectorManager(this, pitchBackend) { result -> onDetection(result) }
-        lightMonitor = com.jagamata.app.detection.LightMonitor(this)
-        lifecycleScope.launch {
-            settings.focalPx.collect { saved ->
-                detector.focalPx = if (saved > 0f) saved else SettingsRepository.DEFAULT_FOCAL_PX
-            }
-        }
-        lifecycleScope.launch {
-            // T9 + M25: satu sumber ambang/zona — state machine dan agregator
-            // menerima objek Thresholds yang sama dari Flow pengaturan.
-            combine(
-                settings.closeThresholdCm,
-                settings.luxThreshold,
-                settings.pitchThresholdDeg,
-            ) { close, lux, pitch -> Thresholds.fromClose(close, lux, pitch) }
-                .collect { thresholds ->
-                    activeThresholds = thresholds
-                    stateMachine.updateThresholds(thresholds)
-                    aggregator.thresholds = thresholds
+        // Naikkan foreground SEBELUM init berat (Room/migrasi, detector).
+        // startForegroundService → onCreate → startForeground harus ≤ ~5 dtk;
+        // tanpa ini HP ketat (HyperOS/Android 14+) force-close saat kalibrasi.
+        startForegroundWithNotification()
+        try {
+            database = AppDatabase.getInstance(this)
+            settings = SettingsRepository(this)
+            aggregator = CycleAggregator()
+            stateMachine = DetectionStateMachine()
+            val modelPitch = ModelPitchBackend(this)
+            modelPitchBackend = modelPitch
+            val pitchBackend =
+                PitchBackendFactory.resolve(
+                    useTfliteFlag = BuildConfig.USE_TFLITE_PITCH,
+                    tfliteModelAvailable = ModelPitchBackend.modelExists(this),
+                    tflite = modelPitch,
+                )
+            detector = FaceDetectorManager(this, pitchBackend) { result -> onDetection(result) }
+            lightMonitor = com.jagamata.app.detection.LightMonitor(this)
+            lifecycleScope.launch {
+                settings.focalPx.collect { saved ->
+                    detector.focalPx = if (saved > 0f) saved else SettingsRepository.DEFAULT_FOCAL_PX
                 }
-        }
-        lifecycleScope.launch {
-            settings.childAge.collect { age ->
-                detector.setChildAge(age)
+            }
+            lifecycleScope.launch {
+                // T9 + M25: satu sumber ambang/zona — state machine dan agregator
+                // menerima objek Thresholds yang sama dari Flow pengaturan.
+                combine(
+                    settings.closeThresholdCm,
+                    settings.luxThreshold,
+                    settings.pitchThresholdDeg,
+                ) { close, lux, pitch -> Thresholds.fromClose(close, lux, pitch) }
+                    .collect { thresholds ->
+                        activeThresholds = thresholds
+                        stateMachine.updateThresholds(thresholds)
+                        aggregator.thresholds = thresholds
+                    }
+            }
+            lifecycleScope.launch {
+                settings.childAge.collect { age ->
+                    detector.setChildAge(age)
+                }
+            }
+            if (sessionStartEpochMs == 0L) {
+                sessionStartEpochMs = System.currentTimeMillis()
+            }
+            registerScreenReceiver()
+            registerOrientationListener()
+            // M20: sesi baru dimulai dalam kondisi sehat sampai terbukti sebaliknya.
+            _cameraHealthy.value = true
+            _isRunning.value = true
+        } catch (t: Throwable) {
+            // Init gagal (mis. DB korup) — jangan biarkan exception merambat
+            // ke proses utama (force-close). Matikan service dengan notif jelas.
+            Log.e(TAG, "onCreate init gagal: ${t.message}", t)
+            _isRunning.value = false
+            runCatching {
+                stopForeground(Service.STOP_FOREGROUND_REMOVE)
+                stopSelf()
             }
         }
-        if (sessionStartEpochMs == 0L) {
-            sessionStartEpochMs = System.currentTimeMillis()
-        }
-        registerScreenReceiver()
-        registerOrientationListener()
-        // M20: sesi baru dimulai dalam kondisi sehat sampai terbukti sebaliknya.
-        _cameraHealthy.value = true
-        _isRunning.value = true
     }
 
     override fun onStartCommand(
@@ -195,6 +210,8 @@ class DetectionForegroundService : LifecycleService() {
             stopSelf()
             return Service.START_NOT_STICKY
         }
+        // Foreground sudah diangkat di onCreate; panggil ulang hanya untuk
+        // menyegarkan notifikasi (idempoten pada Android).
         startForegroundWithNotification()
         if (initialized) {
             // Idempoten: intent start() berulang tidak boleh me-re-init detector

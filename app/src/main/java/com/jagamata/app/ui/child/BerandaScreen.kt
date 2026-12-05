@@ -576,11 +576,14 @@ fun BerandaScreen(
     // M9: streak = hari berturut-turut dengan siklus valid (>0 sampel) saja.
     // #9: clock injeksi â€” "hari ini" bisa digeser Time Travel / FakeClock.
     LaunchedEffect(clock) {
-        val db = com.jagamata.app.data.AppDatabase.getInstance(context)
-        val stats = com.jagamata.app.data.StatsRepository(db, clock)
-        avgDistanceCm = stats.avgDistanceCmToday()?.toInt() ?: 0
-        playTimeMinutes = stats.playTimeMinutesToday()
-        streakDays = stats.consecutiveActiveDays()
+        // Gagal baca DB tidak boleh force-close Beranda — tampilkan 0 dulu.
+        runCatching {
+            val db = com.jagamata.app.data.AppDatabase.getInstance(context)
+            val stats = com.jagamata.app.data.StatsRepository(db, clock)
+            avgDistanceCm = stats.avgDistanceCmToday()?.toInt() ?: 0
+            playTimeMinutes = stats.playTimeMinutesToday()
+            streakDays = stats.consecutiveActiveDays()
+        }
     }
 
     // M22: chip status = status nyata dari rata-rata jarak hari ini vs zona ambang aktif.

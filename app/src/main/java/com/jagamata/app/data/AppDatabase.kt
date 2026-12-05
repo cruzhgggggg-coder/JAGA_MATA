@@ -1,6 +1,7 @@
 package com.jagamata.app.data
 
 import android.content.Context
+import android.util.Log
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -34,31 +35,82 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun dailyDao(): DailyDao
 
     companion object {
+        private const val TAG = "AppDatabase"
         const val DB_NAME = "jagamata.db"
 
         /**
          * Poin #10: kolom verifikasi waktu pada `check_snapshots`.
-         * Migrasi EKSPLISIT (ALTER TABLE) — tidak mengandalkan destructive fallback.
+         * Migrasi EKSPLISIT (ALTER TABLE) — idempoten: kolom boleh sudah ada
+         * bila proses pernah terpotong di tengah migrasi sebelumnya.
          */
         val MIGRATION_1_2: Migration =
             object : Migration(1, 2) {
                 override fun migrate(database: SupportSQLiteDatabase) {
-                    database.execSQL("ALTER TABLE check_snapshots ADD COLUMN verifiedAtMs INTEGER")
+                    if (!columnExists(database, "check_snapshots", "verifiedAtMs")) {
+                        database.execSQL("ALTER TABLE check_snapshots ADD COLUMN verifiedAtMs INTEGER")
+                    }
                 }
             }
+
+        private fun columnExists(
+            db: SupportSQLiteDatabase,
+            table: String,
+            column: String,
+        ): Boolean {
+            db.query("PRAGMA table_info(`$table`)").use { cursor ->
+                val nameIndex = cursor.getColumnIndex("name")
+                if (nameIndex < 0) return false
+                while (cursor.moveToNext()) {
+                    if (cursor.getString(nameIndex) == column) return true
+                }
+            }
+            return false
+        }
 
         @Volatile
         private var instance: AppDatabase? = null
 
         fun getInstance(context: Context): AppDatabase =
             instance ?: synchronized(this) {
-                instance ?: build(context).also { instance = it }
+                instance ?: buildWithRecovery(context.applicationContext).also { instance = it }
             }
+
+        /**
+         * Bangun DB dan paksa buka (migrasi jalan di sini). Bila Room tetap
+         * gagal (skema korup / validasi), hapus file DB lalu bangun ulang —
+         * lebih baik kehilangan riwayat siklus daripada force-close berulang
+         * di Beranda/kalibrasi yang sama-sama membuka DB ini.
+         */
+        private fun buildWithRecovery(context: Context): AppDatabase {
+            return try {
+                forceOpen(build(context))
+            } catch (t: Throwable) {
+                Log.e(TAG, "Buka DB gagal (${t.message}) — hapus & bangun ulang", t)
+                runCatching { context.deleteDatabase(DB_NAME) }
+                forceOpen(build(context))
+            }
+        }
+
+        private fun forceOpen(db: AppDatabase): AppDatabase {
+            // Sentuh helper sekali agar migrasi + validasi skema dievaluasi
+            // saat getInstance, bukan tertunda ke query pertama di UI/service.
+            db.openHelper.writableDatabase
+            return db
+        }
 
         private fun build(context: Context): AppDatabase =
             Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, DB_NAME)
                 .addMigrations(MIGRATION_1_2)
                 .fallbackToDestructiveMigration()
                 .build()
+
+        /** Hanya untuk unit test migrasi — tutup & lepas singleton. */
+        @androidx.annotation.VisibleForTesting
+        fun resetInstanceForTest() {
+            synchronized(this) {
+                runCatching { instance?.close() }
+                instance = null
+            }
+        }
     }
 }
