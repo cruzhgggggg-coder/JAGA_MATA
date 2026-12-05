@@ -76,8 +76,8 @@ import com.jagamata.app.ui.components.BottomNavBar
 import com.jagamata.app.ui.components.HoldDetector
 import com.jagamata.app.ui.components.HoldToPauseButton
 import com.jagamata.app.ui.components.JagaCard
-import com.jagamata.app.ui.components.KikoExpression
 import com.jagamata.app.ui.components.KikoImage
+import com.jagamata.app.ui.components.kikoExpressionFor
 import com.jagamata.app.ui.theme.Background
 import com.jagamata.app.ui.theme.BlueTintDeep
 import com.jagamata.app.ui.theme.Coral
@@ -236,13 +236,7 @@ private fun PreviewCard(
     val distText =
         distanceCm?.let { String.format(Locale.US, "%.0f cm", it) }
             ?: "-- cm"
-    val kikoExpr =
-        when {
-            distanceCm == null -> KikoExpression.FOKUS_PENGARIS
-            distanceCm < thresholdCm -> KikoExpression.KAGET
-            distanceCm < thresholdCm + 15f -> KikoExpression.FOKUS
-            else -> KikoExpression.FOKUS_PENGARIS
-        }
+    val kikoExpr = kikoExpressionFor(distanceCm, thresholdCm)
     Box(
         modifier =
             Modifier
