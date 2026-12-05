@@ -1,5 +1,6 @@
 package com.jagamata.app
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -16,6 +17,7 @@ import com.jagamata.app.service.OverlayService
 import com.jagamata.app.ui.components.AppWarningBanner
 import com.jagamata.app.ui.navigation.AppNav
 import com.jagamata.app.ui.navigation.ParentSession
+import com.jagamata.app.ui.navigation.ResumePinRequest
 import com.jagamata.app.ui.navigation.Routes
 import com.jagamata.app.ui.theme.JagaMataTheme
 import kotlinx.coroutines.launch
@@ -28,6 +30,8 @@ class MainActivity : ComponentActivity() {
             android.view.WindowManager.LayoutParams.FLAG_SECURE,
             android.view.WindowManager.LayoutParams.FLAG_SECURE,
         )
+        // Poin #3: aksi notifikasi "Lanjutkan" → minta PIN dulu, baru resume.
+        handleResumeAfterPin(intent)
         // Capture desain: adb shell am start ... --es screen "<slug>"
         val screenSlug = intent.getStringExtra(EXTRA_SCREEN)
         // Hanya debug: bypass gerbang PIN agar pipeline screenshot (--es screen) tetap
@@ -83,7 +87,21 @@ class MainActivity : ComponentActivity() {
         ParentSession.onAppBackground()
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // singleTop: notifikasi "Lanjutkan" saat activity sudah hidup → onNewIntent.
+        handleResumeAfterPin(intent)
+    }
+
+    /** Poin #3: extra notifikasi jeda → AppNav membuka KUNCI (PIN) sebelum resume. */
+    private fun handleResumeAfterPin(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_RESUME_AFTER_PIN, false) == true) {
+            ResumePinRequest.request()
+        }
+    }
+
     companion object {
         const val EXTRA_SCREEN = "screen"
+        const val EXTRA_RESUME_AFTER_PIN = "resume_after_pin"
     }
 }

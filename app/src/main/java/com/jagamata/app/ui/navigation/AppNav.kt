@@ -25,9 +25,11 @@ import com.jagamata.app.R
 import com.jagamata.app.data.AppDatabase
 import com.jagamata.app.data.PinLockoutState
 import com.jagamata.app.data.SettingsRepository
+import com.jagamata.app.data.appClock
 import com.jagamata.app.service.DetectionForegroundService
 import com.jagamata.app.service.NotificationHelper
 import com.jagamata.app.service.PauseSessionManager
+import com.jagamata.app.service.SettingsPauseStateStore
 import com.jagamata.app.ui.child.AlarmBlocked
 import com.jagamata.app.ui.child.BerandaScreen
 import com.jagamata.app.ui.child.BreakScreen
@@ -50,6 +52,7 @@ import com.jagamata.app.ui.parent.WeeklyReportScreen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** Navigasi tab bottom nav: 0 Beranda · 1 Pantau · 2 Hadiah · 3 Orang Tua (via gerbang PIN, DEV-37). */
@@ -145,9 +148,13 @@ fun AppNav(
     // Tujuan tertunda saat gerbang PIN menahan rute sensitif (DEV-37).
     val pending = ParentSession.pendingState
     val appContext = LocalContext.current.applicationContext
+    // Poin #3: dialog durasi jeda di level AppNav — KUNCI membukanya setelah PIN
+    // (jeda tertunda dieksekusi dengan pilihan durasi, bukan langsung pause).
+    var pauseDialogVisible by remember { mutableStateOf(false) }
 
-    // Sesi jeda (DEV-36) di level AppNav — satu instance agar KUNCI bisa
+    // Sesi jeda (DEV-36 + poin #3) di level AppNav — satu instance agar KUNCI bisa
     // mengeksekusi jeda tertunda setelah PIN (T5) dan timer auto-resume tetap hidup.
+    // Durasi dipilih ortu: 15/30/60 menit atau sampai manual (PauseSessionManager).
     val pauseManager =
         remember {
             val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -166,20 +173,62 @@ fun AppNav(
                         isCrucial = false,
                     )
                 },
-                // T5: jeda = service berhenti sementara (monitoringDesired tetap true).
-                stopMonitoring = { DetectionForegroundService.pauseMonitoring(appContext) },
+                // T5/poin #3: jeda = service berhenti sementara (monitoringDesired
+                // tetap true) + notifikasi jeda dengan sisa waktu (jam tepercaya).
+                stopMonitoring = { untilEpoch ->
+                    DetectionForegroundService.pauseMonitoring(appContext, untilEpoch)
+                },
                 startMonitoring = { DetectionForegroundService.start(appContext) },
+                clock = { appClock().now() },
+                stateStore = SettingsPauseStateStore(SettingsRepository(appContext)),
             )
         }
+
+    // Poin #3: rehydrate — proses mati di tengah jeda → jadwalkan ulang auto-resume
+    // dari sisa durasi; jeda sudah kedaluwarsa → bila memang diinginkan, start lagi.
+    LaunchedEffect(pauseManager) {
+        val settings = SettingsRepository(appContext)
+        val pause = settings.pauseState()
+        val remaining = pause.remainingMs
+        when {
+            pause.isPaused && !pause.manual && remaining != null && remaining > 0L ->
+                pauseManager.scheduleAutoResume(remaining)
+            pause.wasPaused && !pause.isPaused -> {
+                // Jeda habis saat proses mati — lanjutkan bila memang diinginkan.
+                val desired = settings.monitoringDesired.first()
+                if (desired && !DetectionForegroundService.isRunning.value) {
+                    DetectionForegroundService.start(appContext)
+                }
+            }
+        }
+    }
+
+    // Poin #3: permintaan resume dari notifikasi "Lanjutkan" / Dashboard → PIN dulu.
+    // launchSingleTop: dari Dashboard hangat, KUNCI ditumpuk lalu popBackStack
+    // kembali ke Dashboard; cold start ditangani splash/resetBackStack di bawah.
+    val resumeSequence by ResumePinRequest.sequence.collectAsState()
+    LaunchedEffect(resumeSequence) {
+        if (resumeSequence > 0 && ResumePinRequest.pending) {
+            navController.navigate(Routes.KUNCI) { launchSingleTop = true }
+        }
+    }
 
     // T4: setelah process death tanpa sesi ortu, buang back stack yang di-restore
     // dan mulai dari BERANDA. pending ikut dikosongkan agar unlock berikutnya netral.
     if (resetBackStackToBeranda) {
         LaunchedEffect(navController) {
             pending.value = null
-            navController.navigate(Routes.BERANDA) {
-                popUpTo(navController.graph.id) { inclusive = true }
-                launchSingleTop = true
+            if (ResumePinRequest.pending) {
+                // Poin #3: restore process death saat menunggu PIN resume → KUNCI dulu.
+                navController.navigate(Routes.KUNCI) {
+                    popUpTo(navController.graph.id) { inclusive = true }
+                    launchSingleTop = true
+                }
+            } else {
+                navController.navigate(Routes.BERANDA) {
+                    popUpTo(navController.graph.id) { inclusive = true }
+                    launchSingleTop = true
+                }
             }
         }
     }
@@ -206,25 +255,35 @@ fun AppNav(
                     )
             SplashScreen(
                 onFinished = {
-                    if (debugCapture) {
-                        navController.navigate(Routes.BERANDA) {
-                            popUpTo(Routes.SPLASH) { inclusive = true }
-                        }
-                    } else {
-                        scope.launch {
-                            // T2: routing berdasarkan status setup nyata —
-                            // onboarding selesai + PIN dibuat + kalibrasi menghasilkan focalPx.
-                            val setupComplete =
-                                hasCamera &&
-                                    settingsRepo.isOnboardingDone() &&
-                                    settingsRepo.hasParentPin() &&
-                                    settingsRepo.currentFocalPx() > 0f
-                            navController.navigate(
-                                if (setupComplete) Routes.BERANDA else Routes.ONBOARDING,
-                            ) {
+                    when {
+                        debugCapture -> {
+                            navController.navigate(Routes.BERANDA) {
                                 popUpTo(Routes.SPLASH) { inclusive = true }
                             }
                         }
+                        // Poin #3: start dari notifikasi "Lanjutkan" → langsung ke
+                        // PIN; jangan tertimpa routing splash biasa.
+                        ResumePinRequest.pending -> {
+                            navController.navigate(Routes.KUNCI) {
+                                popUpTo(Routes.SPLASH) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        }
+                        else ->
+                            scope.launch {
+                                // T2: routing berdasarkan status setup nyata —
+                                // onboarding selesai + PIN dibuat + kalibrasi menghasilkan focalPx.
+                                val setupComplete =
+                                    hasCamera &&
+                                        settingsRepo.isOnboardingDone() &&
+                                        settingsRepo.hasParentPin() &&
+                                        settingsRepo.currentFocalPx() > 0f
+                                navController.navigate(
+                                    if (setupComplete) Routes.BERANDA else Routes.ONBOARDING,
+                                ) {
+                                    popUpTo(Routes.SPLASH) { inclusive = true }
+                                }
+                            }
                     }
                 },
             )
@@ -245,6 +304,31 @@ fun AppNav(
                 onOpenChildProfile = { navController.navigate(Routes.PROFIL_ANAK) },
                 onOpenDailyStats = { navController.navigate(Routes.STATISTIK) },
                 onTab = { navController.openTab(it) },
+                // Poin #3: jeda hanya dari Dashboard ortu (sesi sudah terbuka =
+                // lolos gerbang; bila terkunci → REQUEST_PIN ke KUNCI).
+                onRequestPause = {
+                    when (
+                        ParentSession.pauseToggleDecision(
+                            isRunning = DetectionForegroundService.isRunning.value,
+                        )
+                    ) {
+                        PauseDecision.PAUSE_NOW -> pauseDialogVisible = true
+                        PauseDecision.REQUEST_PIN -> navController.navigate(Routes.KUNCI)
+                        PauseDecision.RESUME_NOW -> Unit // tidak berjalan — kartu jeda disembunyikan
+                    }
+                },
+                onRequestResume = {
+                    // Poin #3: lanjut dari jeda wajib PIN — buka KUNCI dulu.
+                    ResumePinRequest.request()
+                },
+                pauseDialogVisible = pauseDialogVisible,
+                onChoosePauseDuration = { duration ->
+                    pauseDialogVisible = false
+                    if (DetectionForegroundService.isRunning.value) {
+                        pauseManager.pauseWithDuration(duration)
+                    }
+                },
+                onPauseDialogDismiss = { pauseDialogVisible = false },
             )
         }
         composable(Routes.SETTINGS) {
@@ -270,6 +354,7 @@ fun AppNav(
         // ——— Layar desain FigCraft (17 frame) ———
         composable(Routes.BERANDA) {
             val context = LocalContext.current
+            val scope = rememberCoroutineScope()
             BerandaScreen(
                 onStartPantau = {
                     val hasCamera =
@@ -278,8 +363,19 @@ fun AppNav(
                     if (!hasCamera) {
                         navController.navigate(Routes.IZIN)
                     } else {
-                        DetectionForegroundService.start(context)
-                        navController.navigate(Routes.PANTAU_LIVE)
+                        scope.launch {
+                            // Poin #3: anak tidak bisa membatalkan jeda — start
+                            // dilewati bila masih jeda (layar Pantau tetap terbuka
+                            // dengan status berhenti).
+                            val paused =
+                                runCatching {
+                                    SettingsRepository(context).pauseState().isPaused
+                                }.getOrDefault(false)
+                            if (!paused) {
+                                DetectionForegroundService.start(context)
+                            }
+                            navController.navigate(Routes.PANTAU_LIVE)
+                        }
                     }
                 },
                 onTab = { navController.openTab(it) },
@@ -287,32 +383,9 @@ fun AppNav(
             )
         }
         composable(Routes.PANTAU_LIVE) {
-            val context = LocalContext.current
+            // Poin #3: layar anak tanpa kontrol jeda — status saja (tidak ada onPauseToggle).
             PantauLiveScreen(
                 onTab = { navController.openTab(it) },
-                onPauseToggle = {
-                    // T5: hold-3-detik selesai → keputusan gerbang jeda.
-                    when (
-                        ParentSession.pauseToggleDecision(
-                            isRunning = DetectionForegroundService.isRunning.value,
-                        )
-                    ) {
-                        PauseDecision.PAUSE_NOW -> pauseManager.pause()
-                        PauseDecision.REQUEST_PIN -> navController.navigate(Routes.KUNCI)
-                        PauseDecision.RESUME_NOW -> {
-                            val hasCamera =
-                                ContextCompat.checkSelfPermission(
-                                    context,
-                                    Manifest.permission.CAMERA,
-                                ) == PackageManager.PERMISSION_GRANTED
-                            if (!hasCamera) {
-                                navController.navigate(Routes.IZIN)
-                            } else {
-                                pauseManager.resume()
-                            }
-                        }
-                    }
-                },
             )
         }
         composable(Routes.PERINGATAN) { AlarmBlocked() }
@@ -357,7 +430,13 @@ fun AppNav(
                     ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
                         PackageManager.PERMISSION_GRANTED
                 if (hasCamera && !DetectionForegroundService.isRunning.value) {
-                    DetectionForegroundService.start(context)
+                    // Poin #3: kalibrasi tidak boleh menembus jeda tanpa PIN.
+                    val paused =
+                        runCatching { SettingsRepository(context).pauseState().isPaused }
+                            .getOrDefault(false)
+                    if (!paused) {
+                        DetectionForegroundService.start(context)
+                    }
                 }
                 // T6: kalibrasi TIDAK auto-start — tunggu CTA eksplisit di CalibrationScreen.
             }
@@ -400,8 +479,11 @@ fun AppNav(
                 onUnlocked = {
                     // DEV-37: buka sesi, lalu lanjutkan ke tujuan yang tertunda bila ada.
                     ParentSession.unlocked = true
-                    // T5: jeda yang menunggu PIN dieksekusi setelah unlock.
+                    // T5/poin #3: jeda yang menunggu PIN → buka pilihan durasi
+                    // (dieksekusi via onChoosePauseDuration, bukan langsung pause).
                     val shouldPause = ParentSession.consumePendingPause()
+                    // Poin #3: resume menunggu PIN (notifikasi "Lanjutkan" / Dashboard).
+                    val shouldResume = ResumePinRequest.consumePending()
                     val target = pending.value.also { pending.value = null }
                     if (target != null) {
                         navController.popBackStack()
@@ -414,12 +496,16 @@ fun AppNav(
                         }
                     }
                     if (shouldPause && DetectionForegroundService.isRunning.value) {
-                        pauseManager.pause()
+                        pauseDialogVisible = true
+                    }
+                    if (shouldResume) {
+                        pauseManager.resume()
                     }
                 },
                 onCancel = {
                     // T5: batal dari layar kunci membatalkan permintaan jeda tertunda.
                     ParentSession.cancelPendingPause()
+                    ResumePinRequest.consumePending()
                     navController.popBackStack()
                 },
                 // T3: counter & lockout persisten — sama dengan dialog Ubah PIN (A11).

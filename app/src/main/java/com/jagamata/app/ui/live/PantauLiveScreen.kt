@@ -5,7 +5,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,7 +25,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DarkMode
@@ -47,7 +45,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,8 +70,6 @@ import com.jagamata.app.service.DetectionForegroundService
 import com.jagamata.app.ui.child.DesignSparkle
 import com.jagamata.app.ui.child.jagaBottomNavItems
 import com.jagamata.app.ui.components.BottomNavBar
-import com.jagamata.app.ui.components.HoldDetector
-import com.jagamata.app.ui.components.HoldToPauseButton
 import com.jagamata.app.ui.components.JagaCard
 import com.jagamata.app.ui.components.KikoImage
 import com.jagamata.app.ui.components.kikoExpressionFor
@@ -101,7 +96,6 @@ import kotlin.math.sin
 fun PantauLiveScreen(
     onTab: (Int) -> Unit = {},
     initialTab: Int = 1,
-    onPauseToggle: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val settings = remember { SettingsRepository(context) }
@@ -137,7 +131,13 @@ fun PantauLiveScreen(
             ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) ==
                 android.content.pm.PackageManager.PERMISSION_GRANTED
         if (hasCamera && !DetectionForegroundService.isRunning.value) {
-            DetectionForegroundService.start(context)
+            // Poin #3: anak tidak bisa membatalkan jeda — auto-start dilewati
+            // bila masih dalam masa jeda (hanya ortu via PIN yang boleh resume).
+            val paused =
+                runCatching { settings.pauseState() }.getOrNull()?.isPaused == true
+            if (!paused) {
+                DetectionForegroundService.start(context)
+            }
         }
     }
 
@@ -166,7 +166,6 @@ fun PantauLiveScreen(
             TimeCard(
                 isRunning = isRunning,
                 elapsedSeconds = elapsedSeconds,
-                onPauseToggle = onPauseToggle,
             )
             Spacer(modifier = Modifier.height(16.dp))
         }
@@ -606,27 +605,23 @@ private fun DottedConnector(modifier: Modifier = Modifier) {
     }
 }
 
-/** Kartu waktu bermain 03 (353×82) + tombol jeda (hold 3 detik) / mulai instan. */
+/**
+ * Kartu waktu bermain 03 (353×82) — STATUS SAJA di layar anak (poin #3):
+ * tidak ada tombol jeda/lanjut; kontrol jeda hanya ada di Dashboard ortu.
+ */
 @Composable
 private fun TimeCard(
     isRunning: Boolean,
     elapsedSeconds: Long = 0L,
-    onPauseToggle: () -> Unit,
 ) {
-    val holdScope = rememberCoroutineScope()
-    val holdDetector =
-        remember(holdScope) {
-            HoldDetector(holdScope) { onPauseToggle() }
-        }
-    val holdProgress by holdDetector.progress.collectAsState()
-    val subtitle = if (isRunning) stringResource(R.string.s03_time_label) else "Status pemantauan"
+    val subtitle = if (isRunning) stringResource(R.string.s03_time_label) else stringResource(R.string.s03_status_label)
     val mainText =
         if (isRunning) {
             val minutes = elapsedSeconds / 60
             val seconds = elapsedSeconds % 60
             String.format(Locale.US, "%02d:%02d", minutes, seconds)
         } else {
-            "Dijeda"
+            stringResource(R.string.monitoring_status_stopped)
         }
 
     JagaCard(
@@ -660,31 +655,6 @@ private fun TimeCard(
                     style = MaterialTheme.typography.displayMedium,
                     color = Ink,
                 )
-            }
-            Spacer(modifier = Modifier.weight(1f))
-            if (isRunning) {
-                HoldToPauseButton(
-                    progress = holdProgress,
-                    onPressStart = { holdDetector.press() },
-                    onPressEnd = { holdDetector.release() },
-                    hint = stringResource(R.string.pause_hold_hint),
-                )
-            } else {
-                Box(
-                    modifier =
-                        Modifier
-                            .size(52.dp)
-                            .background(Ink, CircleShape)
-                            .clickable(onClick = onPauseToggle),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.PlayArrow,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                        tint = Surface,
-                    )
-                }
             }
         }
     }

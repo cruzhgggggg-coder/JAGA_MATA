@@ -28,6 +28,25 @@ data class PinLockoutState(
     val isLockedOut: Boolean get() = lockoutRemainingMs > 0L
 }
 
+/**
+ * Status jeda pemantauan hasil pembacaan DataStore (poin #3).
+ *
+ * - [isPaused] = masih dalam masa jeda (manual ATAU sisa durasi efektif > 0).
+ * - [manual] = "sampai dilanjutkan manual" — tidak ada auto-resume.
+ * - [remainingMs] = sisa durasi efektif (null saat manual / tidak jeda).
+ * - [sinceMs] = epoch tepercaya saat jeda mulai (untuk tampilan HH:mm).
+ * - [wasPaused] = ada state jeda tersimpan saat dibaca (termasuk yang sudah
+ *   kedaluwarsa sebelum di-self-heal) — dipakai rehydrate untuk tahu bahwa
+ *   jeda pernah aktif.
+ */
+data class PausePersistedState(
+    val isPaused: Boolean,
+    val manual: Boolean,
+    val remainingMs: Long?,
+    val sinceMs: Long?,
+    val wasPaused: Boolean,
+)
+
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "jagamata_settings")
 
 /**
@@ -170,6 +189,80 @@ class SettingsRepository(private val context: Context) : TimeAnchorStore {
         }
     }
 
+    // ------------------------------------------------- jeda pemantauan (poin #3)
+
+    /**
+     * Simpan state jeda (poin #3). [remainingMs] = durasi otomatis (null saat
+     * manual); stamp [nowElapsedMs] dipakai agar sisa durasi terhitung dari
+     * `elapsedRealtime` monotonik (kebal rollback jam dinding; reboot → sisa
+     * dianggap penuh, fail-safe tidak pernah menyalakan service di tengah jeda).
+     */
+    suspend fun setPaused(
+        remainingMs: Long?,
+        manual: Boolean,
+        sinceMs: Long,
+        nowElapsedMs: Long = SystemClock.elapsedRealtime(),
+    ) {
+        context.dataStore.edit {
+            it[KEY_PAUSE_MANUAL] = manual
+            it[KEY_PAUSE_REMAINING_MS] = if (manual) 0L else (remainingMs ?: 0L).coerceAtLeast(0L)
+            it[KEY_PAUSE_STAMP_ELAPSED_MS] = nowElapsedMs
+            it[KEY_PAUSE_SINCE_MS] = sinceMs
+        }
+    }
+
+    /** Bersihkan state jeda (resume manual / auto-resume selesai). */
+    suspend fun clearPaused() {
+        context.dataStore.edit {
+            it[KEY_PAUSE_MANUAL] = false
+            it[KEY_PAUSE_REMAINING_MS] = 0L
+            it[KEY_PAUSE_STAMP_ELAPSED_MS] = 0L
+            it[KEY_PAUSE_SINCE_MS] = 0L
+        }
+    }
+
+    /**
+     * Baca state jeda dengan decrement-on-read (semantik sama dengan lockout T3):
+     * sisa durasi dikurangi selisih monotonic sejak penulisan lalu di-stamp ulang.
+     * Jeda yang sudah kedaluwarsa di-self-heal (keys dibersihkan) — [PausePersistedState.wasPaused]
+     * tetap true agar pemanggil tahu jeda pernah ada.
+     */
+    suspend fun pauseState(nowElapsedMs: Long = SystemClock.elapsedRealtime()): PausePersistedState {
+        var result = PausePersistedState(false, false, null, null, false)
+        context.dataStore.edit { prefs ->
+            val manual = prefs[KEY_PAUSE_MANUAL] ?: false
+            val stored = prefs[KEY_PAUSE_REMAINING_MS] ?: 0L
+            val sinceRaw = prefs[KEY_PAUSE_SINCE_MS] ?: 0L
+            val since = if (sinceRaw > 0L) sinceRaw else null
+            val wasPaused = manual || stored > 0L
+            when {
+                !wasPaused -> result = PausePersistedState(false, false, null, null, false)
+                manual -> result = PausePersistedState(true, true, null, since, true)
+                else -> {
+                    val effective =
+                        effectiveLockoutRemainingMs(
+                            storedRemainingMs = stored,
+                            stampElapsedMs = prefs[KEY_PAUSE_STAMP_ELAPSED_MS] ?: 0L,
+                            nowElapsedMs = nowElapsedMs,
+                        )
+                    if (effective > 0L) {
+                        prefs[KEY_PAUSE_REMAINING_MS] = effective
+                        prefs[KEY_PAUSE_STAMP_ELAPSED_MS] = nowElapsedMs
+                        result = PausePersistedState(true, false, effective, since, true)
+                    } else {
+                        // Kedaluwarsa — bersihkan sisa state.
+                        prefs[KEY_PAUSE_MANUAL] = false
+                        prefs[KEY_PAUSE_REMAINING_MS] = 0L
+                        prefs[KEY_PAUSE_STAMP_ELAPSED_MS] = 0L
+                        prefs[KEY_PAUSE_SINCE_MS] = 0L
+                        result = PausePersistedState(false, false, null, null, true)
+                    }
+                }
+            }
+        }
+        return result
+    }
+
     suspend fun clearAll() {
         context.dataStore.edit { it.clear() }
     }
@@ -242,6 +335,12 @@ class SettingsRepository(private val context: Context) : TimeAnchorStore {
         private val KEY_CHILD_GRADE = stringPreferencesKey("child_grade")
         private val KEY_DAILY_LIMIT_MINUTES = intPreferencesKey("daily_limit_minutes")
         private val KEY_MONITORING_DESIRED = booleanPreferencesKey("monitoring_desired")
+
+        // State jeda pemantauan (poin #3) — sisa-durasi + stamp elapsedRealtime.
+        private val KEY_PAUSE_MANUAL = booleanPreferencesKey("pause_manual")
+        private val KEY_PAUSE_REMAINING_MS = longPreferencesKey("pause_remaining_ms")
+        private val KEY_PAUSE_STAMP_ELAPSED_MS = longPreferencesKey("pause_stamp_elapsed_ms")
+        private val KEY_PAUSE_SINCE_MS = longPreferencesKey("pause_since_ms")
 
         // Anchor waktu tepercaya (poin #10) — hilang = belum pernah sync / baru dihapus.
         private val KEY_TIME_ANCHOR_UTC_MS = longPreferencesKey("time_anchor_utc_ms")

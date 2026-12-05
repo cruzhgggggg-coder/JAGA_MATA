@@ -13,6 +13,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.jagamata.app.MainActivity
 import com.jagamata.app.R
+import com.jagamata.app.data.PausePersistedState
 import com.jagamata.app.data.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,7 +24,8 @@ import kotlinx.coroutines.launch
 /**
  * T5: setelah HP menyala ulang, lanjutkan pemantauan bila sebelumnya diinginkan
  * ([SettingsRepository.monitoringDesired]) — flag satu-satunya yang dipersist
- * karena proses mati saat reboot.
+ * karena proses mati saat reboot. Poin #3: bila masih dalam masa jeda
+ * ([SettingsRepository.pauseState]) service TIDAK di-start.
  *
  * Android 14+ (API 34) melarang FGS bertipe `camera` di-start dari
  * BOOT_COMPLETED; sebagai gantinya tampilkan notifikasi pengingat agar orang tua
@@ -38,11 +40,19 @@ class BootReceiver : BroadcastReceiver() {
         val pendingResult = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
+                val settings = SettingsRepository(context.applicationContext)
                 val desired =
-                    runCatching {
-                        SettingsRepository(context.applicationContext).monitoringDesired.first()
-                    }.getOrDefault(false)
+                    runCatching { settings.monitoringDesired.first() }.getOrDefault(false)
                 if (!desired) return@launch
+                // Poin #3: jangan start saat masih dalam masa jeda (sisa durasi /
+                // manual). pauseState() self-heal bila sisa sudah kedaluwarsa.
+                val pause =
+                    runCatching { settings.pauseState() }
+                        .getOrDefault(PausePersistedState(false, false, null, null, false))
+                if (!PauseSessionManager.shouldStartAfterBoot(desired, pause.isPaused)) {
+                    Log.i(TAG, "Masih dalam masa jeda (manual=${pause.manual}, sisa=${pause.remainingMs}ms) — start dilewati")
+                    return@launch
+                }
                 val hasCamera =
                     ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
                         PackageManager.PERMISSION_GRANTED

@@ -150,10 +150,23 @@
     <string name="detection_lux">Cahaya: %1$.0f lux</string>
     <string name="detection_pitch">Postur: %1$.0f°</string>
 
-    <!-- Pause session -->
-    <string name="pause_hold_hint">Tahan 3 detik, lalu masukkan PIN untuk jeda</string>
+    <!-- Pause session (poin #3 — jeda HANYA dari Dashboard ortu, di balik PIN) -->
     <string name="pause_notify_title">Pemantauan Dijeda</string>
-    <string name="pause_notify_body">Anak menjeda pemantauan. Akan hidup otomatis dalam 5 menit.</string>
+    <string name="pause_notify_body">Pemantauan dijeda dari dasbor orang tua.</string>
+    <string name="pause_action_title">Jeda Pemantauan</string>
+    <string name="pause_action_desc">Hentikan sementara — pilih durasi, hanya orang tua yang bisa menjeda</string>
+    <string name="pause_duration_title">Jeda selama berapa lama?</string>
+    <string name="pause_duration_15m">15 menit</string>
+    <string name="pause_duration_30m">30 menit</string>
+    <string name="pause_duration_1h">1 jam</string>
+    <string name="pause_duration_manual">Sampai dilanjutkan manual</string>
+    <string name="pause_duration_cancel">Batal</string>
+    <string name="pause_resume_action">Lanjutkan Pemantauan</string>
+    <string name="pause_resume_desc">Lanjutkan pemantauan — masukkan PIN orang tua dulu</string>
+    <string name="pause_notify_until">Pemantauan dijeda sampai %1$s</string>
+    <string name="pause_notify_manual">Pemantauan dijeda sampai dilanjutkan</string>
+    <string name="pause_notify_resume_hint">Tekan Lanjutkan lalu masukkan PIN orang tua.</string>
+    <string name="pause_notify_resume_action">Lanjutkan</string>
 
     <!-- Status pemantauan di Dashboard (T5) -->
     <string name="monitoring_status_active">Pemantauan aktif</string>

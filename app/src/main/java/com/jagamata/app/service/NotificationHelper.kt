@@ -23,6 +23,13 @@ object NotificationHelper {
     const val NOTIF_ID_ALERT = 1001
     const val NOTIF_ID_SERVICE = 1002
 
+    /**
+     * Poin #3: notifikasi status jeda — ID terpisah dari [NOTIF_ID_SERVICE]
+     * karena onDestroy service membatalkan notif service (jeda harus tetap
+     * tampil setelah service berhenti).
+     */
+    const val NOTIF_ID_PAUSE = 1005
+
     private const val THROTTLE_WINDOW_CRUCIAL_MS = 60_000L // 1 menit untuk kondisi darurat (alarm bahaya)
     private const val THROTTLE_WINDOW_NORMAL_MS = 180_000L // 3 menit untuk peringatan rutin
 
@@ -81,6 +88,75 @@ object NotificationHelper {
             .setContentTitle(context.getString(R.string.detection_active))
             .setContentText(context.getString(R.string.app_tagline))
             .setContentIntent(pending)
+            .setOngoing(true)
+            .setSilent(true)
+            .setShowWhen(false)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .build()
+    }
+
+    /**
+     * Notifikasi status saat pemantauan dijeda (poin #3) — dipost dengan
+     * [NOTIF_ID_PAUSE] (terpisah dari notif service aktif).
+     *
+     * Channel: [CHANNEL_ID_SERVICE] (`jagamata_service`) — ini status layanan,
+     * bukan peringatan kesehatan, jadi tetap senyap/low seperti notif service
+     * aslinya (bukan channel alert yang bisa berbunyi).
+     *
+     * [pausedUntilEpochMs] null = "sampai dilanjutkan manual". Aksi **Lanjutkan**
+     * membuka layar kunci PIN (`Routes.KUNCI`) — TIDAK langsung resume.
+     */
+    fun pausedServiceNotification(
+        context: Context,
+        pausedUntilEpochMs: Long?,
+    ): Notification {
+        ensureChannel(context)
+        // Tap biasa = buka aplikasi (tanpa memaksa resume).
+        val openAppPlain =
+            PendingIntent.getActivity(
+                context,
+                2,
+                Intent(context, MainActivity::class.java).apply {
+                    flags =
+                        Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        // Aksi "Lanjutkan" = minta PIN dulu (ResumePinRequest → Routes.KUNCI).
+        val openLock =
+            PendingIntent.getActivity(
+                context,
+                3,
+                Intent(context, MainActivity::class.java).apply {
+                    flags =
+                        Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    putExtra(MainActivity.EXTRA_RESUME_AFTER_PIN, true)
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        val untilText =
+            if (pausedUntilEpochMs != null) {
+                val hhmm =
+                    java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+                        .format(java.util.Date(pausedUntilEpochMs))
+                context.getString(R.string.pause_notify_until, hhmm)
+            } else {
+                context.getString(R.string.pause_notify_manual)
+            }
+        return NotificationCompat.Builder(context, CHANNEL_ID_SERVICE)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle(untilText)
+            .setContentText(context.getString(R.string.pause_notify_resume_hint))
+            .setContentIntent(openAppPlain)
+            .addAction(
+                0,
+                context.getString(R.string.pause_notify_resume_action),
+                openLock,
+            )
             .setOngoing(true)
             .setSilent(true)
             .setShowWhen(false)

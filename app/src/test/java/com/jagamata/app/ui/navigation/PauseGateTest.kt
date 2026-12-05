@@ -79,4 +79,30 @@ class PauseGateTest {
         assertTrue(gate.pausePending)
         assertTrue(gate.consumePendingPause())
     }
+
+    // ——— poin #3: resume dari jeda wajib PIN (ResumePinRequest) ———
+
+    @Test
+    fun `ResumePinRequest menunggu PIN lalu consume sekali`() {
+        assertFalse(ResumePinRequest.pending)
+
+        ResumePinRequest.request()
+
+        assertTrue(ResumePinRequest.pending)
+        assertTrue(ResumePinRequest.consumePending())
+        assertFalse(ResumePinRequest.pending)
+        assertFalse("consume kedua harus false", ResumePinRequest.consumePending())
+    }
+
+    @Test
+    fun `ResumePinRequest sequence naik tiap request agar navigasi bisa diulang`() {
+        val start = ResumePinRequest.sequence.value
+
+        ResumePinRequest.request()
+        ResumePinRequest.consumePending()
+        ResumePinRequest.request()
+
+        assertEquals(start + 2, ResumePinRequest.sequence.value)
+        ResumePinRequest.consumePending()
+    }
 }

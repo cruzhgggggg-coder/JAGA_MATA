@@ -680,6 +680,8 @@ class DetectionForegroundService : LifecycleService() {
             monitoringDesired = true
             _pausedSinceEpochMs.value = 0L
             persistMonitoringDesired(context, true)
+            // Poin #3: resume menghapus notifikasi status jeda.
+            runCatching { NotificationManagerCompat.from(context).cancel(NotificationHelper.NOTIF_ID_PAUSE) }
             val intent = Intent(context, DetectionForegroundService::class.java)
             ContextCompat.startForegroundService(context, intent)
         }
@@ -691,16 +693,28 @@ class DetectionForegroundService : LifecycleService() {
             // Batalkan notifikasi foreground segera agar flag tidak nyangkut
             // menunggu onDestroy (bug: notifikasi tidak mau hilang).
             runCatching { NotificationManagerCompat.from(context).cancel(NotificationHelper.NOTIF_ID_SERVICE) }
+            runCatching { NotificationManagerCompat.from(context).cancel(NotificationHelper.NOTIF_ID_PAUSE) }
             context.stopService(Intent(context, DetectionForegroundService::class.java))
         }
 
         /**
-         * T5: jeda singkat — service dihentikan sementara tetapi keinginan memantau
-         * tetap true (auto-resume DEV-36 / restart via BootReceiver).
+         * T5 + poin #3: jeda — service dihentikan sementara tetapi keinginan memantau
+         * tetap true (auto-resume / restart via BootReceiver). [pausedUntilEpochMs]
+         * (null = manual) menentukan teks notifikasi jeda ([NotificationHelper.NOTIF_ID_PAUSE],
+         * ID terpisah agar tidak dibatalkan onDestroy).
          */
-        fun pauseMonitoring(context: Context) {
-            _pausedSinceEpochMs.value = System.currentTimeMillis()
-            runCatching { NotificationManagerCompat.from(context).cancel(NotificationHelper.NOTIF_ID_SERVICE) }
+        fun pauseMonitoring(
+            context: Context,
+            pausedUntilEpochMs: Long? = null,
+        ) {
+            // Jam tepercaya (poin #10) untuk tampilan "Dijeda sejak HH:mm".
+            _pausedSinceEpochMs.value = appClock().now()
+            runCatching {
+                NotificationManagerCompat.from(context).notify(
+                    NotificationHelper.NOTIF_ID_PAUSE,
+                    NotificationHelper.pausedServiceNotification(context, pausedUntilEpochMs),
+                )
+            }
             context.stopService(Intent(context, DetectionForegroundService::class.java))
         }
 

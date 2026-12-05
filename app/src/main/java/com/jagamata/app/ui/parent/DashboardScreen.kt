@@ -93,6 +93,12 @@ fun DashboardScreen(
     onTab: (Int) -> Unit = {},
     onOpenChildProfile: () -> Unit = {},
     onOpenDailyStats: () -> Unit = {},
+    // Poin #3: kontrol jeda hanya di Dashboard ortu (di balik PIN sesi ortu).
+    onRequestPause: () -> Unit = {},
+    onRequestResume: () -> Unit = {},
+    pauseDialogVisible: Boolean = false,
+    onChoosePauseDuration: (Long?) -> Unit = {},
+    onPauseDialogDismiss: () -> Unit = {},
 ) {
     val viewModel: DashboardViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
     val state by viewModel.uiState.collectAsState()
@@ -106,8 +112,23 @@ fun DashboardScreen(
     var isSavedFeedback by remember { mutableStateOf(false) }
     var showDistanceDialog by remember { mutableStateOf(false) }
 
+    // Poin #3: state jeda persisten — menutup kasus proses mati di tengah jeda
+    // (pausedSinceEpochMs in-memory hilang saat restart proses).
+    var persistedPaused by remember { mutableStateOf(false) }
+    LaunchedEffect(state.isMonitoring, state.pausedSinceEpochMs) {
+        persistedPaused = runCatching { settings.pauseState().isPaused }.getOrDefault(false)
+    }
+    val isPausedNow = state.pausedSinceEpochMs > 0L || persistedPaused
+
     // M10/T9: muat statistik dengan ambang lux aktif (jendela 7 hari kalender).
     LaunchedEffect(luxThresholdFloat) { viewModel.refresh(luxThresholdFloat) }
+
+    if (pauseDialogVisible) {
+        PauseDurationDialog(
+            onChoose = onChoosePauseDuration,
+            onDismiss = onPauseDialogDismiss,
+        )
+    }
 
     if (showDistanceDialog) {
         var tempCm by remember { mutableFloatStateOf(minDistanceFloat) }
@@ -276,6 +297,13 @@ fun DashboardScreen(
                 onClick = onOpenDailyStats,
             )
             CycleCard(state = state)
+            // Poin #3: aksi jeda/lanjut pemantauan — hanya terlihat saat relevan.
+            PauseControlCard(
+                isMonitoring = state.isMonitoring,
+                isPaused = isPausedNow,
+                onRequestPause = onRequestPause,
+                onRequestResume = onRequestResume,
+            )
             PausedSessionsCard(pausedCount = state.pausedSessionsToday)
             TipsCard()
             ShareButton(onClick = onOpenReport)
@@ -640,6 +668,156 @@ private fun MonitoringStatusLine(state: DashboardViewModel.UiState) {
 
 /** Format HH:mm lokal untuk stempel waktu status. */
 private fun hhmm(epochMs: Long): String = java.text.SimpleDateFormat("HH:mm", Locale.getDefault()).format(java.util.Date(epochMs))
+
+/**
+ * Poin #3: kartu aksi "Jeda Pemantauan" / "Lanjutkan Pemantauan" (token desain
+ * JagaCard + ZoneChip/ikon lingkaran sama dengan kartu Dashboard lain).
+ * Jeda hanya ditawarkan saat pemantauan berjalan; lanjut hanya saat dijeda.
+ */
+@Composable
+private fun PauseControlCard(
+    isMonitoring: Boolean,
+    isPaused: Boolean,
+    onRequestPause: () -> Unit,
+    onRequestResume: () -> Unit,
+) {
+    when {
+        isMonitoring -> {
+            JagaCard(
+                modifier = Modifier.fillMaxWidth().clickable(onClick = onRequestPause),
+                containerColor = Cream,
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(Sunny),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "⏸",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Ink,
+                        )
+                    }
+                    Column {
+                        Text(
+                            text = stringResource(R.string.pause_action_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Ink,
+                        )
+                        Text(
+                            text = stringResource(R.string.pause_action_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Ink.copy(alpha = 0.72f),
+                        )
+                    }
+                }
+            }
+        }
+        isPaused -> {
+            JagaCard(
+                modifier = Modifier.fillMaxWidth().clickable(onClick = onRequestResume),
+                containerColor = Mint,
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(Surface),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "▶",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Ink,
+                        )
+                    }
+                    Column {
+                        Text(
+                            text = stringResource(R.string.pause_resume_action),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Ink,
+                        )
+                        Text(
+                            text = stringResource(R.string.pause_resume_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Ink.copy(alpha = 0.72f),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Poin #3: pilihan durasi jeda — 15 menit / 30 menit / 1 jam / sampai manual.
+ * [onChoose] menerima durasi ms, atau null untuk "sampai dilanjutkan manual".
+ */
+@Composable
+private fun PauseDurationDialog(
+    onChoose: (Long?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = stringResource(R.string.pause_duration_title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = Ink,
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                PauseDurationOption(stringResource(R.string.pause_duration_15m)) { onChoose(15 * 60_000L) }
+                PauseDurationOption(stringResource(R.string.pause_duration_30m)) { onChoose(30 * 60_000L) }
+                PauseDurationOption(stringResource(R.string.pause_duration_1h)) { onChoose(60 * 60_000L) }
+                PauseDurationOption(stringResource(R.string.pause_duration_manual)) { onChoose(null) }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            OutlinedButton(onClick = onDismiss) {
+                Text(stringResource(R.string.pause_duration_cancel), color = Ink)
+            }
+        },
+    )
+}
+
+@Composable
+private fun PauseDurationOption(
+    label: String,
+    onClick: () -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = Primary),
+        modifier = Modifier.fillMaxWidth().height(44.dp),
+    ) {
+        Text(label, color = Color.White, style = MaterialTheme.typography.labelLarge)
+    }
+}
 
 /** Transparansi jeda sesi hari ini (DEV-38) — selalu tampil, netral/positif bila nol. */
 @Composable

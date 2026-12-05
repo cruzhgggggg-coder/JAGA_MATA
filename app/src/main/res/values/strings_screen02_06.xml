@@ -72,6 +72,7 @@
     <string name="s03_distance_caption">jarak mata ke layar</string>
     <string name="s03_status_pill">Jarakmu sudah pas! 👍</string>
     <string name="s03_time_label">Waktu bermain</string>
+    <string name="s03_status_label">Status pemantauan</string>
     <string name="s03_time_value">12:45</string>
 
     <!-- 05 Istirahat 20-20-20 -->
