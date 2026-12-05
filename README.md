@@ -146,6 +146,57 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ---
 
+## 🎙️ Suara Kiko (poin #6)
+
+Maskot Kiko memakai **klip suara pra-rekam** di `app/src/main/res/raw/` (`kiko_<event>_<n>.ogg`).  
+Selama file audio **belum ada**, aplikasi otomatis memakai **TTS bawaan Android** (fallback) — tidak crash.
+
+### Karakter suara (dokumentasi generate — bukan clone orang asli)
+Perempuan, anak kecil ±8 tahun, ceria ramah, tempo sedikit pelan, artikulasi jelas.  
+**Satu voice yang sama** untuk semua klip. Gunakan suara bawaan layanan / *voice design* —  
+**jangan** meniru/clone suara orang asli tanpa izin tertulis.
+
+### Generate klip (dijalankan manual oleh developer)
+
+| Langkah | Perintah / env |
+|---|---|
+| 1. Salin `.env.example` → `.env` (sudah di `.gitignore`) | isi API key di sana |
+| 2. Dry-run (default, **tanpa jaringan**) | `python3 tools/generate_kiko_voice.py` |
+| 3. Generate sungguhan (**akan dikenakan biaya**) | `python3 tools/generate_kiko_voice.py --execute --service elevenlabs` |
+
+**Environment variables** (di `.env` atau shell — jangan pernah di-commit):
+
+| Variasi layanan | Variable |
+|---|---|
+| ElevenLabs | `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` (atau `--voice-id`) |
+| Google Cloud TTS | `GOOGLE_APPLICATION_CREDENTIALS` (path JSON service account) **atau** `GOOGLE_TTS_API_KEY` |
+
+Opsi util: `--service elevenlabs|google`, `--google-voice <nama>`, `--limit N`, `--csv`, `--out-dir`.
+
+**Normalisasi (bila `ffmpeg` ada):** mono, `loudnorm` −16 LUFS, 48 kHz Opus, klip **≤ 4 detik**.  
+Tanpa `ffmpeg`, ElevenLabs menyimpan `.mp3` dan script mencatat konversi masih perlu ffmpeg.
+
+**Ukuran perkiraan:** ±27 klip OGG Opus ≈ **&lt; 1 MB** total (aman untuk APK).
+
+### Pilihan layanan & lisensi (cek sebelum publikasi)
+
+| Opsi | Output | Catatan |
+|---|---|---|
+| **A. ElevenLabs** | MP3 → OGG via ffmpeg | Banyak voice id-ID / Voice Design. **Cek:** [terms of use](https://elevenlabs.io/terms-of-use) + harga resmi saat ini |
+| **B. Google Cloud TTS** | OGG_OPUS langsung | Chirp 3 HD / Neural2 `id-ID`. **Cek:** [pricing](https://cloud.google.com/text-to-speech/pricing) + [Cloud ToS](https://cloud.google.com/terms) |
+| **C. Rekam manusia** | WAV/OGG sendiri | Paling natural; pastikan izin talent untuk publikasi komersial |
+
+> **Biaya:** jangan mengandalkan angka di dokumen ini — **cek harga resmi layanan terpilih saat ini**  
+> (jumlah karakter total di dry-run ≈ 1.5k karakter untuk 27 baris).
+
+### Integrasi aplikasi
+- `KikoVoiceEvent` — enum event (TOO_CLOSE, BACK_TO_SAFE, LOW_LIGHT, BAD_POSTURE, BREAK_*, STREAK_REWARD, GREETING_*).
+- `KikoVoicePlayer` — SoundPool + pilihan variasi acak tanpa repeat 2× berturut + fallback TTS.
+- `KikoVoiceHelper` — API publik (`playEvent`, `speak*`); hormati toggle suara Settings & status jeda.
+- Jadwal WARNING: hook `OverlayService.warningAlertHook` → suara bersama banner, **maks 1×/menit** (`AlertScheduler`).
+
+---
+
 ## 🔒 Privasi & Keamanan
 
 - **Zero Cloud Upload:** Frame kamera dianalisis secara *ephemeral* di memori RAM dan langsung dibuang setelah ekstraksi titik koordinat. Tidak ada foto/video yang disimpan di penyimpanan lokal maupun dikirim ke internet.
@@ -160,7 +211,8 @@ Dokumentasi riwayat lengkap dari kloning repositori GitHub rekan tim hingga impl
 - 📘 [**`LAPORAN_UPDATE_PROYEK.md`**](LAPORAN_UPDATE_PROYEK.md)
 
 ### Prioritas Pengembangan Lanjutan:
-1. **Riset & Rekaman Suara Ramah Maskot Kiko:**
-   * Suara saat ini memanfaatkan `TextToSpeech` Android. Disarankan mengganti atau melengkapi dengan aset rekaman suara asli *voice talent* (atau sintesis AI ramah anak) berformat `.ogg` mono pendek di folder `app/src/main/res/raw/` agar karakter Kiko terasa lebih hangat dan bersahabat bagi anak.
+1. **Generate suara Kiko (poin #6) — menunggu developer:**
+   * Skrip kalimat: [`tools/kiko_lines.csv`](tools/kiko_lines.csv); generator: [`tools/generate_kiko_voice.py`](tools/generate_kiko_voice.py) (lihat bagian **Suara Kiko**). Set API key di `.env` (tidak di-commit), jalankan `--execute` sekali saat development. Tanpa klip, app tetap jalan dengan TTS cadangan.
+   * Opsional setelah klip ada: hook `KikoVoicePlayer.play` dari mood Beranda (#11) untuk GREETING_*/STREAK_REWARD.
 2. **Sub-Halaman Pengaturan Orang Tua Terpusat:**
    * Rancang sub-layar di bawah Dashboard Orang Tua untuk kustomisasi lengkap profil anak (avatar stiker, batas waktu layar harian) dan formulir penggantian PIN 4 digit mandiri.

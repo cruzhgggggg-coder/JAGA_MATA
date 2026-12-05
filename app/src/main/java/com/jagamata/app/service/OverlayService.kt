@@ -56,6 +56,9 @@ class OverlayService : android.app.Service() {
         super.onCreate()
         windowManager = getSystemService(WINDOW_SERVICE) as? WindowManager
         KikoVoiceHelper.initialize(this)
+        // Poin #6: satu WARNING = banner + suara Kiko bersamaan (hook sudah
+        // digate AlertScheduler di requestLevel → maks 1x/menit).
+        warningAlertHook = { ctx, reason -> KikoVoiceHelper.playWarning(ctx, reason) }
     }
 
     override fun onStartCommand(
@@ -79,13 +82,14 @@ class OverlayService : android.app.Service() {
         reason: RiskReason?,
     ) {
         if (level == RiskLevel.OK) {
-            val wasBlocked = currentLevel == RiskLevel.BLOCKED
+            val prevLevel = currentLevel
             currentLevel = RiskLevel.OK
             removeOverlay()
             hideInAppBanner()
             // Poin #1: semua penyebab aman (lewat hysteresis) → notifikasi alert ikut hilang.
             runCatching { NotificationManagerCompat.from(this).cancel(NotificationHelper.NOTIF_ID_ALERT) }
-            if (wasBlocked) {
+            if (prevLevel == RiskLevel.BLOCKED || prevLevel == RiskLevel.WARNING) {
+                // Poin #6: kembali aman → BACK_TO_SAFE (boleh tanpa banner).
                 KikoVoiceHelper.speakSafe(this)
             }
             return
@@ -105,10 +109,10 @@ class OverlayService : android.app.Service() {
             return
         }
 
-        // Poin #7: satu "peringatan" = banner 5 dtk + suara Kiko bersamaan.
-        // Hook ini disediakan untuk poin #6 — belum diisi (suara belum diimplementasikan).
+        // Poin #7 + #6: satu "peringatan" = banner 5 dtk + suara Kiko bersamaan.
+        // Hook digate oleh AlertScheduler di requestLevel (1x/menit).
         if (level == RiskLevel.WARNING) {
-            warningAlertHook?.invoke(this)
+            warningAlertHook?.invoke(this, reason)
         }
 
         // Poin #1: aplikasi di depan → banner in-app Compose (mendorong konten),
@@ -307,6 +311,9 @@ class OverlayService : android.app.Service() {
     override fun onDestroy() {
         removeOverlay()
         hideInAppBanner()
+        // Cabut hook agar tidak menunjuk context service yang sudah mati.
+        // Shutdown penuh (SoundPool/TTS) dilakukan DetectionForegroundService.onDestroy.
+        warningAlertHook = null
         super.onDestroy()
     }
 
@@ -364,11 +371,12 @@ class OverlayService : android.app.Service() {
         val bannerState: StateFlow<RiskBannerState?> = _bannerState
 
         /**
-         * Hook suara Kiko untuk satu "peringatan" WARNING (poin #6 — disediakan
-         * sekarang, diisi saat poin #6 dikerjakan; default `null` = tanpa suara).
+         * Hook suara Kiko untuk satu "peringatan" WARNING (poin #6).
+         * Diisi OverlayService.onCreate → [KikoVoiceHelper.playWarning].
+         * Signature: (context, riskReason) — reason memilih event suara.
          */
         @Volatile
-        var warningAlertHook: ((Context) -> Unit)? = null
+        var warningAlertHook: ((Context, RiskReason?) -> Unit)? = null
 
         /** Dipanggil DetectionForegroundService setiap perubahan state. */
         fun requestLevel(

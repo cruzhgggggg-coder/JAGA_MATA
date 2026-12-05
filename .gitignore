@@ -28,6 +28,11 @@ venv/
 env/
 *.egg-info/
 
+# Secrets — API key TTS dsb. (jangan pernah commit)
+.env
+.env.*
+!.env.example
+
 # Keystore (Security)
 *.jks
 *.keystore

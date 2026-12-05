@@ -571,6 +571,8 @@ class DetectionForegroundService : LifecycleService() {
         // berhenti — flag-nya nyangkut di status bar. Hapus eksplisit.
         runCatching { stopForeground(Service.STOP_FOREGROUND_REMOVE) }
         runCatching { NotificationManagerCompat.from(this).cancel(NotificationHelper.NOTIF_ID_SERVICE) }
+        // Poin #6: lepaskan SoundPool/TTS Kiko agar tidak bocor saat service mati.
+        runCatching { KikoVoiceHelper.shutdown() }
         super.onDestroy()
     }
 
