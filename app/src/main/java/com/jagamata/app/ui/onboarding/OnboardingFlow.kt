@@ -62,25 +62,19 @@ import com.jagamata.app.ui.components.KikoExpression
 import com.jagamata.app.ui.components.KikoImage
 import com.jagamata.app.ui.components.Sparkle
 import com.jagamata.app.ui.navigation.ParentSession
-import com.jagamata.app.ui.theme.Background
 import com.jagamata.app.ui.theme.BlueTint
 import com.jagamata.app.ui.theme.BlueTintDeep
 import com.jagamata.app.ui.theme.Coral
-import com.jagamata.app.ui.theme.Divider
-import com.jagamata.app.ui.theme.Ink
-import com.jagamata.app.ui.theme.InkSoft
 import com.jagamata.app.ui.theme.Lavender
 import com.jagamata.app.ui.theme.Mint
 import com.jagamata.app.ui.theme.Primary
-import com.jagamata.app.ui.theme.PrimaryDark
 import com.jagamata.app.ui.theme.Sunny
-import com.jagamata.app.ui.theme.Surface
 import kotlinx.coroutines.launch
 
 /*
- * Onboarding 3 langkah (desain 01a/01b/01c) — 393x852, 1px = 1dp.
+ * Onboarding 3 langkah (desain 01a/01b/01c) â€” 393x852, 1px = 1dp.
  * Hero card (20, 158.5) 353x360 r24 gradient BlueTint -> BlueTintDeep,
- * CTA y=756 h56 r28 Ink via [BottomCtaBar], dots y=728.
+ * CTA y=756 h56 r28 MaterialTheme.colorScheme.onBackground via [BottomCtaBar], dots y=728.
  * Kiko dirender dari aset PNG desain ([KikoImage]); hero card di-clip
  * agar maskot tidak meluber dari kartu.
  */
@@ -109,7 +103,7 @@ internal fun Cloud(modifier: Modifier = Modifier) {
     }
 }
 
-/** Gelembung ucapan putih r16 + ekor — teks bodySmall 15 tengah. */
+/** Gelembung ucapan putih r16 + ekor â€” teks bodySmall 15 tengah. */
 @Composable
 internal fun SpeechBubble(
     text: String,
@@ -121,17 +115,18 @@ internal fun SpeechBubble(
                 Modifier
                     .fillMaxWidth()
                     .height(72.dp)
-                    .background(Surface, RoundedCornerShape(16.dp)),
+                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp)),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = text,
                 style = MaterialTheme.typography.bodyMedium,
-                color = Ink,
+                color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 12.dp),
             )
         }
+        val bubbleFill = MaterialTheme.colorScheme.surface
         Canvas(modifier = Modifier.size(18.dp, 13.dp).align(Alignment.CenterHorizontally)) {
             val p =
                 Path().apply {
@@ -142,7 +137,7 @@ internal fun SpeechBubble(
                     cubicTo(6.4f, 8f, 4.5f, 3f, 0f, 0f)
                     close()
                 }
-            drawPath(p, Surface)
+            drawPath(p, bubbleFill)
         }
     }
 }
@@ -151,8 +146,8 @@ internal fun SpeechBubble(
 
 /**
  * Alur onboarding (T1 + T2):
- * 0-2 intro → 3 pilih usia ([AgeSelectScreen]) → 4 buat PIN orang Tua (WAJIB).
- * Skip pada halaman intro hanya melompat ke langkah usia — PIN tidak bisa dilewati.
+ * 0-2 intro â†’ 3 pilih usia ([AgeSelectScreen]) â†’ 4 buat PIN orang Tua (WAJIB).
+ * Skip pada halaman intro hanya melompat ke langkah usia â€” PIN tidak bisa dilewati.
  * Selesai = PIN tersimpan + [SettingsRepository.setOnboardingDone].
  */
 @Composable
@@ -165,7 +160,7 @@ fun OnboardingFlow(onDone: () -> Unit) {
     val closeCm by settingsRepo.closeThresholdCm.collectAsState(initial = SettingsRepository.DEFAULT_CLOSE_CM)
 
     // Re-entry saat setup belum lengkap (mis. hanya kalibrasi yang kurang):
-    // PIN sudah ada → langsung tutup onboarding; sisanya dijalur IZIN → KALIBRASI.
+    // PIN sudah ada â†’ langsung tutup onboarding; sisanya dijalur IZIN â†’ KALIBRASI.
     // Dilewati untuk capture debug (--es screen) yang men-set ParentSession.unlocked
     // agar halaman onboarding tetap tampil apa adanya.
     LaunchedEffect(Unit) {
@@ -200,7 +195,7 @@ fun OnboardingFlow(onDone: () -> Unit) {
     }
 }
 
-/** Bucket usia [AgeSelectScreen] → usia representatif untuk [SettingsRepository.setChildAge]. */
+/** Bucket usia [AgeSelectScreen] â†’ usia representatif untuk [SettingsRepository.setChildAge]. */
 private fun ageForBucket(bucket: String): Int =
     when (bucket) {
         "5-7" -> 6
@@ -210,7 +205,7 @@ private fun ageForBucket(bucket: String): Int =
     }
 
 /**
- * Langkah wajib "Buat PIN Orang Tua (4 digit)" (T1) — halaman terakhir onboarding,
+ * Langkah wajib "Buat PIN Orang Tua (4 digit)" (T1) â€” halaman terakhir onboarding,
  * tidak punya tombol Lewati. Menolak PIN lemah ("1234") dan non-digit ASCII.
  */
 @Composable
@@ -226,7 +221,7 @@ private fun CreatePinStep(onCreated: (String) -> Unit) {
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(Background)
+                .background(MaterialTheme.colorScheme.background)
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .padding(horizontal = 24.dp),
@@ -241,7 +236,7 @@ private fun CreatePinStep(onCreated: (String) -> Unit) {
         Text(
             text = stringResource(R.string.pin_create_title),
             style = MaterialTheme.typography.headlineMedium,
-            color = Ink,
+            color = MaterialTheme.colorScheme.onBackground,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
         )
@@ -249,7 +244,7 @@ private fun CreatePinStep(onCreated: (String) -> Unit) {
         Text(
             text = stringResource(R.string.pin_create_desc),
             style = MaterialTheme.typography.bodyLarge,
-            color = Ink.copy(alpha = 0.72f),
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
             textAlign = TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(24.dp))
@@ -317,7 +312,7 @@ private fun PinField(
     )
 }
 
-/** PIN yang terlalu mudah ditebak — ditolak saat pembuatan PIN pertama. */
+/** PIN yang terlalu mudah ditebak â€” ditolak saat pembuatan PIN pertama. */
 private const val WEAK_ONBOARDING_PIN = "1234"
 
 @Composable
@@ -334,7 +329,7 @@ private fun OnboardingScaffold(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(Background)
+                .background(MaterialTheme.colorScheme.background)
                 .statusBarsPadding()
                 .navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -352,12 +347,12 @@ private fun OnboardingScaffold(
             Text(
                 text = stringResource(R.string.ob_skip),
                 style = MaterialTheme.typography.labelLarge,
-                color = PrimaryDark,
+                color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.clickable(onClick = onSkip),
             )
         }
 
-        // Hero card — fully responsive, centered horizontally
+        // Hero card â€” fully responsive, centered horizontally
         Box(
             modifier =
                 Modifier
@@ -374,7 +369,7 @@ private fun OnboardingScaffold(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Title and Description — centered on any screen width
+        // Title and Description â€” centered on any screen width
         Column(
             modifier =
                 Modifier
@@ -385,13 +380,13 @@ private fun OnboardingScaffold(
             Text(
                 text = title,
                 style = MaterialTheme.typography.headlineMedium,
-                color = Ink,
+                color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center,
             )
             Text(
                 text = desc,
                 style = MaterialTheme.typography.bodyLarge,
-                color = Ink.copy(alpha = 0.72f),
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 8.dp),
             )
@@ -399,7 +394,7 @@ private fun OnboardingScaffold(
 
         Spacer(modifier = Modifier.weight(1f))
 
-        // Dots Indicator — centered
+        // Dots Indicator â€” centered
         Row(
             modifier =
                 Modifier
@@ -413,7 +408,7 @@ private fun OnboardingScaffold(
                         Modifier
                             .size(width = if (i == activeDot) 24.dp else 8.dp, height = 8.dp)
                             .background(
-                                color = if (i == activeDot) Primary else Divider,
+                                color = if (i == activeDot) Primary else MaterialTheme.colorScheme.outline,
                                 shape = RoundedCornerShape(4.dp),
                             ),
                 )
@@ -500,21 +495,35 @@ private fun OnboardingPage2(
         ) {
             StatCard(
                 modifier = Modifier.weight(1f),
-                icon = { Icon(Icons.Filled.Schedule, null, tint = Ink, modifier = Modifier.size(20.dp)) },
+                icon = {
+                    Icon(
+                        Icons.Filled.Schedule,
+                        null,
+                        tint = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
                 iconColor = Sunny,
                 value = stringResource(R.string.ob2_value_1),
                 label = stringResource(R.string.ob2_label_1),
             )
             StatCard(
                 modifier = Modifier.weight(1f),
-                icon = { Icon(Icons.Filled.Visibility, null, tint = Ink, modifier = Modifier.size(20.dp)) },
+                icon = {
+                    Icon(
+                        Icons.Filled.Visibility,
+                        null,
+                        tint = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
                 iconColor = Mint,
                 value = stringResource(R.string.ob2_value_2),
                 label = stringResource(R.string.ob2_label_2),
             )
             StatCard(
                 modifier = Modifier.weight(1f),
-                icon = { Icon(Icons.Filled.Pause, null, tint = Ink, modifier = Modifier.size(20.dp)) },
+                icon = { Icon(Icons.Filled.Pause, null, tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(20.dp)) },
                 iconColor = Lavender,
                 value = stringResource(R.string.ob2_value_3),
                 label = stringResource(R.string.ob2_label_3),
@@ -537,7 +546,7 @@ private fun StatCard(
         modifier =
             modifier
                 .height(140.dp)
-                .background(Surface, RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
                 .padding(top = 10.dp, start = 4.dp, end = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -553,14 +562,14 @@ private fun StatCard(
         Text(
             text = value,
             style = MaterialTheme.typography.titleLarge,
-            color = Ink,
+            color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(4.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,
-            color = InkSoft,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
     }
@@ -596,7 +605,7 @@ private fun OnboardingPage3(
                     .align(Alignment.BottomCenter)
                     .padding(bottom = 20.dp)
                     .height(52.dp)
-                    .background(Surface, RoundedCornerShape(26.dp))
+                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(26.dp))
                     .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -607,7 +616,7 @@ private fun OnboardingPage3(
                 Icon(
                     Icons.Outlined.Straighten,
                     null,
-                    tint = Ink,
+                    tint = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.size(20.dp).rotate(-45f),
                 )
             }
@@ -615,14 +624,14 @@ private fun OnboardingPage3(
             Text(
                 text = stringResource(R.string.cm_value, closeCm),
                 style = MaterialTheme.typography.displayMedium,
-                color = Ink,
+                color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
             )
             Spacer(Modifier.width(6.dp))
             Text(
                 text = stringResource(R.string.ob3_badge_label),
                 style = MaterialTheme.typography.bodyMedium,
-                color = InkSoft,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
             )
         }

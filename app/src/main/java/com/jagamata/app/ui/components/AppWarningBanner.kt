@@ -16,12 +16,11 @@ import com.jagamata.app.R
 import com.jagamata.app.detection.RiskReason
 import com.jagamata.app.service.DetectionForegroundService
 import com.jagamata.app.service.OverlayService
-import com.jagamata.app.ui.theme.Ink
 import com.jagamata.app.ui.theme.Sunny
 
 /**
  * Banner peringatan in-app (poin #1): dipasang sebagai slot teratas di
- * MainActivity sehingga mendorong konten ke bawah — tidak menutupi judul
+ * MainActivity sehingga mendorong konten ke bawah â€” tidak menutupi judul
  * halaman seperti system overlay. Tinggi auto (wrap), kuning sesuai token
  * Sunny; teks mengikuti penyebab risiko ([RiskReason]).
  */
@@ -35,7 +34,7 @@ fun AppWarningBanner(
         when (state.reason) {
             RiskReason.LOW_LIGHT -> stringResource(R.string.risk_low_light)
             RiskReason.POSTURE -> stringResource(R.string.risk_posture)
-            // DISTANCE dan null (zona waspada jarak tanpa penyebab lain) → teks jarak.
+            // DISTANCE dan null (zona waspada jarak tanpa penyebab lain) â†’ teks jarak.
             RiskReason.DISTANCE, null ->
                 stringResource(
                     R.string.overlay_warning_text,
@@ -52,7 +51,7 @@ fun AppWarningBanner(
     ) {
         Text(
             text = text,
-            color = Ink,
+            color = MaterialTheme.colorScheme.onBackground,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Bold,
         )

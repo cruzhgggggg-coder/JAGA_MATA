@@ -27,6 +27,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.KeyboardArrowRight
@@ -51,6 +52,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -75,22 +77,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jagamata.app.R
 import com.jagamata.app.data.SettingsRepository
+import com.jagamata.app.data.ThemeMode
 import com.jagamata.app.ui.components.JagaCard
 import com.jagamata.app.ui.components.JagaSwitch
 import com.jagamata.app.ui.components.KikoExpression
 import com.jagamata.app.ui.components.KikoImage
-import com.jagamata.app.ui.theme.Background
 import com.jagamata.app.ui.theme.BlueTint
 import com.jagamata.app.ui.theme.BlueTintDeep
 import com.jagamata.app.ui.theme.Coral
-import com.jagamata.app.ui.theme.Divider
-import com.jagamata.app.ui.theme.Ink
-import com.jagamata.app.ui.theme.InkSoft
 import com.jagamata.app.ui.theme.Primary
-import com.jagamata.app.ui.theme.PrimaryDark
 import com.jagamata.app.ui.theme.Sunny
-import com.jagamata.app.ui.theme.Surface
-import com.jagamata.app.ui.theme.SurfaceAlt
 import com.jagamata.app.ui.viewModel.SettingsViewModel
 import kotlinx.coroutines.launch
 
@@ -115,13 +111,13 @@ internal fun JagaTopBar(
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge,
-            color = Ink,
+            color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.align(Alignment.Center),
         )
     }
 }
 
-/** Tombol kembali lingkaran putih 44×44 r22 + chevron (Shadow Card). */
+/** Tombol kembali lingkaran putih 44Ã—44 r22 + chevron (Shadow Card). */
 @Composable
 internal fun BackCircle(
     onBack: () -> Unit,
@@ -133,21 +129,21 @@ internal fun BackCircle(
                 .size(44.dp)
                 .shadow(4.dp, RoundedCornerShape(22.dp))
                 .clip(RoundedCornerShape(22.dp))
-                .background(Surface)
+                .background(MaterialTheme.colorScheme.surface)
                 .clickable(onClick = onBack),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = Icons.Filled.KeyboardArrowLeft,
             contentDescription = stringResource(R.string.onboarding_back),
-            tint = Ink,
+            tint = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.size(28.dp),
         )
     }
 }
 
 /**
- * Kartu hero desain: gradasi #D6E6FF→#B7D2FF, r24, tinggi 154,
+ * Kartu hero desain: gradasi #D6E6FFâ†’#B7D2FF, r24, tinggi 154,
  * maskot Kiko kiri + gelembung bicara putih kanan.
  */
 @Composable
@@ -194,7 +190,7 @@ internal fun MascotHeroCard(
                     .offset(x = 136.dp, y = 40.dp)
                     .size(12.dp)
                     .rotate(45f)
-                    .background(Surface, RoundedCornerShape(3.dp)),
+                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(3.dp)),
         )
         KikoImage(
             expression = KikoExpression.SENANG,
@@ -212,19 +208,19 @@ internal fun MascotHeroCard(
                     .padding(start = 146.dp, top = 18.dp)
                     .size(187.dp, 94.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Surface),
+                    .background(MaterialTheme.colorScheme.surface),
         ) {
             Text(
                 text = text,
                 style = MaterialTheme.typography.bodyMedium,
-                color = Ink,
+                color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(14.dp),
             )
         }
     }
 }
 
-/** Caption footer desain: Nunito 13/600, Ink 72%, rata tengah. */
+/** Caption footer desain: Nunito 13/600, MaterialTheme.colorScheme.onBackground 72%, rata tengah. */
 @Composable
 internal fun FooterCaption(
     text: String,
@@ -233,7 +229,7 @@ internal fun FooterCaption(
     Text(
         text = text,
         style = MaterialTheme.typography.bodySmall,
-        color = Ink.copy(alpha = 0.72f),
+        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
         textAlign = TextAlign.Center,
         modifier =
             modifier
@@ -262,7 +258,7 @@ internal fun ScreenDecorations(modifier: Modifier = Modifier) {
         Icon(
             imageVector = Icons.Filled.Cloud,
             contentDescription = null,
-            tint = Surface,
+            tint = MaterialTheme.colorScheme.surface,
             modifier =
                 Modifier
                     .align(Alignment.TopEnd)
@@ -298,7 +294,7 @@ internal fun HeroSparkle(
     }
 }
 
-/** Toggle desain: track 52×26 r13, knob putih 22dp — delegasi ke [JagaSwitch]. */
+/** Toggle desain: track 52Ã—26 r13, knob putih 22dp â€” delegasi ke [JagaSwitch]. */
 @Composable
 internal fun DesignSwitch(
     checked: Boolean,
@@ -316,7 +312,7 @@ internal fun DesignSwitch(
 
 /**
  * Baris kartu desain: ikon lingkaran 40 (#E1EFFF), label Nunito 16,
- * nilai 13 Ink 72% opsional, trailing chevron/switch.
+ * nilai 13 onBackground 72% opsional, trailing chevron/switch.
  */
 @Composable
 internal fun SettingsRow(
@@ -346,7 +342,7 @@ internal fun SettingsRow(
                 Modifier
                     .size(40.dp)
                     .clip(RoundedCornerShape(20.dp))
-                    .background(SurfaceAlt),
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
             icon()
@@ -355,14 +351,14 @@ internal fun SettingsRow(
         Text(
             text = title,
             style = MaterialTheme.typography.bodyLarge,
-            color = Ink,
+            color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.weight(1f),
         )
         if (value != null) {
             Text(
                 text = value,
                 style = MaterialTheme.typography.bodySmall,
-                color = Ink.copy(alpha = 0.72f),
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
                 maxLines = 1,
                 modifier = Modifier.padding(start = 8.dp),
             )
@@ -371,13 +367,13 @@ internal fun SettingsRow(
     }
 }
 
-/** Ikon baris 20dp, tint Ink (di dalam lingkaran #E1EFFF). */
+/** Ikon baris 20dp, tint MaterialTheme.colorScheme.onBackground (di dalam lingkaran #E1EFFF). */
 @Composable
 internal fun RowIcon(imageVector: androidx.compose.ui.graphics.vector.ImageVector) {
     Icon(
         imageVector = imageVector,
         contentDescription = null,
-        tint = Ink,
+        tint = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.size(20.dp),
     )
 }
@@ -388,14 +384,14 @@ internal fun ChevronTrailing() {
     Icon(
         imageVector = Icons.Filled.KeyboardArrowRight,
         contentDescription = null,
-        tint = Ink,
+        tint = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.size(24.dp),
     )
 }
 
 /**
- * Pengaturan orang tua (PRD §2.17, US-11).
- * Slider ambang: jarak 20–50 cm, cahaya 50–500 lux, postur 20–60°.
+ * Pengaturan orang tua (PRD Â§2.17, US-11).
+ * Slider ambang: jarak 20â€“50 cm, cahaya 50â€“500 lux, postur 20â€“60Â°.
  * Perubahan langsung berlaku ke state machine tanpa restart service.
  * Layout mengikuti desain 2823 (kartu hero + baris desain), logika asli
  * dipertahankan pada kartu pengaturan lanjutan di bawah.
@@ -413,11 +409,12 @@ fun SettingsScreen(
         ),
 ) {
     var notifOn by remember { mutableStateOf(true) }
-    var darkOn by remember { mutableStateOf(false) }
+    var showThemeDialog by remember { mutableStateOf(false) }
     var showChangePinDialog by remember { mutableStateOf(false) }
     var showDistanceDialog by remember { mutableStateOf(false) }
 
     val closeCm by viewModel.closeThresholdCm.collectAsState()
+    val themeMode by viewModel.themeMode.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val settingsRepo = remember { SettingsRepository(context) }
@@ -449,6 +446,17 @@ fun SettingsScreen(
         )
     }
 
+    if (showThemeDialog) {
+        ThemeModeDialog(
+            current = themeMode,
+            onSelect = { mode ->
+                viewModel.setThemeMode(mode)
+                showThemeDialog = false
+            },
+            onDismiss = { showThemeDialog = false },
+        )
+    }
+
     if (showDistanceDialog) {
         EditDistanceDialog(
             currentCm = closeCm,
@@ -464,7 +472,7 @@ fun SettingsScreen(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(Background)
+                .background(MaterialTheme.colorScheme.background)
                 .statusBarsPadding()
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
@@ -482,8 +490,8 @@ fun SettingsScreen(
             onOpenChangeDistance = { showDistanceDialog = true },
             notifOn = notifOn,
             onNotifChange = { notifOn = it },
-            darkOn = darkOn,
-            onDarkChange = { darkOn = it },
+            themeMode = themeMode,
+            onOpenTheme = { showThemeDialog = true },
             voiceOn = voiceOn,
             onVoiceChange = { scope.launch { settingsRepo.setVoiceEnabled(it) } },
             onOpenCalibration = onOpenCalibration,
@@ -503,7 +511,7 @@ fun SettingsScreen(
     }
 }
 
-/** Hasil verifikasi PIN lama pada dialog Ubah PIN (A11 — dengan guard lockout). */
+/** Hasil verifikasi PIN lama pada dialog Ubah PIN (A11 â€” dengan guard lockout). */
 private enum class PinCheckOutcome { OK, WRONG, LOCKED }
 
 /** PIN lemah yang ditolak saat membuat/mengganti PIN (bekas PIN default yang sudah dihapus, T1). */
@@ -530,7 +538,7 @@ private fun ChangePinDialog(
                 text = "Ubah PIN Orang Tua",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color = Ink,
+                color = MaterialTheme.colorScheme.onBackground,
             )
         },
         text = {
@@ -538,7 +546,7 @@ private fun ChangePinDialog(
                 Text(
                     text = "Verifikasi PIN lama, lalu tentukan PIN baru 4 digit.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = Ink.copy(alpha = 0.72f),
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
                 )
                 OutlinedTextField(
                     value = currentPin,
@@ -635,12 +643,12 @@ private fun ChangePinDialog(
                 enabled = !verifying,
                 colors = ButtonDefaults.buttonColors(containerColor = Primary),
             ) {
-                Text("Simpan PIN", color = Color.White)
+                Text("Simpan PIN", color = MaterialTheme.colorScheme.onPrimary)
             }
         },
         dismissButton = {
             OutlinedButton(onClick = onDismiss) {
-                Text("Batal", color = Ink)
+                Text("Batal", color = MaterialTheme.colorScheme.onBackground)
             }
         },
     )
@@ -662,7 +670,7 @@ private fun EditDistanceDialog(
                 text = "Atur Jarak Minimum Layar",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color = Ink,
+                color = MaterialTheme.colorScheme.onBackground,
             )
         },
         text = {
@@ -674,7 +682,7 @@ private fun EditDistanceDialog(
                 Text(
                     text = "Batas jarak aman mata ke layar gadget. Jika lebih dekat dari batas ini, alarm & overlay akan memperingatkan anak.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = Ink.copy(alpha = 0.72f),
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
                     textAlign = TextAlign.Center,
                 )
 
@@ -685,24 +693,24 @@ private fun EditDistanceDialog(
                 ) {
                     IconButton(
                         onClick = { stagedCm = (stagedCm - 5f).coerceIn(20f, 50f) },
-                        modifier = Modifier.size(44.dp).background(SurfaceAlt, CircleShape),
+                        modifier = Modifier.size(44.dp).background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
                     ) {
-                        Icon(Icons.Filled.Remove, contentDescription = "Kurang 5 cm", tint = Ink)
+                        Icon(Icons.Filled.Remove, contentDescription = "Kurang 5 cm", tint = MaterialTheme.colorScheme.onBackground)
                     }
 
                     Text(
                         text = "${stagedCm.toInt()} cm",
                         style = MaterialTheme.typography.displaySmall,
                         fontWeight = FontWeight.Bold,
-                        color = PrimaryDark,
+                        color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(horizontal = 24.dp),
                     )
 
                     IconButton(
                         onClick = { stagedCm = (stagedCm + 5f).coerceIn(20f, 50f) },
-                        modifier = Modifier.size(44.dp).background(SurfaceAlt, CircleShape),
+                        modifier = Modifier.size(44.dp).background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
                     ) {
-                        Icon(Icons.Filled.Add, contentDescription = "Tambah 5 cm", tint = Ink)
+                        Icon(Icons.Filled.Add, contentDescription = "Tambah 5 cm", tint = MaterialTheme.colorScheme.onBackground)
                     }
                 }
 
@@ -714,16 +722,16 @@ private fun EditDistanceDialog(
                     colors =
                         SliderDefaults.colors(
                             activeTrackColor = Primary,
-                            inactiveTrackColor = SurfaceAlt,
-                            thumbColor = PrimaryDark,
+                            inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                            thumbColor = MaterialTheme.colorScheme.primary,
                         ),
                     modifier = Modifier.fillMaxWidth(),
                 )
 
                 Text(
-                    text = "Rekomendasi dokter spesialis mata: 30–40 cm untuk mencegah miopia (rabun jauh) dan ketegangan otot akomodasi mata.",
+                    text = "Rekomendasi dokter spesialis mata: 30â€“40 cm untuk mencegah miopia (rabun jauh) dan ketegangan otot akomodasi mata.",
                     style = MaterialTheme.typography.labelSmall,
-                    color = Ink.copy(alpha = 0.6f),
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
                     textAlign = TextAlign.Center,
                 )
             }
@@ -736,26 +744,26 @@ private fun EditDistanceDialog(
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = Primary),
             ) {
-                Text("Simpan Ambang", color = Color.White)
+                Text("Simpan Ambang", color = MaterialTheme.colorScheme.onPrimary)
             }
         },
         dismissButton = {
             OutlinedButton(onClick = onDismiss) {
-                Text("Batal", color = Ink)
+                Text("Batal", color = MaterialTheme.colorScheme.onBackground)
             }
         },
     )
 }
 
-/** Kartu baris sesuai desain 2823: Notifikasi · Kalibrasi · Bahasa · Mode Gelap · Profil · Izin · PIN · Ambang Jarak. */
+/** Kartu baris sesuai desain 2823: Notifikasi · Kalibrasi · Bahasa · Tema · Profil · Izin · PIN · Ambang Jarak. */
 @Composable
 private fun DesignSettingsCard(
     closeCm: Float,
     onOpenChangeDistance: () -> Unit,
     notifOn: Boolean,
     onNotifChange: (Boolean) -> Unit,
-    darkOn: Boolean,
-    onDarkChange: (Boolean) -> Unit,
+    themeMode: String,
+    onOpenTheme: () -> Unit,
     voiceOn: Boolean,
     onVoiceChange: (Boolean) -> Unit,
     onOpenCalibration: () -> Unit,
@@ -821,10 +829,81 @@ private fun DesignSettingsCard(
         Spacer(modifier = Modifier.height(24.dp))
         SettingsRow(
             icon = { RowIcon(Icons.Outlined.DarkMode) },
-            title = stringResource(R.string.s10_row_dark),
-            trailing = { DesignSwitch(checked = darkOn, onCheckedChange = onDarkChange) },
+            title = stringResource(R.string.s10_row_theme),
+            value = themeModeLabel(themeMode),
+            onClick = onOpenTheme,
+            trailing = { ChevronTrailing() },
         )
     }
+}
+
+/** Label Bahasa Indonesia untuk penyimpanan themeMode ("system"|"light"|"dark"). */
+@Composable
+private fun themeModeLabel(raw: String): String =
+    when (ThemeMode.fromStorage(raw)) {
+        ThemeMode.SYSTEM -> stringResource(R.string.theme_option_system)
+        ThemeMode.LIGHT -> stringResource(R.string.theme_option_light)
+        ThemeMode.DARK -> stringResource(R.string.theme_option_dark)
+    }
+
+/** Dialog pilihan Tema: Ikuti Sistem / Terang / Gelap (poin #5). */
+@Composable
+private fun ThemeModeDialog(
+    current: String,
+    onSelect: (ThemeMode) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val selected = ThemeMode.fromStorage(current)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = stringResource(R.string.s10_row_theme),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK).forEach { mode ->
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { onSelect(mode) }
+                                .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text =
+                                when (mode) {
+                                    ThemeMode.SYSTEM -> stringResource(R.string.theme_option_system)
+                                    ThemeMode.LIGHT -> stringResource(R.string.theme_option_light)
+                                    ThemeMode.DARK -> stringResource(R.string.theme_option_dark)
+                                },
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (mode == selected) {
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = stringResource(R.string.theme_selected_cd),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.common_close))
+            }
+        },
+    )
 }
 
 /** Pengaturan lanjutan (logika asli): 3 ambang, Mode Ringan, banner aman, Privasi. */
@@ -862,7 +941,7 @@ private fun AdvancedSettingsCard(
             onChange = viewModel::setPitchThresholdDeg,
         )
         HorizontalDivider(
-            color = Divider,
+            color = MaterialTheme.colorScheme.outline,
             modifier = Modifier.padding(vertical = 12.dp),
         )
         ToggleRow(
@@ -899,8 +978,8 @@ private fun ThresholdSlider(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = Ink)
-            Text(valueLabel, style = MaterialTheme.typography.bodySmall, color = Ink)
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground)
+            Text(valueLabel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onBackground)
         }
         Slider(
             value = value,
@@ -910,7 +989,7 @@ private fun ThresholdSlider(
             colors =
                 SliderDefaults.colors(
                     activeTrackColor = Primary,
-                    inactiveTrackColor = SurfaceAlt,
+                    inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
                     thumbColor = Primary,
                 ),
         )
@@ -933,12 +1012,12 @@ private fun ToggleRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = Ink)
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground)
             if (desc.isNotEmpty()) {
                 Text(
                     text = desc,
                     style = MaterialTheme.typography.bodySmall,
-                    color = InkSoft,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 2.dp),
                 )
             }

@@ -50,21 +50,16 @@ import com.jagamata.app.ui.child.jagaBottomNavItems
 import com.jagamata.app.ui.components.BottomNavBar
 import com.jagamata.app.ui.components.KikoExpression
 import com.jagamata.app.ui.components.KikoImage
-import com.jagamata.app.ui.theme.Background
 import com.jagamata.app.ui.theme.Coral
-import com.jagamata.app.ui.theme.Divider
-import com.jagamata.app.ui.theme.Ink
 import com.jagamata.app.ui.theme.Mint
 import com.jagamata.app.ui.theme.Sunny
-import com.jagamata.app.ui.theme.Surface
-import com.jagamata.app.ui.theme.SurfaceAlt
 
 /**
- * Layar 06 — Statistik Harian.
+ * Layar 06 â€” Statistik Harian.
  * Tab aktif Pantau (index 1) mengikuti PNG desain.
  *
  * T13: grafik per jam, tanggal, chip zona, dan kalimat insight semuanya
- * dihitung dari data hari ini (snapshot + ambang aktif) — bukan string statis.
+ * dihitung dari data hari ini (snapshot + ambang aktif) â€” bukan string statis.
  * Layout/token desain dipertahankan.
  */
 @Composable
@@ -102,7 +97,7 @@ fun DailyStatsScreen(
     when {
         avgDistanceCm <= 0 -> {
             statusText = stringResource(R.string.status_no_data)
-            statusColor = SurfaceAlt
+            statusColor = MaterialTheme.colorScheme.surfaceVariant
         }
         avgDistanceCm < closeCm -> {
             statusText = stringResource(R.string.zone_danger)
@@ -122,7 +117,7 @@ fun DailyStatsScreen(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(Background),
+                .background(MaterialTheme.colorScheme.background),
     ) {
         Column(
             modifier =
@@ -162,12 +157,12 @@ private fun StatsHeader(dateLabel: String) {
             Text(
                 text = stringResource(R.string.s06_title),
                 style = MaterialTheme.typography.headlineMedium,
-                color = Ink,
+                color = MaterialTheme.colorScheme.onBackground,
             )
             Text(
                 text = dateLabel,
                 style = MaterialTheme.typography.bodySmall,
-                color = Ink.copy(alpha = 0.72f),
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
             )
         }
         DesignSparkle(
@@ -194,8 +189,8 @@ private data class HourBar(
 )
 
 /**
- * Batang jam → tinggi (dp) & warna zona. Tanpa data = batang stub tipis
- * berwarna Divider (celah jujur, bukan angka karangan).
+ * Batang jam â†’ tinggi (dp) & warna zona. Tanpa data = batang stub tipis
+ * berwarna outline (celah jujur, bukan angka karangan).
  */
 private fun barHeightDp(avgCm: Float?): Float = if (avgCm == null) 8f else (24f + (avgCm.coerceIn(0f, 60f) / 60f) * 82f)
 
@@ -203,9 +198,10 @@ private fun barColor(
     avgCm: Float?,
     closeCm: Float,
     safeCm: Float,
+    stub: Color,
 ): Color =
     when {
-        avgCm == null -> Divider
+        avgCm == null -> stub
         avgCm < closeCm -> Coral
         avgCm < safeCm -> Sunny
         else -> Mint
@@ -223,13 +219,13 @@ private fun ChartCard(
             Modifier
                 .fillMaxWidth()
                 .shadow(4.dp, RoundedCornerShape(24.dp))
-                .background(Surface, RoundedCornerShape(24.dp))
+                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(24.dp))
                 .padding(16.dp),
     ) {
         Text(
             text = stringResource(R.string.s06_chart_title),
             style = MaterialTheme.typography.titleLarge,
-            color = Ink,
+            color = MaterialTheme.colorScheme.onBackground,
         )
         Spacer(modifier = Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -258,14 +254,14 @@ private fun LegendItem(
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = Ink,
+            color = MaterialTheme.colorScheme.onBackground,
         )
     }
 }
 
 /**
  * Bar chart 7 batang (label 08..20 dari desain). Tiap batang = rata-rata jarak
- * snapshot hari itu pada bucket 2 jam [label, label+2) — zona warna dari
+ * snapshot hari itu pada bucket 2 jam [label, label+2) â€” zona warna dari
  * ambang aktif; hari/bucket tanpa data = batang stub (T13).
  */
 @Composable
@@ -296,20 +292,20 @@ private fun BarChart(
                         Modifier
                             .width(24.dp)
                             .height(barHeightDp(bar.avgCm).dp)
-                            .background(barColor(bar.avgCm, closeCm, safeCm), RoundedCornerShape(12.dp)),
+                            .background(barColor(bar.avgCm, closeCm, safeCm, MaterialTheme.colorScheme.outline), RoundedCornerShape(12.dp)),
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = bar.label,
                     style = MaterialTheme.typography.labelSmall,
-                    color = Ink.copy(alpha = 0.72f),
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
                 )
             }
         }
     }
 }
 
-/** Dua kartu statistik (Jarak rata-rata & Durasi aman) — jendela hari ini (M10). */
+/** Dua kartu statistik (Jarak rata-rata & Durasi aman) â€” jendela hari ini (M10). */
 @Composable
 private fun StatCardRow(
     avgDistanceCm: Int = 0,
@@ -359,7 +355,7 @@ private fun StatCard(
             modifier
                 .height(166.dp)
                 .shadow(4.dp, RoundedCornerShape(20.dp))
-                .background(Surface, RoundedCornerShape(20.dp))
+                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(20.dp))
                 .padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -367,13 +363,13 @@ private fun StatCard(
                 modifier =
                     Modifier
                         .size(32.dp)
-                        .background(SurfaceAlt, CircleShape),
+                        .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Edit,
                     contentDescription = null,
-                    tint = Ink,
+                    tint = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.size(16.dp),
                 )
             }
@@ -381,14 +377,14 @@ private fun StatCard(
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodySmall,
-                color = Ink.copy(alpha = 0.72f),
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
             )
         }
         Spacer(modifier = Modifier.height(10.dp))
         Text(
             text = value,
             style = MaterialTheme.typography.displayMedium,
-            color = Ink,
+            color = MaterialTheme.colorScheme.onBackground,
         )
         Spacer(modifier = Modifier.weight(1f))
         // Progress bar
@@ -397,7 +393,7 @@ private fun StatCard(
                 Modifier
                     .fillMaxWidth()
                     .height(10.dp)
-                    .background(Divider, RoundedCornerShape(5.dp)),
+                    .background(MaterialTheme.colorScheme.outline, RoundedCornerShape(5.dp)),
         ) {
             Box(
                 modifier =
@@ -412,7 +408,7 @@ private fun StatCard(
     }
 }
 
-/** Chip status zona (desain: "✓ Aman") — warna & teks dari data hari ini. */
+/** Chip status zona (desain: "âœ“ Aman") â€” warna & teks dari data hari ini. */
 @Composable
 private fun ZoneStatusChip(
     text: String,
@@ -428,21 +424,21 @@ private fun ZoneStatusChip(
         Icon(
             imageVector = Icons.Outlined.Check,
             contentDescription = null,
-            tint = Ink,
+            tint = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.size(12.dp),
         )
         Spacer(modifier = Modifier.width(4.dp))
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
-            color = Ink,
+            color = MaterialTheme.colorScheme.onBackground,
         )
     }
 }
 
 /**
- * Kartu insight — kalimat dihitung dari data hari ini (T13):
- * persentase siklus tanpa pelanggaran; tanpa data → pesan kosong yang jujur.
+ * Kartu insight â€” kalimat dihitung dari data hari ini (T13):
+ * persentase siklus tanpa pelanggaran; tanpa data â†’ pesan kosong yang jujur.
  */
 @Composable
 private fun InsightCard(safeSharePercent: Int?) {
@@ -463,7 +459,7 @@ private fun InsightCard(safeSharePercent: Int?) {
             Modifier
                 .fillMaxWidth()
                 .shadow(4.dp, RoundedCornerShape(24.dp))
-                .background(Surface, RoundedCornerShape(24.dp))
+                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(24.dp))
                 .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -476,12 +472,12 @@ private fun InsightCard(safeSharePercent: Int?) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
-                color = Ink,
+                color = MaterialTheme.colorScheme.onBackground,
             )
             Text(
                 text = body,
                 style = MaterialTheme.typography.bodyMedium,
-                color = Ink.copy(alpha = 0.72f),
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
             )
         }
     }

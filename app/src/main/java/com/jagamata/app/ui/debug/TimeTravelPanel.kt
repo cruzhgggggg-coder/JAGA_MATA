@@ -40,7 +40,7 @@ private const val DAY_MS = 86_400_000L
 private const val DUMMY_DAYS = 5
 
 /**
- * Panel Time Travel — HANYA dipanggil dari [DebugGallery] yang sudah ter-gate
+ * Panel Time Travel â€” HANYA dipanggil dari [DebugGallery] yang sudah ter-gate
  * BuildConfig.DEBUG. Offset disimpan di [DebugTimeOffset] (debug-only object);
  * tidak mengubah [com.jagamata.app.data.SystemAppClock] untuk production.
  */
@@ -79,7 +79,7 @@ fun TimeTravelDialog(onDismiss: () -> Unit) {
                     fontWeight = FontWeight.Bold,
                 )
 
-                // Geser ±N hari: −7 / −1 / 0 / +1 / +7
+                // Geser Â±N hari: âˆ’7 / âˆ’1 / 0 / +1 / +7
                 val shifts = listOf(-7, -1, 0, 1, 7)
                 shifts.chunked(3).forEach { rowShifts ->
                     Row(

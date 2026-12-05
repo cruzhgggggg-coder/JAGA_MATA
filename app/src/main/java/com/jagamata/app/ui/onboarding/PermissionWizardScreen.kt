@@ -50,7 +50,6 @@ import com.jagamata.app.ui.parent.MascotHeroCard
 import com.jagamata.app.ui.parent.RowIcon
 import com.jagamata.app.ui.parent.ScreenDecorations
 import com.jagamata.app.ui.parent.SettingsRow
-import com.jagamata.app.ui.theme.Background
 import com.jagamata.app.ui.theme.Coral
 
 /**
@@ -86,7 +85,7 @@ fun PermissionWizardScreen(
         mutableStateOf(canDrawOverlays(context))
     }
 
-    // Muat ulang status izin nyata (T8/M21) — mis. setelah kembali dari Pengaturan.
+    // Muat ulang status izin nyata (T8/M21) â€” mis. setelah kembali dari Pengaturan.
     val refreshPermissionState = {
         cameraGranted =
             ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
@@ -134,7 +133,7 @@ fun PermissionWizardScreen(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(Background)
+                .background(MaterialTheme.colorScheme.background)
                 .statusBarsPadding()
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
@@ -172,7 +171,7 @@ fun PermissionWizardScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
         } else {
-            // T8: tanpa overlay, peringatan tidak tampil di atas aplikasi lain —
+            // T8: tanpa overlay, peringatan tidak tampil di atas aplikasi lain â€”
             // tombol utama dikunci, tapi tidak memblokir selamanya: ada jalur
             // sadar-risiko yang eksplisit (keputusan: soft-block, bukan hard-block).
             Text(

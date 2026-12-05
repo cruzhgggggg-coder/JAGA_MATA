@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Design token PRD Â§2.22 -->
     <color name="ink">#FF12263A</color>
@@ -17,6 +17,14 @@
     <color name="status_ok">#FF5FD4A7</color>
     <color name="status_warning">#FFFFD166</color>
     <color name="status_blocked">#FFFF7B6B</color>
+
+    <!-- Overlay XML (poin #5): warna dari layout, bukan hex hardcoded -->
+    <color name="overlay_warning_bg">#FFFFD166</color>
+    <color name="overlay_warning_text">#FF3D3000</color>
+    <color name="overlay_alert_bg">#FFFA6E5D</color>
+    <color name="overlay_alert_text">#FFFFFFFF</color>
+    <color name="overlay_alert_btn_bg">#FFFFFFFF</color>
+    <color name="overlay_alert_btn_text">#FFFA6E5D</color>
 
     <color name="ic_launcher_background">#FFD6E6FF</color><!-- sinkron dgn gradien ikon (D6E6FF) -->
 </resources>

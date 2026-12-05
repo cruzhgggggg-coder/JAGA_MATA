@@ -57,13 +57,10 @@ import com.jagamata.app.data.entity.DailyStats
 import com.jagamata.app.data.localDayEpoch
 import com.jagamata.app.report.ReportGenerator
 import com.jagamata.app.ui.components.JagaCard
-import com.jagamata.app.ui.theme.Background
 import com.jagamata.app.ui.theme.Coral
-import com.jagamata.app.ui.theme.Ink
 import com.jagamata.app.ui.theme.Mint
 import com.jagamata.app.ui.theme.Primary
 import com.jagamata.app.ui.theme.Sunny
-import com.jagamata.app.ui.theme.Surface
 import java.io.File
 import java.io.FileOutputStream
 
@@ -92,7 +89,7 @@ fun WeeklyReportScreen(
     LaunchedEffect(clock) {
         val db = AppDatabase.getInstance(context)
         // M11: "7 hari terakhir" = 7 tanggal kalender lokal terakhir (celah =
-        // tanpa baris), bukan 7 baris terakhir — hari tanpa rollup tidak
+        // tanpa baris), bukan 7 baris terakhir â€” hari tanpa rollup tidak
         // menggeser jendela, dan hari ini ikut tercakup bila barisnya ada.
         val todayKey = localDayEpoch(clock.now(), clock.zone())
         dailyList = db.dailyDao().getSince(todayKey - 6)
@@ -109,7 +106,7 @@ fun WeeklyReportScreen(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(Background)
+                .background(MaterialTheme.colorScheme.background)
                 .statusBarsPadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 16.dp),
@@ -126,12 +123,12 @@ fun WeeklyReportScreen(
                     Modifier
                         .size(44.dp)
                         .clip(CircleShape)
-                        .background(Surface),
+                        .background(MaterialTheme.colorScheme.surface),
             ) {
                 Icon(
                     imageVector = Icons.Filled.KeyboardArrowLeft,
                     contentDescription = stringResource(R.string.onboarding_back),
-                    tint = Ink,
+                    tint = MaterialTheme.colorScheme.onBackground,
                 )
             }
             Spacer(modifier = Modifier.width(12.dp))
@@ -139,12 +136,12 @@ fun WeeklyReportScreen(
                 Text(
                     text = "Laporan Mingguan",
                     style = MaterialTheme.typography.headlineMedium,
-                    color = Ink,
+                    color = MaterialTheme.colorScheme.onBackground,
                 )
                 Text(
                     text = "Ringkasan kebiasaan layar untuk $childName ($childAge th)",
                     style = MaterialTheme.typography.bodySmall,
-                    color = Ink.copy(alpha = 0.72f),
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
                 )
             }
         }
@@ -155,7 +152,7 @@ fun WeeklyReportScreen(
                 Text(
                     text = "Kepatuhan Skrining Mata",
                     style = MaterialTheme.typography.titleLarge,
-                    color = Ink,
+                    color = MaterialTheme.colorScheme.onBackground,
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 Row(
@@ -180,13 +177,13 @@ fun WeeklyReportScreen(
                 Text(
                     text = "Kepatuhan Skrining Mata",
                     style = MaterialTheme.typography.titleLarge,
-                    color = Ink,
+                    color = MaterialTheme.colorScheme.onBackground,
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = stringResource(R.string.report_empty),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Ink.copy(alpha = 0.85f),
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
                 )
             }
         }
@@ -212,23 +209,23 @@ fun WeeklyReportScreen(
                     Text(
                         text = "Rekomendasi Klinis Dokter Spesialis Mata",
                         style = MaterialTheme.typography.titleMedium,
-                        color = Ink,
+                        color = MaterialTheme.colorScheme.onBackground,
                         fontWeight = FontWeight.Bold,
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text =
                             "Berdasarkan analisis onset miopia, anak disarankan memperbanyak aktivitas " +
-                                "luar ruangan minimal 1.5–2 jam/hari. Sinar matahari merangsang pelepasan dopamin " +
+                                "luar ruangan minimal 1.5â€“2 jam/hari. Sinar matahari merangsang pelepasan dopamin " +
                                 "yang terbukti efektif menekan risiko mata minus.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Ink.copy(alpha = 0.85f),
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
                     )
                 }
             }
         }
 
-        // Tombol Ekspor PDF (nonaktif bila belum ada data — tidak pernah melaporkan angka karangan)
+        // Tombol Ekspor PDF (nonaktif bila belum ada data â€” tidak pernah melaporkan angka karangan)
         Button(
             onClick = { shareReportPdf(context, summary, childName, childAge, closeThresholdCm, luxThreshold) },
             enabled = hasEnoughData,
@@ -239,13 +236,13 @@ fun WeeklyReportScreen(
             Icon(
                 imageVector = Icons.Filled.Description,
                 contentDescription = null,
-                tint = Color.White,
+                tint = MaterialTheme.colorScheme.onPrimary,
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = "Bagikan Dokumen PDF (Dokter Mata / Cetak)",
                 style = MaterialTheme.typography.labelLarge,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onPrimary,
             )
         }
 
@@ -260,13 +257,13 @@ fun WeeklyReportScreen(
             Icon(
                 imageVector = Icons.Filled.Share,
                 contentDescription = null,
-                tint = Ink,
+                tint = MaterialTheme.colorScheme.onBackground,
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = "Bagikan ke WhatsApp (Ringkasan Gambar)",
                 style = MaterialTheme.typography.labelLarge,
-                color = Ink,
+                color = MaterialTheme.colorScheme.onBackground,
             )
         }
 
@@ -277,7 +274,7 @@ fun WeeklyReportScreen(
         ) {
             Text(
                 text = stringResource(R.string.close),
-                color = Ink,
+                color = MaterialTheme.colorScheme.onBackground,
             )
         }
 
@@ -295,7 +292,7 @@ private fun StatBadge(
         modifier =
             Modifier
                 .clip(RoundedCornerShape(12.dp))
-                .background(Surface)
+                .background(MaterialTheme.colorScheme.surface)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -309,7 +306,7 @@ private fun StatBadge(
         Text(
             text = title,
             style = MaterialTheme.typography.bodySmall,
-            color = Ink.copy(alpha = 0.65f),
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f),
         )
     }
 }
@@ -337,11 +334,11 @@ private fun shareReportPdf(
         Intent(Intent.ACTION_SEND).apply {
             type = "application/pdf"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "Laporan Kebiasaan Layar Anak — JagaMata ($childName)")
+            putExtra(Intent.EXTRA_SUBJECT, "Laporan Kebiasaan Layar Anak â€” JagaMata ($childName)")
             putExtra(
                 Intent.EXTRA_TEXT,
                 "Halo Bapak/Ibu,\nBerikut terlampir ringkasan kebiasaan layar ananda $childName dari aplikasi JagaMata. " +
-                    "Bukan alat diagnosis — data pengukuran informatif, bukan medis.",
+                    "Bukan alat diagnosis â€” data pengukuran informatif, bukan medis.",
             )
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }

@@ -25,9 +25,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
-import com.jagamata.app.ui.theme.Ink
 import com.jagamata.app.ui.theme.Sunny
-import com.jagamata.app.ui.theme.Surface
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -117,6 +115,7 @@ fun HoldToPauseButton(
                     },
             contentAlignment = Alignment.Center,
         ) {
+            val trackArc = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.15f)
             Canvas(modifier = Modifier.size(52.dp)) {
                 val strokeWidth = 4.dp.toPx()
                 val radius = (size.minDimension - strokeWidth) / 2
@@ -124,7 +123,7 @@ fun HoldToPauseButton(
                 val arcSize = Size(radius * 2, radius * 2)
 
                 drawArc(
-                    color = Ink.copy(alpha = 0.15f),
+                    color = trackArc,
                     startAngle = START_ANGLE,
                     sweepAngle = FULL_CIRCLE,
                     useCenter = false,
@@ -148,14 +147,14 @@ fun HoldToPauseButton(
                 modifier =
                     Modifier
                         .size(44.dp)
-                        .background(Ink, CircleShape),
+                        .background(MaterialTheme.colorScheme.onBackground, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
-                    tint = Surface,
+                    tint = MaterialTheme.colorScheme.surface,
                 )
             }
         }
@@ -163,7 +162,7 @@ fun HoldToPauseButton(
             Text(
                 text = hint,
                 style = MaterialTheme.typography.labelSmall,
-                color = Ink.copy(alpha = 0.72f),
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
                 modifier = Modifier.padding(top = 4.dp),
             )
         }

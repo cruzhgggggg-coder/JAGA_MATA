@@ -73,15 +73,11 @@ import com.jagamata.app.ui.components.BottomNavBar
 import com.jagamata.app.ui.components.JagaCard
 import com.jagamata.app.ui.components.KikoImage
 import com.jagamata.app.ui.components.kikoExpressionFor
-import com.jagamata.app.ui.theme.Background
 import com.jagamata.app.ui.theme.BlueTintDeep
 import com.jagamata.app.ui.theme.Coral
-import com.jagamata.app.ui.theme.Ink
 import com.jagamata.app.ui.theme.Mint
 import com.jagamata.app.ui.theme.Primary
 import com.jagamata.app.ui.theme.Sunny
-import com.jagamata.app.ui.theme.Surface
-import com.jagamata.app.ui.theme.SurfaceAlt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import java.util.Locale
@@ -89,7 +85,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * 03 Pantau Jarak Live — pratinjau kamera, gauge jarak, status zona,
+ * 03 Pantau Jarak Live â€” pratinjau kamera, gauge jarak, status zona,
  * waktu bermain, bottom nav (tab Pantau).
  */
 @Composable
@@ -131,7 +127,7 @@ fun PantauLiveScreen(
             ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) ==
                 android.content.pm.PackageManager.PERMISSION_GRANTED
         if (hasCamera && !DetectionForegroundService.isRunning.value) {
-            // Poin #3: anak tidak bisa membatalkan jeda — auto-start dilewati
+            // Poin #3: anak tidak bisa membatalkan jeda â€” auto-start dilewati
             // bila masih dalam masa jeda (hanya ortu via PIN yang boleh resume).
             val paused =
                 runCatching { settings.pauseState() }.getOrNull()?.isPaused == true
@@ -145,7 +141,7 @@ fun PantauLiveScreen(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(Background),
+                .background(MaterialTheme.colorScheme.background),
     ) {
         Column(
             modifier =
@@ -188,7 +184,7 @@ private fun PantauHeader(isRunning: Boolean) {
         Text(
             text = stringResource(R.string.s03_title),
             style = MaterialTheme.typography.headlineMedium,
-            color = Ink,
+            color = MaterialTheme.colorScheme.onBackground,
         )
         Spacer(modifier = Modifier.width(32.dp))
         DesignSparkle(
@@ -214,18 +210,18 @@ private fun MonitoringPill(isRunning: Boolean) {
             modifier =
                 Modifier
                     .size(8.dp)
-                    .background(Ink, CircleShape),
+                    .background(MaterialTheme.colorScheme.onBackground, CircleShape),
         )
         Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = Ink,
+            color = MaterialTheme.colorScheme.onBackground,
         )
     }
 }
 
-/** Kartu pratinjau kamera (353×240, biru): pill, wajah, badge jarak, Kiko. */
+/** Kartu pratinjau kamera (353Ã—240, biru): pill, wajah, badge jarak, Kiko. */
 @Composable
 private fun PreviewCard(
     distanceCm: Float?,
@@ -248,7 +244,7 @@ private fun PreviewCard(
                 Modifier
                     .align(Alignment.TopStart)
                     .offset(x = 12.dp, y = 12.dp)
-                    .background(Surface, RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
                     .padding(start = 12.dp, end = 13.dp, top = 7.dp, bottom = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -256,13 +252,13 @@ private fun PreviewCard(
                 imageVector = Icons.Outlined.PhotoCamera,
                 contentDescription = null,
                 modifier = Modifier.size(14.dp),
-                tint = Ink,
+                tint = MaterialTheme.colorScheme.onBackground,
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = stringResource(R.string.s03_camera),
                 style = MaterialTheme.typography.labelSmall,
-                color = Ink,
+                color = MaterialTheme.colorScheme.onBackground,
             )
         }
         // bingkai putus-putus mengelilingi wajah
@@ -291,17 +287,17 @@ private fun PreviewCard(
                 Modifier
                     .offset(x = 44.dp, y = 74.dp)
                     .size(60.dp)
-                    .background(Surface, CircleShape),
+                    .background(MaterialTheme.colorScheme.surface, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.Outlined.SentimentSatisfiedAlt,
                 contentDescription = null,
                 modifier = Modifier.size(26.dp),
-                tint = Ink,
+                tint = MaterialTheme.colorScheme.onBackground,
             )
         }
-        // garis putus biru: wajah — badge — ponsel
+        // garis putus biru: wajah â€” badge â€” ponsel
         Canvas(
             modifier =
                 Modifier
@@ -325,13 +321,13 @@ private fun PreviewCard(
                 Modifier
                     .offset(x = 150.dp, y = 89.dp)
                     .size(width = 61.dp, height = 26.dp)
-                    .background(Surface, RoundedCornerShape(13.dp)),
+                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(13.dp)),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = distText,
                 style = MaterialTheme.typography.bodySmall,
-                color = Ink,
+                color = MaterialTheme.colorScheme.onBackground,
             )
         }
         Box(
@@ -339,14 +335,14 @@ private fun PreviewCard(
                 Modifier
                     .offset(x = 248.dp, y = 76.dp)
                     .size(56.dp)
-                    .background(Surface, CircleShape),
+                    .background(MaterialTheme.colorScheme.surface, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.Outlined.Smartphone,
                 contentDescription = null,
                 modifier = Modifier.size(24.dp),
-                tint = Ink,
+                tint = MaterialTheme.colorScheme.onBackground,
             )
         }
         KikoImage(
@@ -368,7 +364,7 @@ private fun PreviewCard(
     }
 }
 
-/** Kartu gauge 03 (353×262): busur 3 zona + nilai jarak + pill + baris skala. */
+/** Kartu gauge 03 (353Ã—262): busur 3 zona + nilai jarak + pill + baris skala. */
 @Composable
 private fun GaugeCard(
     distanceCm: Float?,
@@ -381,11 +377,11 @@ private fun GaugeCard(
     val (statusText, statusBg, statusIcon) =
         when {
             distanceCm == null ->
-                Triple("Mencari wajah...", SurfaceAlt, Icons.Outlined.Face)
+                Triple("Mencari wajah...", MaterialTheme.colorScheme.surfaceVariant, Icons.Outlined.Face)
             distanceCm < thresholdCm ->
-                Triple("Terlalu dekat! Mundur ya ✋", Coral, Icons.Outlined.Close)
+                Triple("Terlalu dekat! Mundur ya âœ‹", Coral, Icons.Outlined.Close)
             distanceCm < thresholdCm + 15f ->
-                Triple("Mulai terlalu dekat! ⚠️", Sunny, Icons.Outlined.WarningAmber)
+                Triple("Mulai terlalu dekat! âš ï¸", Sunny, Icons.Outlined.WarningAmber)
             else ->
                 Triple(stringResource(R.string.s03_status_pill), Mint, Icons.Outlined.Check)
         }
@@ -408,6 +404,7 @@ private fun GaugeCard(
             ),
         label = "gaugeKnobAngle",
     )
+    val inkStroke = MaterialTheme.colorScheme.onBackground
 
     JagaCard(
         contentPadding = PaddingValues(16.dp),
@@ -462,7 +459,7 @@ private fun GaugeCard(
                 val knobCenter = Offset(knobX, knobY)
                 drawCircle(Color.White, radius = 12.dp.toPx(), center = knobCenter)
                 drawCircle(
-                    Ink,
+                    inkStroke,
                     radius = 14.dp.toPx(),
                     center = knobCenter,
                     style = Stroke(4.dp.toPx()),
@@ -478,12 +475,12 @@ private fun GaugeCard(
                 Text(
                     text = distText,
                     style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Bold),
-                    color = Ink,
+                    color = MaterialTheme.colorScheme.onBackground,
                 )
                 Text(
                     text = stringResource(R.string.s03_distance_caption),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Ink.copy(alpha = 0.72f),
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
                     modifier = Modifier.padding(top = 2.dp),
                 )
             }
@@ -521,18 +518,18 @@ private fun StatusPillChecked(
             imageVector = icon,
             contentDescription = null,
             modifier = Modifier.size(14.dp),
-            tint = Ink,
+            tint = MaterialTheme.colorScheme.onBackground,
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = text,
             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-            color = Ink,
+            color = MaterialTheme.colorScheme.onBackground,
         )
     }
 }
 
-/** Baris skala: wajah · garis · penggaris · garis · ponsel. */
+/** Baris skala: wajah Â· garis Â· penggaris Â· garis Â· ponsel. */
 @Composable
 private fun ScaleRow() {
     Row(
@@ -542,7 +539,7 @@ private fun ScaleRow() {
     ) {
         ScaleCircle(
             size = 40.dp,
-            background = SurfaceAlt,
+            background = MaterialTheme.colorScheme.surfaceVariant,
             icon = Icons.Outlined.SentimentSatisfiedAlt,
             iconSize = 22.dp,
         )
@@ -556,7 +553,7 @@ private fun ScaleRow() {
         DottedConnector(modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
         ScaleCircle(
             size = 40.dp,
-            background = SurfaceAlt,
+            background = MaterialTheme.colorScheme.surfaceVariant,
             icon = Icons.Outlined.Smartphone,
             iconSize = 22.dp,
         )
@@ -581,7 +578,7 @@ private fun ScaleCircle(
             imageVector = icon,
             contentDescription = null,
             modifier = Modifier.size(iconSize),
-            tint = Ink,
+            tint = MaterialTheme.colorScheme.onBackground,
         )
     }
 }
@@ -606,7 +603,7 @@ private fun DottedConnector(modifier: Modifier = Modifier) {
 }
 
 /**
- * Kartu waktu bermain 03 (353×82) — STATUS SAJA di layar anak (poin #3):
+ * Kartu waktu bermain 03 (353Ã—82) â€” STATUS SAJA di layar anak (poin #3):
  * tidak ada tombol jeda/lanjut; kontrol jeda hanya ada di Dashboard ortu.
  */
 @Composable
@@ -633,14 +630,14 @@ private fun TimeCard(
                 modifier =
                     Modifier
                         .size(44.dp)
-                        .background(SurfaceAlt, CircleShape),
+                        .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Schedule,
                     contentDescription = null,
                     modifier = Modifier.size(22.dp),
-                    tint = Ink,
+                    tint = MaterialTheme.colorScheme.onBackground,
                 )
             }
             Spacer(modifier = Modifier.width(12.dp))
@@ -648,12 +645,12 @@ private fun TimeCard(
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Ink.copy(alpha = 0.72f),
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
                 )
                 Text(
                     text = mainText,
                     style = MaterialTheme.typography.displayMedium,
-                    color = Ink,
+                    color = MaterialTheme.colorScheme.onBackground,
                 )
             }
         }
@@ -669,33 +666,33 @@ private fun LightConditionCard(lux: Float?) {
                 LightStatus(
                     "Mendeteksi Cahaya...",
                     "Menyesuaikan sensor lux ruangan",
-                    SurfaceAlt,
+                    MaterialTheme.colorScheme.surfaceVariant,
                     Icons.Outlined.LightMode,
                 )
             lux < 150f ->
                 LightStatus(
-                    "Ruangan Terlalu Gelap ⚠️",
+                    "Ruangan Terlalu Gelap âš ï¸",
                     "Cahaya < 150 lux berisiko bagi mata anak. Nyalakan lampu ya!",
                     Coral,
                     Icons.Outlined.DarkMode,
                 )
             lux < 300f ->
                 LightStatus(
-                    "Cahaya Cukup 💡",
-                    "Penerangan standar (150–300 lux). Disarankan lampu meja belajar.",
+                    "Cahaya Cukup ðŸ’¡",
+                    "Penerangan standar (150â€“300 lux). Disarankan lampu meja belajar.",
                     Sunny,
                     Icons.Outlined.LightMode,
                 )
             lux <= 600f ->
                 LightStatus(
-                    "Cahaya Ideal & Nyaman ✨",
-                    "Pencahayaan sangat baik dan sehat untuk membaca (300–500 lux).",
+                    "Cahaya Ideal & Nyaman âœ¨",
+                    "Pencahayaan sangat baik dan sehat untuk membaca (300â€“500 lux).",
                     Mint,
                     Icons.Outlined.Check,
                 )
             else ->
                 LightStatus(
-                    "Ruangan Sangat Terang ☀️",
+                    "Ruangan Sangat Terang â˜€ï¸",
                     "Kondisi pencahayaan terang dan aman untuk mata.",
                     Mint,
                     Icons.Outlined.LightMode,
@@ -720,7 +717,7 @@ private fun LightConditionCard(lux: Float?) {
                     imageVector = icon,
                     contentDescription = null,
                     modifier = Modifier.size(24.dp),
-                    tint = Ink,
+                    tint = MaterialTheme.colorScheme.onBackground,
                 )
             }
             Spacer(modifier = Modifier.width(12.dp))
@@ -733,24 +730,24 @@ private fun LightConditionCard(lux: Float?) {
                     Text(
                         text = "Cahaya Sekitar",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Ink.copy(alpha = 0.72f),
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
                     )
                     Text(
                         text = luxValueText,
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = Ink,
+                        color = MaterialTheme.colorScheme.onBackground,
                     )
                 }
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = statusLabel,
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                    color = Ink,
+                    color = MaterialTheme.colorScheme.onBackground,
                 )
                 Text(
                     text = statusDesc,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Ink.copy(alpha = 0.72f),
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
                 )
             }
         }

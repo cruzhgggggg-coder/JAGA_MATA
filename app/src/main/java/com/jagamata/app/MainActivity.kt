@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import com.jagamata.app.data.SettingsRepository
+import com.jagamata.app.data.ThemeMode
 import com.jagamata.app.service.OverlayService
 import com.jagamata.app.ui.components.AppWarningBanner
 import com.jagamata.app.ui.navigation.AppNav
@@ -56,8 +58,16 @@ class MainActivity : ComponentActivity() {
         // tidak boleh langsung memperlihatkan layar sensitif tanpa PIN — buang seluruh
         // back stack yang di-restore dan mulai dari BERANDA.
         val restoreWithoutSession = savedInstanceState != null && !ParentSession.unlocked
+        val settingsRepo = SettingsRepository(applicationContext)
         setContent {
-            JagaMataTheme {
+            // Poin #5: themeMode DataStore → darkTheme; system → isSystemInDarkTheme().
+            val themeModeRaw by settingsRepo.themeMode.collectAsState(initial = ThemeMode.DEFAULT.storageValue)
+            val darkTheme =
+                ThemeMode.resolveDark(
+                    ThemeMode.fromStorage(themeModeRaw),
+                    systemDark = isSystemInDarkTheme(),
+                )
+            JagaMataTheme(darkTheme = darkTheme) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     // Poin #1: slot banner in-app di atas — mendorong konten ke bawah
                     // sehingga tidak menutupi judul halaman (bukan overlay sistem).

@@ -10,21 +10,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
-import com.jagamata.app.ui.theme.Ink
 import com.jagamata.app.ui.theme.ZoneDanger
 import com.jagamata.app.ui.theme.ZoneSafe
 import com.jagamata.app.ui.theme.ZoneWarn
 
 /**
  * Chip status zona desain: tinggi 22, radius 11, label Nunito Bold 11.
- * Aman #5FD4A7 · Waspada #FFD166 · Bahaya #FF7B6B.
+ * Aman #5FD4A7 Â· Waspada #FFD166 Â· Bahaya #FF7B6B.
  */
 @Composable
 fun ZoneChip(
     text: String,
     containerColor: Color,
     modifier: Modifier = Modifier,
-    textColor: Color = Ink,
+    textColor: Color = MaterialTheme.colorScheme.onBackground,
 ) {
     Text(
         text = text,
@@ -46,7 +45,7 @@ fun StatusPill(
     text: String,
     containerColor: Color,
     modifier: Modifier = Modifier,
-    textColor: Color = Ink,
+    textColor: Color = MaterialTheme.colorScheme.onBackground,
     style: TextStyle = MaterialTheme.typography.bodySmall,
 ) {
     Text(

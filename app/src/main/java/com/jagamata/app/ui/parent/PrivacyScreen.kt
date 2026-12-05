@@ -28,7 +28,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.jagamata.app.R
 import com.jagamata.app.ui.components.JagaCard
-import com.jagamata.app.ui.theme.Background
 import com.jagamata.app.ui.theme.Mint
 
 /**
@@ -46,7 +45,7 @@ fun PrivacyScreen(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(Background)
+                .background(MaterialTheme.colorScheme.background)
                 .statusBarsPadding()
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
@@ -66,7 +65,7 @@ fun PrivacyScreen(
                 title = stringResource(R.string.s14_row_photos),
                 trailing = {
                     Text(
-                        text = "✓",
+                        text = "âœ“",
                         style = MaterialTheme.typography.labelLarge,
                         color = Mint,
                     )

@@ -87,21 +87,13 @@ import com.jagamata.app.ui.components.BottomNavItem
 import com.jagamata.app.ui.components.JagaCard
 import com.jagamata.app.ui.components.KikoExpression
 import com.jagamata.app.ui.components.KikoImage
-import com.jagamata.app.ui.theme.Background
 import com.jagamata.app.ui.theme.BlueTint
 import com.jagamata.app.ui.theme.BlueTintDeep
 import com.jagamata.app.ui.theme.Blush
 import com.jagamata.app.ui.theme.Coral
-import com.jagamata.app.ui.theme.Cream
-import com.jagamata.app.ui.theme.Divider
-import com.jagamata.app.ui.theme.Ink
-import com.jagamata.app.ui.theme.InkSoft
 import com.jagamata.app.ui.theme.Iris
 import com.jagamata.app.ui.theme.Primary
-import com.jagamata.app.ui.theme.PrimaryDark
 import com.jagamata.app.ui.theme.Sunny
-import com.jagamata.app.ui.theme.Surface
-import com.jagamata.app.ui.theme.SurfaceAlt
 import com.jagamata.app.ui.theme.ZoneSafe
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -109,7 +101,7 @@ import java.util.Calendar
 import kotlin.random.Random
 
 /**
- * Item tab bottom nav desain (Beranda · Pantau · Hadiah · Orang Tua).
+ * Item tab bottom nav desain (Beranda Â· Pantau Â· Hadiah Â· Orang Tua).
  * Dipakai bersama oleh layar batch B (02, 03, 06).
  */
 @Composable
@@ -142,11 +134,11 @@ fun DesignSparkle(
     }
 }
 
-/** Awan dekorasi desain (path 54×32). */
+/** Awan dekorasi desain (path 54Ã—32). */
 @Composable
 fun DesignCloud(
     modifier: Modifier = Modifier,
-    color: Color = Surface,
+    color: Color = MaterialTheme.colorScheme.surface,
 ) {
     Canvas(modifier = modifier) {
         val k = size.width / 54f
@@ -168,8 +160,8 @@ fun DesignCloud(
 }
 
 /**
- * Maskot Kiko — ilustrasi vektor mengikuti path SVG layar desain
- * (bbox desain 108×134). `sleepy` = mata setengah tertutup + Zzz;
+ * Maskot Kiko â€” ilustrasi vektor mengikuti path SVG layar desain
+ * (bbox desain 108Ã—134). `sleepy` = mata setengah tertutup + Zzz;
  * `ruler` = pegang penggaris (layar Pantau Live).
  */
 @Composable
@@ -178,15 +170,22 @@ fun KikoMascot(
     sleepy: Boolean = false,
     ruler: Boolean = false,
 ) {
+    // Warna seniman Kiko: putih (mata), krem perut, biru primary — identik di light/dark.
+    val creamBelly = Color(0xFFFFF6E9)
+    val inkTick = Color(0xFF12263A)
+    val deepBlue = MaterialTheme.colorScheme.primary
     Canvas(modifier = modifier) {
         val k = size.width / 108f
-        drawKikoBase(k)
-        if (sleepy) drawKikoSleepy(k)
-        if (ruler) drawKikoRuler(k)
+        drawKikoBase(k, creamBelly = creamBelly)
+        if (sleepy) drawKikoSleepy(k, deepBlue = deepBlue)
+        if (ruler) drawKikoRuler(k, inkTick = inkTick, deepBlue = deepBlue)
     }
 }
 
-private fun DrawScope.drawKikoBase(k: Float) {
+private fun DrawScope.drawKikoBase(
+    k: Float,
+    creamBelly: Color,
+) {
     // kaki (di belakang badan)
     val footSize = Size(20.4f * k, 10.8f * k)
     drawOval(
@@ -204,9 +203,9 @@ private fun DrawScope.drawKikoBase(k: Float) {
     drawPath(kikoEarPath(k, mirror = true), Primary)
     // badan
     drawPath(kikoBodyPath(k), Primary)
-    // perut krem
+    // perut krem (warna maskot — bukan surface UI)
     drawOval(
-        Cream,
+        creamBelly,
         topLeft = Offset(19.2f * k, 73.05f * k),
         size = Size(69.6f * k, 50.4f * k),
     )
@@ -238,7 +237,10 @@ private fun DrawScope.drawKikoBase(k: Float) {
     )
 }
 
-private fun DrawScope.drawKikoSleepy(k: Float) {
+private fun DrawScope.drawKikoSleepy(
+    k: Float,
+    deepBlue: Color,
+) {
     // kelopak biru menyatu dengan kepala (setengah tertutup)
     drawOval(
         Primary,
@@ -272,7 +274,7 @@ private fun DrawScope.drawKikoSleepy(k: Float) {
             lineTo(94.8f * k, 7.05f * k)
             lineTo(100.2f * k, 7.05f * k)
         }
-    drawPath(z1, PrimaryDark, style = zStyle)
+    drawPath(z1, deepBlue, style = zStyle)
     val z2 =
         Path().apply {
             moveTo(103.2f * k, 9.45f * k)
@@ -280,10 +282,14 @@ private fun DrawScope.drawKikoSleepy(k: Float) {
             lineTo(103.2f * k, 13.05f * k)
             lineTo(106.8f * k, 13.05f * k)
         }
-    drawPath(z2, PrimaryDark, style = zStyle)
+    drawPath(z2, deepBlue, style = zStyle)
 }
 
-private fun DrawScope.drawKikoRuler(k: Float) {
+private fun DrawScope.drawKikoRuler(
+    k: Float,
+    inkTick: Color,
+    deepBlue: Color,
+) {
     // alis tegak
     val brow = Stroke(width = 3.6f * k, cap = StrokeCap.Round)
     val browLeft =
@@ -298,7 +304,7 @@ private fun DrawScope.drawKikoRuler(k: Float) {
             cubicTo(73.2f * k, 20.44f * k, 78f * k, 18.64f * k, 82.8f * k, 17.84f * k)
         }
     drawPath(browRight, Iris, style = brow)
-    // penggaris kuning miring ±6° + garis ukur
+    // penggaris kuning miring Â±6Â° + garis ukur
     withTransform({
         translate(54f * k, 97f * k)
         rotate(6f)
@@ -313,7 +319,7 @@ private fun DrawScope.drawKikoRuler(k: Float) {
             val tx = (-29.99f + 8.4f * i) * k
             val len = (if (i % 2 == 0) 6f else 3.6f) * k
             drawLine(
-                Ink,
+                inkTick,
                 Offset(tx, -5.99f * k),
                 Offset(tx, -5.99f * k + len),
                 strokeWidth = 1.2f * k,
@@ -327,7 +333,7 @@ private fun DrawScope.drawKikoRuler(k: Float) {
         rotate(16f)
     }) {
         drawOval(
-            PrimaryDark,
+            deepBlue,
             topLeft = Offset(-9f * k, -16.8f * k),
             size = Size(18f * k, 33.6f * k),
         )
@@ -337,7 +343,7 @@ private fun DrawScope.drawKikoRuler(k: Float) {
         rotate(-16f)
     }) {
         drawOval(
-            PrimaryDark,
+            deepBlue,
             topLeft = Offset(-9f * k, -16.8f * k),
             size = Size(18f * k, 33.6f * k),
         )
@@ -407,7 +413,7 @@ enum class StatStatus {
     SAFE,
 }
 
-/** Jenis ikon chip status — dipetakan ke [ImageVector] di UI. */
+/** Jenis ikon chip status â€” dipetakan ke [ImageVector] di UI. */
 enum class StatusIconType {
     CHECK,
     WARNING,
@@ -415,7 +421,7 @@ enum class StatusIconType {
     INFO,
 }
 
-/** Pemetaan murni rata-rata jarak → status zona (bisa diuji tanpa Compose). */
+/** Pemetaan murni rata-rata jarak â†’ status zona (bisa diuji tanpa Compose). */
 fun statStatusFor(
     avgDistanceCm: Int,
     closeCm: Float,
@@ -428,7 +434,7 @@ fun statStatusFor(
         else -> StatStatus.SAFE
     }
 
-/** Pemetaan murni status → jenis ikon (AMAN=centang, WASPADA=peringatan, BAHAYA=bahaya). */
+/** Pemetaan murni status â†’ jenis ikon (AMAN=centang, WASPADA=peringatan, BAHAYA=bahaya). */
 fun statusIconTypeFor(status: StatStatus): StatusIconType =
     when (status) {
         StatStatus.NO_DATA -> StatusIconType.INFO
@@ -465,18 +471,18 @@ fun CheckedChip(
             imageVector = icon,
             contentDescription = null,
             modifier = Modifier.size(12.dp),
-            tint = Ink,
+            tint = MaterialTheme.colorScheme.onBackground,
         )
         Spacer(modifier = Modifier.width(5.dp))
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
-            color = Ink,
+            color = MaterialTheme.colorScheme.onBackground,
         )
     }
 }
 
-/** Kartu statistik desain (170×166, r 20): ikon, label, nilai, progres, chip. */
+/** Kartu statistik desain (170Ã—166, r 20): ikon, label, nilai, progres, chip. */
 @Composable
 fun JagaStatCard(
     label: String,
@@ -496,28 +502,28 @@ fun JagaStatCard(
                 modifier =
                     Modifier
                         .size(32.dp)
-                        .background(SurfaceAlt, RoundedCornerShape(16.dp)),
+                        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Edit,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
-                    tint = Ink,
+                    tint = MaterialTheme.colorScheme.onBackground,
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodySmall,
-                color = Ink.copy(alpha = 0.72f),
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
             )
         }
         Spacer(modifier = Modifier.height(10.dp))
         Text(
             text = value,
             style = MaterialTheme.typography.displayMedium,
-            color = Ink,
+            color = MaterialTheme.colorScheme.onBackground,
         )
         Spacer(modifier = Modifier.height(10.dp))
         Box(
@@ -525,7 +531,7 @@ fun JagaStatCard(
                 Modifier
                     .fillMaxWidth()
                     .height(10.dp)
-                    .background(Divider, RoundedCornerShape(5.dp)),
+                    .background(MaterialTheme.colorScheme.outline, RoundedCornerShape(5.dp)),
         ) {
             Box(
                 modifier =
@@ -545,7 +551,7 @@ fun JagaStatCard(
 }
 
 /**
- * 02 Beranda — beranda anak: sapaan, kartu maskot, kartu statistik,
+ * 02 Beranda â€” beranda anak: sapaan, kartu maskot, kartu statistik,
  * streak, CTA "Mulai Pantau", bottom nav desain.
  */
 @Composable
@@ -568,7 +574,7 @@ fun BerandaScreen(
 
     // M10: satu rumus statistik dengan jendela eksplisit (bukan getAll() sepanjang masa).
     // M9: streak = hari berturut-turut dengan siklus valid (>0 sampel) saja.
-    // #9: clock injeksi — "hari ini" bisa digeser Time Travel / FakeClock.
+    // #9: clock injeksi â€” "hari ini" bisa digeser Time Travel / FakeClock.
     LaunchedEffect(clock) {
         val db = com.jagamata.app.data.AppDatabase.getInstance(context)
         val stats = com.jagamata.app.data.StatsRepository(db, clock)
@@ -585,7 +591,7 @@ fun BerandaScreen(
     when (zoneStatus) {
         StatStatus.NO_DATA -> {
             statusText = stringResource(R.string.status_no_data)
-            statusColor = SurfaceAlt
+            statusColor = MaterialTheme.colorScheme.surfaceVariant
         }
         StatStatus.DANGER -> {
             statusText = stringResource(R.string.zone_danger)
@@ -617,7 +623,7 @@ fun BerandaScreen(
             StatStatus.DANGER -> AvgStatus.DANGER
             StatStatus.NO_DATA -> AvgStatus.NONE
         }
-    // Mendekati batas = ≥80% kuota harian (default 60 menit → 48).
+    // Mendekati batas = â‰¥80% kuota harian (default 60 menit â†’ 48).
     val playTimeNearLimit = dailyLimitMinutes > 0 && playTimeMinutes >= dailyLimitMinutes * 4 / 5
     val moodContext =
         remember(hour, avgStatus, playTimeNearLimit, streakDays) {
@@ -633,7 +639,7 @@ fun BerandaScreen(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(Background),
+                .background(MaterialTheme.colorScheme.background),
     ) {
         Column(
             modifier =
@@ -701,12 +707,12 @@ private fun BerandaHeader(childName: String) {
             Text(
                 text = "Halo, $childName!",
                 style = MaterialTheme.typography.headlineMedium,
-                color = Ink,
+                color = MaterialTheme.colorScheme.onBackground,
             )
             Text(
                 text = stringResource(R.string.s02_subtitle),
                 style = MaterialTheme.typography.bodySmall,
-                color = Ink.copy(alpha = 0.72f),
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
             )
         }
         DesignSparkle(
@@ -723,21 +729,21 @@ private fun BerandaHeader(childName: String) {
                     .offset(y = 3.dp)
                     .size(44.dp)
                     .shadow(4.dp, CircleShape)
-                    .background(Surface, CircleShape),
+                    .background(MaterialTheme.colorScheme.surface, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.Outlined.Notifications,
                 contentDescription = null,
                 modifier = Modifier.size(22.dp),
-                tint = Ink,
+                tint = MaterialTheme.colorScheme.onBackground,
             )
         }
     }
 }
 
 /**
- * Pasangan mood + indeks kalimat gelembung (#11) — ekspresi dan kalimat
+ * Pasangan mood + indeks kalimat gelembung (#11) â€” ekspresi dan kalimat
  * selalu satu pasangan (tidak bisa tertukar).
  */
 private data class HeroMoodState(
@@ -745,7 +751,7 @@ private data class HeroMoodState(
     val sentenceIndex: Int,
 )
 
-/** Resolve kalimat gelembung dari mood — format argumen ikut jenis mood. */
+/** Resolve kalimat gelembung dari mood â€” format argumen ikut jenis mood. */
 @Composable
 private fun kikoBubbleText(
     state: HeroMoodState,
@@ -771,7 +777,7 @@ private fun kikoBubbleText(
     }
 }
 
-/** Kartu hero 02: gradasi biru + Kiko + gelembung ucapan (353×154.4). */
+/** Kartu hero 02: gradasi biru + Kiko + gelembung ucapan (353Ã—154.4). */
 @Composable
 private fun HeroCard(
     closeCm: Float = 30f,
@@ -789,7 +795,7 @@ private fun HeroCard(
     val context = LocalContext.current
     val closeCmInt = closeCm.toInt()
 
-    // #11: hormati setelan animasi sistem (ANIMATION_SCALE == 0 → tanpa gerak).
+    // #11: hormati setelan animasi sistem (ANIMATION_SCALE == 0 â†’ tanpa gerak).
     val animationScale =
         remember(context) {
             Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
@@ -805,7 +811,7 @@ private fun HeroCard(
                 .get(Calendar.HOUR_OF_DAY)
         }
 
-    // Pasangan mood ↔ kalimat; tidak pernah mengulang mood dua kali berturut-turut.
+    // Pasangan mood â†” kalimat; tidak pernah mengulang mood dua kali berturut-turut.
     var moodState by remember {
         val initialMood = selectKikoMood(moodContext)
         mutableStateOf(
@@ -836,10 +842,10 @@ private fun HeroCard(
         val nextMood = pickMood(moodContext, moodState.mood, Random.Default)
         val nextIndex = pickSentenceIndex(nextMood, moodContext)
         moodState = HeroMoodState(mood = nextMood, sentenceIndex = nextIndex)
-        // TODO(#6): putar klip suara Kiko sesuai mood — tunduk toggle suara + interval poin #7.
+        // TODO(#6): putar klip suara Kiko sesuai mood â€” tunduk toggle suara + interval poin #7.
     }
 
-    // Rotasi otomatis 6–8 detik selama visible; tanpa pengulangan mood berurutan.
+    // Rotasi otomatis 6â€“8 detik selama visible; tanpa pengulangan mood berurutan.
     LaunchedEffect(rotationActive, moodContext) {
         if (!rotationActive) return@LaunchedEffect
         while (true) {
@@ -877,7 +883,7 @@ private fun HeroCard(
     // 3. Animasi lompat riang saat Kiko disentuh anak
     val hopAnim = remember { Animatable(0f) }
 
-    // 4. Scale/bounce kecil tiap mood berganti — mati bila ANIMATION_SCALE == 0.
+    // 4. Scale/bounce kecil tiap mood berganti â€” mati bila ANIMATION_SCALE == 0.
     val moodBounce = remember { Animatable(1f) }
     LaunchedEffect(moodState.mood, motionEnabled) {
         if (motionEnabled) {
@@ -946,7 +952,7 @@ private fun HeroCard(
             }
         }
 
-        // Gelembung ucapan — kalimat selalu dari mood yang sama dengan ekspresi
+        // Gelembung ucapan â€” kalimat selalu dari mood yang sama dengan ekspresi
         Box(
             modifier =
                 Modifier
@@ -957,7 +963,7 @@ private fun HeroCard(
                         scaleX = scaleAnim.value * moodBounce.value
                         scaleY = scaleAnim.value * moodBounce.value
                     }
-                    .background(Surface, RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -979,13 +985,14 @@ private fun HeroCard(
                 Text(
                     text = kikoBubbleText(state, hour, closeCmInt, streakDays),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Ink,
+                    color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.padding(12.dp),
                 )
             }
         }
 
         // Ekor gelembung menunjuk ke Kiko
+        val surfaceFill = MaterialTheme.colorScheme.surface
         Canvas(
             modifier =
                 Modifier
@@ -1002,7 +1009,7 @@ private fun HeroCard(
                     lineTo(14f, 0f)
                     close()
                 }
-            drawPath(path, Surface)
+            drawPath(path, surfaceFill)
         }
 
         DesignSparkle(
@@ -1032,7 +1039,7 @@ private fun HeroCard(
     }
 }
 
-/** Baris dua kartu statistik (170�170, gap 13). */
+/** Baris dua kartu statistik (170ï¿½170, gap 13). */
 @Composable
 private fun StatCardRow(
     avgDistanceCm: Int = 0,
@@ -1069,7 +1076,7 @@ private fun StatCardRow(
     }
 }
 
-/** Kartu streak 02 (353�90): api 5 hari + panah. */
+/** Kartu streak 02 (353ï¿½90): api 5 hari + panah. */
 @Composable
 private fun StreakCard(streakDays: Int = 0) {
     val streakText = "$streakDays hari"
@@ -1096,7 +1103,7 @@ private fun StreakCard(streakDays: Int = 0) {
                     imageVector = Icons.Filled.Whatshot,
                     contentDescription = null,
                     modifier = Modifier.size(26.dp),
-                    tint = Ink,
+                    tint = MaterialTheme.colorScheme.onBackground,
                 )
             }
             Spacer(modifier = Modifier.width(12.dp))
@@ -1104,12 +1111,12 @@ private fun StreakCard(streakDays: Int = 0) {
                 Text(
                     text = streakText,
                     style = MaterialTheme.typography.displayMedium,
-                    color = Ink,
+                    color = MaterialTheme.colorScheme.onBackground,
                 )
                 Text(
                     text = captionText,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Ink.copy(alpha = 0.72f),
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
                 )
             }
             Spacer(modifier = Modifier.weight(1f))
@@ -1117,7 +1124,7 @@ private fun StreakCard(streakDays: Int = 0) {
                 imageVector = Icons.Outlined.ChevronRight,
                 contentDescription = null,
                 modifier = Modifier.size(24.dp),
-                tint = InkSoft,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -1135,8 +1142,8 @@ private fun PlayCta(
         shape = RoundedCornerShape(28.dp),
         colors =
             ButtonDefaults.buttonColors(
-                containerColor = Ink,
-                contentColor = Surface,
+                containerColor = MaterialTheme.colorScheme.onBackground,
+                contentColor = MaterialTheme.colorScheme.surface,
             ),
         contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
     ) {

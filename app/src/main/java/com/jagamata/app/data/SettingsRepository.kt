@@ -29,6 +29,38 @@ data class PinLockoutState(
 }
 
 /**
+ * Pilihan mode tema UI (poin #5). Murni — tanpa Android/DataStore — supaya
+ * bisa di-unit test: storage string ↔ enum ↔ keputusan dark boolean.
+ */
+enum class ThemeMode(val storageValue: String) {
+    SYSTEM("system"),
+    LIGHT("light"),
+    DARK("dark"),
+    ;
+
+    companion object {
+        val DEFAULT: ThemeMode = SYSTEM
+
+        /** Mapping longgar: nilai tak dikenal / null → default [SYSTEM]. */
+        fun fromStorage(value: String?): ThemeMode = values().firstOrNull { it.storageValue == value } ?: DEFAULT
+
+        /**
+         * Resolusi dark untuk [JagaMataTheme(darkTheme=…)]:
+         * system → ikuti [systemDark]; light → false; dark → true.
+         */
+        fun resolveDark(
+            mode: ThemeMode,
+            systemDark: Boolean,
+        ): Boolean =
+            when (mode) {
+                SYSTEM -> systemDark
+                LIGHT -> false
+                DARK -> true
+            }
+    }
+}
+
+/**
  * Status jeda pemantauan hasil pembacaan DataStore (poin #3).
  *
  * - [isPaused] = masih dalam masa jeda (manual ATAU sisa durasi efektif > 0).
@@ -73,6 +105,12 @@ class SettingsRepository(private val context: Context) : TimeAnchorStore {
     val childGrade: Flow<String> = read(KEY_CHILD_GRADE, "Kelas 3 SD")
     val dailyLimitMinutes: Flow<Int> = read(KEY_DAILY_LIMIT_MINUTES, 60)
 
+    /**
+     * Poin #5: mode tema UI — "system" | "light" | "dark", default "system".
+     * Nilai mentah disimpan; mapping ke [ThemeMode] lewat [ThemeMode.fromStorage].
+     */
+    val themeMode: Flow<String> = read(KEY_THEME_MODE, ThemeMode.SYSTEM.storageValue)
+
     /** T5: keinginan memantau — dipersist agar BOOT_COMPLETED bisa melanjutkan pemantauan. */
     val monitoringDesired: Flow<Boolean> = read(KEY_MONITORING_DESIRED, false)
 
@@ -101,6 +139,10 @@ class SettingsRepository(private val context: Context) : TimeAnchorStore {
     suspend fun setDailyLimitMinutes(value: Int) = write(KEY_DAILY_LIMIT_MINUTES, value)
 
     suspend fun setMonitoringDesired(value: Boolean) = write(KEY_MONITORING_DESIRED, value)
+
+    suspend fun setThemeMode(value: String) = write(KEY_THEME_MODE, ThemeMode.fromStorage(value).storageValue)
+
+    suspend fun setThemeMode(mode: ThemeMode) = write(KEY_THEME_MODE, mode.storageValue)
 
     suspend fun setParentPin(pin: String) {
         val salt = System.currentTimeMillis().toString()
@@ -335,6 +377,7 @@ class SettingsRepository(private val context: Context) : TimeAnchorStore {
         private val KEY_CHILD_GRADE = stringPreferencesKey("child_grade")
         private val KEY_DAILY_LIMIT_MINUTES = intPreferencesKey("daily_limit_minutes")
         private val KEY_MONITORING_DESIRED = booleanPreferencesKey("monitoring_desired")
+        private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
 
         // State jeda pemantauan (poin #3) — sisa-durasi + stamp elapsedRealtime.
         private val KEY_PAUSE_MANUAL = booleanPreferencesKey("pause_manual")

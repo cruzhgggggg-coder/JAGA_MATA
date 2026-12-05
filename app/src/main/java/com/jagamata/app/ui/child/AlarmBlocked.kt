@@ -52,24 +52,18 @@ import com.jagamata.app.ui.components.KikoExpression
 import com.jagamata.app.ui.components.KikoImage
 import com.jagamata.app.ui.components.Sparkle
 import com.jagamata.app.ui.components.StatusPill
-import com.jagamata.app.ui.theme.Background
 import com.jagamata.app.ui.theme.BlueTintDeep
 import com.jagamata.app.ui.theme.Coral
-import com.jagamata.app.ui.theme.Divider
-import com.jagamata.app.ui.theme.Ink
 import com.jagamata.app.ui.theme.Iris
 import com.jagamata.app.ui.theme.Mint
-import com.jagamata.app.ui.theme.PrimaryDark
 import com.jagamata.app.ui.theme.Sunny
-import com.jagamata.app.ui.theme.Surface
-import com.jagamata.app.ui.theme.SurfaceAlt
 
 /**
- * Layar alarm penuh saat BLOCKED (desain 04 · 1860_peringatan).
+ * Layar alarm penuh saat BLOCKED (desain 04 Â· 1860_peringatan).
  *
  * Adegan "Pantau Jarak" dirender di atas dasar Coral dengan grup opacity 0.72
  * (persis komposit SVG desain), lalu bottom-sheet putih r32 berisi Kiko,
- * judul, subjudul, dan CTA "Aku Mundur!". Atas sheet ≈54% tinggi layar
+ * judul, subjudul, dan CTA "Aku Mundur!". Atas sheet â‰ˆ54% tinggi layar
  * (persis desain) sehingga pill status di bawah gauge tertutup penuh.
  *
  * Dipakai sebagai rute PERINGATAN dan overlay layar-penuh; [title]/[subtitle]
@@ -87,7 +81,7 @@ fun AlarmBlocked(
                 .fillMaxSize()
                 .background(Coral),
     ) {
-        // Adegan di belakang sheet — desain menggabungkannya pada opacity 0.72.
+        // Adegan di belakang sheet â€” desain menggabungkannya pada opacity 0.72.
         Box(
             modifier =
                 Modifier
@@ -97,14 +91,14 @@ fun AlarmBlocked(
             PantauJarakScene()
         }
 
-        // Bottom sheet alarm (opacity penuh) — atas sheet di ~54% tinggi layar.
+        // Bottom sheet alarm (opacity penuh) â€” atas sheet di ~54% tinggi layar.
         Column(
             modifier =
                 Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .fillMaxHeight(0.46f)
-                    .background(Surface, RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)),
+                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.height(9.dp))
@@ -112,7 +106,7 @@ fun AlarmBlocked(
                 modifier =
                     Modifier
                         .size(52.dp, 5.dp)
-                        .background(Divider, RoundedCornerShape(2.5.dp)),
+                        .background(MaterialTheme.colorScheme.outline, RoundedCornerShape(2.5.dp)),
             )
             KikoImage(
                 expression = KikoExpression.SENANG,
@@ -124,14 +118,14 @@ fun AlarmBlocked(
             Text(
                 text = title,
                 style = MaterialTheme.typography.headlineMedium,
-                color = Ink,
+                color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 9.dp),
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyLarge,
-                color = Ink.copy(alpha = 0.72f),
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 12.dp),
             )
@@ -151,13 +145,13 @@ private fun PantauJarakScene() {
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(Background),
+                .background(MaterialTheme.colorScheme.background),
     ) {
         // Header
         Text(
             text = stringResource(R.string.per_title),
             style = MaterialTheme.typography.headlineMedium,
-            color = Ink,
+            color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.offset(20.dp, 58.dp),
         )
         Sparkle(modifier = Modifier.offset(190.dp, 62.dp).size(14.dp), color = Sunny)
@@ -182,7 +176,7 @@ private fun PantauJarakScene() {
             Text(
                 text = stringResource(R.string.per_status_badge),
                 style = MaterialTheme.typography.labelSmall,
-                color = Ink,
+                color = MaterialTheme.colorScheme.onBackground,
             )
         }
 
@@ -203,7 +197,7 @@ private fun PantauJarakScene() {
                     Modifier
                         .offset(12.dp, 12.dp)
                         .height(28.dp)
-                        .background(Surface, RoundedCornerShape(14.dp))
+                        .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
                         .padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -211,13 +205,13 @@ private fun PantauJarakScene() {
                 Icon(
                     Icons.Filled.PhotoCamera,
                     null,
-                    tint = Ink,
+                    tint = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.size(14.dp),
                 )
                 Text(
                     text = stringResource(R.string.per_camera_chip),
                     style = MaterialTheme.typography.labelSmall,
-                    color = Ink,
+                    color = MaterialTheme.colorScheme.onBackground,
                 )
             }
 
@@ -308,29 +302,29 @@ private fun PantauJarakScene() {
                     Modifier
                         .offset(150.dp, 89.dp)
                         .size(61.dp, 26.dp)
-                        .background(Surface, RoundedCornerShape(13.dp)),
+                        .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(13.dp)),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = stringResource(R.string.per_distance),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Ink,
+                    color = MaterialTheme.colorScheme.onBackground,
                 )
             }
 
-            // Ikon perangkat/HP (268,180) 56x56 — glyph smartphone (bukan gagang telepon)
+            // Ikon perangkat/HP (268,180) 56x56 â€” glyph smartphone (bukan gagang telepon)
             Box(
                 modifier =
                     Modifier
                         .offset(248.dp, 76.dp)
                         .size(56.dp)
-                        .background(Surface, RoundedCornerShape(28.dp)),
+                        .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(28.dp)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     Icons.Filled.Smartphone,
                     null,
-                    tint = Ink,
+                    tint = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.size(26.dp),
                 )
             }
@@ -346,6 +340,7 @@ private fun PantauJarakScene() {
                     expression = KikoExpression.SENANG,
                     modifier = Modifier.fillMaxSize(),
                 )
+                val inkStroke = MaterialTheme.colorScheme.onBackground
                 Canvas(Modifier.fillMaxSize()) {
                     val ox = 15.3.dp.toPx()
                     val oy = 61.8.dp.toPx()
@@ -357,7 +352,7 @@ private fun PantauJarakScene() {
                             cornerRadius = CornerRadius(5.dp.toPx()),
                         )
                         drawRoundRect(
-                            Ink,
+                            inkStroke,
                             topLeft = Offset(ox, oy),
                             size = Size(58.8.dp.toPx(), 10.08.dp.toPx()),
                             cornerRadius = CornerRadius(5.dp.toPx()),
@@ -368,7 +363,7 @@ private fun PantauJarakScene() {
                             val y0 = oy + 1.714.dp.toPx()
                             val len = if (i % 2 == 0) 4.2 else 2.52
                             drawLine(
-                                Ink,
+                                inkStroke,
                                 start = Offset(x, y0),
                                 end = Offset(x, y0 + len.dp.toPx()),
                                 strokeWidth = 0.84.dp.toPx(),
@@ -379,14 +374,16 @@ private fun PantauJarakScene() {
             }
         }
 
-        // Kartu gauge (20,358) 353x262 r24 — busur setengah lingkaran di tengah
+        // Kartu gauge (20,358) 353x262 r24 â€” busur setengah lingkaran di tengah
         Box(
             modifier =
                 Modifier
                     .offset(20.dp, 358.dp)
                     .size(353.dp, 262.dp)
-                    .background(Surface, RoundedCornerShape(24.dp)),
+                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(24.dp)),
         ) {
+            val surfaceColor = MaterialTheme.colorScheme.surface
+            val inkStroke = MaterialTheme.colorScheme.onBackground
             Canvas(Modifier.fillMaxSize()) {
                 val stroke = Stroke(width = 18.dp.toPx(), cap = StrokeCap.Round)
                 val arcSize = Size(260.dp.toPx(), 260.dp.toPx())
@@ -421,11 +418,11 @@ private fun PantauJarakScene() {
                     size = arcSize,
                     style = stroke,
                 )
-                // penanda gelap di segmen merah (θ=210° pada busur)
+                // penanda gelap di segmen merah (Î¸=210Â° pada busur)
                 val knob = Offset(63.9.dp.toPx(), 75.dp.toPx())
-                drawCircle(Surface, radius = 13.dp.toPx(), center = knob)
+                drawCircle(surfaceColor, radius = 13.dp.toPx(), center = knob)
                 drawCircle(
-                    Ink,
+                    inkStroke,
                     radius = 12.dp.toPx(),
                     center = knob,
                     style = Stroke(width = 4.dp.toPx()),
@@ -446,7 +443,7 @@ private fun PantauJarakScene() {
                         .offset(0.dp, 276.dp)
                         .fillMaxWidth()
                         .height(82.dp)
-                        .background(Surface, RoundedCornerShape(20.dp))
+                        .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(20.dp))
                         .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -454,13 +451,13 @@ private fun PantauJarakScene() {
                     modifier =
                         Modifier
                             .size(44.dp)
-                            .background(SurfaceAlt, RoundedCornerShape(22.dp)),
+                            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(22.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         Icons.Filled.Home,
                         null,
-                        tint = PrimaryDark,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(22.dp),
                     )
                 }
@@ -469,12 +466,12 @@ private fun PantauJarakScene() {
                     Text(
                         text = stringResource(R.string.per_play_label),
                         style = MaterialTheme.typography.bodySmall,
-                        color = Ink.copy(alpha = 0.72f),
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
                     )
                     Text(
                         text = stringResource(R.string.per_play_value),
                         style = MaterialTheme.typography.displayMedium,
-                        color = Ink,
+                        color = MaterialTheme.colorScheme.onBackground,
                     )
                 }
                 Spacer(Modifier.weight(1f))
@@ -482,20 +479,20 @@ private fun PantauJarakScene() {
                     modifier =
                         Modifier
                             .size(52.dp)
-                            .background(Ink, RoundedCornerShape(26.dp)),
+                            .background(MaterialTheme.colorScheme.onBackground, RoundedCornerShape(26.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         Icons.Filled.KeyboardArrowRight,
                         null,
-                        tint = Surface,
+                        tint = MaterialTheme.colorScheme.surface,
                         modifier = Modifier.size(26.dp),
                     )
                 }
             }
         }
 
-        // Bottom nav (0,752) h100 — tertutup sheet, dipertahankan agar sesuai desain.
+        // Bottom nav (0,752) h100 â€” tertutup sheet, dipertahankan agar sesuai desain.
         BottomNavBar(
             items =
                 listOf(
@@ -512,7 +509,7 @@ private fun PantauJarakScene() {
 }
 
 /**
- * Maskot Kiko (burung hantu) — wrapper desain; visual Kiko penuh dari aset [KikoImage].
+ * Maskot Kiko (burung hantu) â€” wrapper desain; visual Kiko penuh dari aset [KikoImage].
  */
 @Composable
 fun MascotKiko(modifier: Modifier = Modifier) {

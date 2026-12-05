@@ -65,23 +65,17 @@ import com.jagamata.app.ui.components.KikoExpression
 import com.jagamata.app.ui.components.KikoImage
 import com.jagamata.app.ui.components.Sparkle
 import com.jagamata.app.ui.components.ZoneChip
-import com.jagamata.app.ui.theme.Background
 import com.jagamata.app.ui.theme.Coral
-import com.jagamata.app.ui.theme.Cream
-import com.jagamata.app.ui.theme.Ink
 import com.jagamata.app.ui.theme.Mint
 import com.jagamata.app.ui.theme.Primary
-import com.jagamata.app.ui.theme.PrimaryDark
 import com.jagamata.app.ui.theme.Sunny
-import com.jagamata.app.ui.theme.Surface
-import com.jagamata.app.ui.theme.SurfaceAlt
 import com.jagamata.app.ui.viewModel.DashboardViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
 
 /**
- * 09 Dashboard Orang Tua — rework visual dari desain FigCraft 2669.
+ * 09 Dashboard Orang Tua â€” rework visual dari desain FigCraft 2669.
  * Data tetap dari [DashboardViewModel] (stats, siklus live, grafik harian).
  * Signature publik dipertahankan: onOpenSettings / onOpenReport.
  * [onTab] opsional untuk bottom nav (default no-op bila belum di-wire).
@@ -112,7 +106,7 @@ fun DashboardScreen(
     var isSavedFeedback by remember { mutableStateOf(false) }
     var showDistanceDialog by remember { mutableStateOf(false) }
 
-    // Poin #3: state jeda persisten — menutup kasus proses mati di tengah jeda
+    // Poin #3: state jeda persisten â€” menutup kasus proses mati di tengah jeda
     // (pausedSinceEpochMs in-memory hilang saat restart proses).
     var persistedPaused by remember { mutableStateOf(false) }
     LaunchedEffect(state.isMonitoring, state.pausedSinceEpochMs) {
@@ -139,7 +133,7 @@ fun DashboardScreen(
                     text = "Atur Jarak Minimum Layar",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = Ink,
+                    color = MaterialTheme.colorScheme.onBackground,
                 )
             },
             text = {
@@ -151,7 +145,7 @@ fun DashboardScreen(
                     Text(
                         text = "Batas jarak aman mata ke layar gadget. Jika lebih dekat dari batas ini, alarm & overlay akan muncul.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Ink.copy(alpha = 0.72f),
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
                         textAlign = TextAlign.Center,
                     )
 
@@ -162,24 +156,24 @@ fun DashboardScreen(
                     ) {
                         IconButton(
                             onClick = { tempCm = (tempCm - 5f).coerceIn(20f, 50f) },
-                            modifier = Modifier.size(44.dp).background(SurfaceAlt, CircleShape),
+                            modifier = Modifier.size(44.dp).background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
                         ) {
-                            Icon(Icons.Filled.Remove, contentDescription = "Kurang 5 cm", tint = Ink)
+                            Icon(Icons.Filled.Remove, contentDescription = "Kurang 5 cm", tint = MaterialTheme.colorScheme.onBackground)
                         }
 
                         Text(
                             text = "${tempCm.toInt()} cm",
                             style = MaterialTheme.typography.displaySmall,
                             fontWeight = FontWeight.Bold,
-                            color = PrimaryDark,
+                            color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(horizontal = 24.dp),
                         )
 
                         IconButton(
                             onClick = { tempCm = (tempCm + 5f).coerceIn(20f, 50f) },
-                            modifier = Modifier.size(44.dp).background(SurfaceAlt, CircleShape),
+                            modifier = Modifier.size(44.dp).background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
                         ) {
-                            Icon(Icons.Filled.Add, contentDescription = "Tambah 5 cm", tint = Ink)
+                            Icon(Icons.Filled.Add, contentDescription = "Tambah 5 cm", tint = MaterialTheme.colorScheme.onBackground)
                         }
                     }
 
@@ -191,16 +185,16 @@ fun DashboardScreen(
                         colors =
                             SliderDefaults.colors(
                                 activeTrackColor = Primary,
-                                inactiveTrackColor = SurfaceAlt,
-                                thumbColor = PrimaryDark,
+                                inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                thumbColor = MaterialTheme.colorScheme.primary,
                             ),
                         modifier = Modifier.fillMaxWidth(),
                     )
 
                     Text(
-                        text = "Rekomendasi dokter spesialis mata: 30–40 cm untuk mencegah miopia (rabun jauh).",
+                        text = "Rekomendasi dokter spesialis mata: 30â€“40 cm untuk mencegah miopia (rabun jauh).",
                         style = MaterialTheme.typography.labelSmall,
-                        color = Ink.copy(alpha = 0.6f),
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
                         textAlign = TextAlign.Center,
                     )
                 }
@@ -217,12 +211,12 @@ fun DashboardScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Primary),
                 ) {
-                    Text("Simpan", color = Color.White)
+                    Text("Simpan", color = MaterialTheme.colorScheme.onPrimary)
                 }
             },
             dismissButton = {
                 OutlinedButton(onClick = { showDistanceDialog = false }) {
-                    Text("Batal", color = Ink)
+                    Text("Batal", color = MaterialTheme.colorScheme.onBackground)
                 }
             },
         )
@@ -232,7 +226,7 @@ fun DashboardScreen(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(Background)
+                .background(MaterialTheme.colorScheme.background)
                 .verticalScroll(rememberScrollState()),
     ) {
         Column(
@@ -253,7 +247,7 @@ fun DashboardScreen(
                         Text(
                             text = stringResource(R.string.s09_title),
                             style = MaterialTheme.typography.headlineMedium,
-                            color = Ink,
+                            color = MaterialTheme.colorScheme.onBackground,
                             maxLines = 1,
                         )
                         Spacer(modifier = Modifier.width(6.dp))
@@ -267,7 +261,7 @@ fun DashboardScreen(
                     Text(
                         text = stringResource(R.string.s09_subtitle),
                         style = MaterialTheme.typography.bodySmall,
-                        color = Ink.copy(alpha = 0.72f),
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
                     )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
@@ -281,7 +275,7 @@ fun DashboardScreen(
                 )
             }
 
-            // Poin #10: peringatan manipulasi jam — muncul sebagai chip status
+            // Poin #10: peringatan manipulasi jam â€” muncul sebagai chip status
             // (token Sunny, pola sama dengan MonitoringStatusLine).
             val timeTampered by TimeIntegrity.tampered.collectAsState()
             if (timeTampered) {
@@ -297,7 +291,7 @@ fun DashboardScreen(
                 onClick = onOpenDailyStats,
             )
             CycleCard(state = state)
-            // Poin #3: aksi jeda/lanjut pemantauan — hanya terlihat saat relevan.
+            // Poin #3: aksi jeda/lanjut pemantauan â€” hanya terlihat saat relevan.
             PauseControlCard(
                 isMonitoring = state.isMonitoring,
                 isPaused = isPausedNow,
@@ -373,7 +367,7 @@ private fun WeeklyReportCard(
         }
     val statusColor =
         if (state.lastCycle == null) {
-            SurfaceAlt
+            MaterialTheme.colorScheme.surfaceVariant
         } else {
             when (state.riskLevel) {
                 RiskLevel.OK -> Mint
@@ -396,12 +390,12 @@ private fun WeeklyReportCard(
                 Text(
                     text = stringResource(R.string.s09_report_title),
                     style = MaterialTheme.typography.titleLarge,
-                    color = Ink,
+                    color = MaterialTheme.colorScheme.onBackground,
                 )
                 Text(
                     text = stringResource(R.string.s09_report_avg_label),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Ink,
+                    color = MaterialTheme.colorScheme.onBackground,
                 )
             }
             Box(
@@ -414,7 +408,7 @@ private fun WeeklyReportCard(
                 Text(
                     text = statusLabel,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Ink,
+                    color = MaterialTheme.colorScheme.onBackground,
                 )
             }
         }
@@ -425,20 +419,20 @@ private fun WeeklyReportCard(
             Text(
                 text = avgCm,
                 style = MaterialTheme.typography.displayMedium,
-                color = Ink,
+                color = MaterialTheme.colorScheme.onBackground,
             )
             Spacer(modifier = Modifier.width(10.dp))
             Text(
                 text = stringResource(R.string.s09_report_delta),
                 style = MaterialTheme.typography.bodySmall,
-                color = Ink,
+                color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(bottom = 6.dp),
             )
         }
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // T14: data riil saja — hari tanpa snapshot = celah (null), tanpa
+        // T14: data riil saja â€” hari tanpa snapshot = celah (null), tanpa
         // DummyDailyCm dan tanpa estimasi jarak dari hitungan pelanggaran.
         val chartValues: List<Float?> = state.weeklyDistanceSeries
         val showEmptyState = chartValues.count { it != null } < 2
@@ -457,7 +451,7 @@ private fun WeeklyReportCard(
             Text(
                 text = stringResource(R.string.s09_report_threshold, thresholdCm.toInt()),
                 style = MaterialTheme.typography.labelSmall,
-                color = Ink.copy(alpha = 0.72f),
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
                 modifier =
                     Modifier
                         .align(Alignment.BottomEnd)
@@ -477,7 +471,7 @@ private fun WeeklyReportCard(
                 Text(
                     text = d,
                     style = MaterialTheme.typography.labelSmall,
-                    color = Ink,
+                    color = MaterialTheme.colorScheme.onBackground,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f),
                 )
@@ -488,8 +482,8 @@ private fun WeeklyReportCard(
 
 /**
  * Grafik garis mingguan: kurva halus biru #4A86E8 + titik ring + garis ambang
- * putus-putus (sumbu 20–60 cm). [values] = 7 titik harian; null = hari tanpa
- * data → garis DIPUTUS di celah (T14), bukan diisi angka karangan.
+ * putus-putus (sumbu 20â€“60 cm). [values] = 7 titik harian; null = hari tanpa
+ * data â†’ garis DIPUTUS di celah (T14), bukan diisi angka karangan.
  */
 @Composable
 private fun WeeklyLineChart(
@@ -498,6 +492,7 @@ private fun WeeklyLineChart(
     modifier: Modifier = Modifier,
     emptyState: Boolean = values.count { it != null } < 2,
 ) {
+    val surfaceColor = MaterialTheme.colorScheme.surface
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
@@ -528,7 +523,7 @@ private fun WeeklyLineChart(
             if (n > 1) {
                 val stepX = w / (n - 1)
 
-                // Kurva per run berturut-turut berisi data — celah (null) memutus garis.
+                // Kurva per run berturut-turut berisi data â€” celah (null) memutus garis.
                 var i = 0
                 while (i < n) {
                     if (values[i] == null) {
@@ -561,9 +556,9 @@ private fun WeeklyLineChart(
                     val py = yOf(v)
                     if (idx == lastNonNull) {
                         drawCircle(color = Primary, radius = 7f, center = Offset(px, py))
-                        drawCircle(color = Surface, radius = 5.5f, center = Offset(px, py), style = Stroke(width = 3f))
+                        drawCircle(color = surfaceColor, radius = 5.5f, center = Offset(px, py), style = Stroke(width = 3f))
                     } else {
-                        drawCircle(color = Surface, radius = 5f, center = Offset(px, py))
+                        drawCircle(color = surfaceColor, radius = 5f, center = Offset(px, py))
                         drawCircle(color = Primary, radius = 5f, center = Offset(px, py), style = Stroke(width = 3f))
                     }
                 }
@@ -573,7 +568,7 @@ private fun WeeklyLineChart(
             Text(
                 text = "Belum ada riwayat aktivitas pekan ini",
                 style = MaterialTheme.typography.bodySmall,
-                color = Ink.copy(alpha = 0.5f),
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
             )
         }
     }
@@ -582,17 +577,17 @@ private fun WeeklyLineChart(
 @Composable
 private fun CycleCard(state: DashboardViewModel.UiState) {
     JagaCard(
-        containerColor = Surface,
+        containerColor = MaterialTheme.colorScheme.surface,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
     ) {
         Text(
             text = stringResource(R.string.s09_cycle_active),
             style = MaterialTheme.typography.titleLarge,
-            color = Ink,
+            color = MaterialTheme.colorScheme.onBackground,
         )
         Spacer(modifier = Modifier.height(8.dp))
         MonitoringStatusLine(state = state)
-        // Poin #10: caption jujur — hari offline menunggu verifikasi jam tepercaya.
+        // Poin #10: caption jujur â€” hari offline menunggu verifikasi jam tepercaya.
         if (state.pendingVerificationDays > 0) {
             Spacer(modifier = Modifier.height(4.dp))
             Text(
@@ -602,7 +597,7 @@ private fun CycleCard(state: DashboardViewModel.UiState) {
                         state.pendingVerificationDays,
                     ),
                 style = MaterialTheme.typography.bodySmall,
-                color = Ink.copy(alpha = 0.6f),
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
             )
         }
         Spacer(modifier = Modifier.height(8.dp))
@@ -613,8 +608,8 @@ private fun CycleCard(state: DashboardViewModel.UiState) {
             state.lastCycle?.avgLux?.let { String.format(Locale.US, "%.0f lux", it) }
                 ?: "-- lux"
         val pitch =
-            state.lastCycle?.maxPitchDeg?.let { String.format(Locale.US, "%.0f°", it) }
-                ?: "--°"
+            state.lastCycle?.maxPitchDeg?.let { String.format(Locale.US, "%.0fÂ°", it) }
+                ?: "--Â°"
         val risk =
             when (state.riskLevel) {
                 RiskLevel.OK -> stringResource(R.string.zone_safe)
@@ -628,9 +623,9 @@ private fun CycleCard(state: DashboardViewModel.UiState) {
             } ?: "baru"
         val line =
             if (state.lastCycle != null) {
-                "Siklus $timeLabel · 📏 $dist · 🌑 $lux · 🙇 $pitch ($risk)"
+                "Siklus $timeLabel Â· ðŸ“ $dist Â· ðŸŒ‘ $lux Â· ðŸ™‡ $pitch ($risk)"
             } else {
-                "Belum ada rekaman siklus · Tekan Pantau Live"
+                "Belum ada rekaman siklus Â· Tekan Pantau Live"
             }
         Text(
             text = line,
@@ -641,15 +636,15 @@ private fun CycleCard(state: DashboardViewModel.UiState) {
         Text(
             text = stringResource(R.string.s09_cycle_meta),
             style = MaterialTheme.typography.bodySmall,
-            color = Ink,
+            color = MaterialTheme.colorScheme.onBackground,
         )
     }
 }
 
 /**
- * T5: baris status pemantauan sesungguhnya — "Pemantauan aktif" / "Dijeda sejak HH:mm" /
+ * T5: baris status pemantauan sesungguhnya â€” "Pemantauan aktif" / "Dijeda sejak HH:mm" /
  * "Berhenti", dari [DetectionForegroundService.isRunning] + waktu jeda. Menggantikan
- * klaim statis "Siklus 1 menit — aktif" (audit V-S2).
+ * klaim statis "Siklus 1 menit â€” aktif" (audit V-S2).
  */
 @Composable
 private fun MonitoringStatusLine(state: DashboardViewModel.UiState) {
@@ -685,7 +680,7 @@ private fun PauseControlCard(
         isMonitoring -> {
             JagaCard(
                 modifier = Modifier.fillMaxWidth().clickable(onClick = onRequestPause),
-                containerColor = Cream,
+                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
             ) {
                 Row(
@@ -702,21 +697,21 @@ private fun PauseControlCard(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = "⏸",
+                            text = "â¸",
                             style = MaterialTheme.typography.titleMedium,
-                            color = Ink,
+                            color = MaterialTheme.colorScheme.onBackground,
                         )
                     }
                     Column {
                         Text(
                             text = stringResource(R.string.pause_action_title),
                             style = MaterialTheme.typography.titleMedium,
-                            color = Ink,
+                            color = MaterialTheme.colorScheme.onBackground,
                         )
                         Text(
                             text = stringResource(R.string.pause_action_desc),
                             style = MaterialTheme.typography.bodySmall,
-                            color = Ink.copy(alpha = 0.72f),
+                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
                         )
                     }
                 }
@@ -738,25 +733,25 @@ private fun PauseControlCard(
                             Modifier
                                 .size(40.dp)
                                 .clip(CircleShape)
-                                .background(Surface),
+                                .background(MaterialTheme.colorScheme.surface),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = "▶",
+                            text = "â–¶",
                             style = MaterialTheme.typography.titleMedium,
-                            color = Ink,
+                            color = MaterialTheme.colorScheme.onBackground,
                         )
                     }
                     Column {
                         Text(
                             text = stringResource(R.string.pause_resume_action),
                             style = MaterialTheme.typography.titleMedium,
-                            color = Ink,
+                            color = MaterialTheme.colorScheme.onBackground,
                         )
                         Text(
                             text = stringResource(R.string.pause_resume_desc),
                             style = MaterialTheme.typography.bodySmall,
-                            color = Ink.copy(alpha = 0.72f),
+                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
                         )
                     }
                 }
@@ -766,7 +761,7 @@ private fun PauseControlCard(
 }
 
 /**
- * Poin #3: pilihan durasi jeda — 15 menit / 30 menit / 1 jam / sampai manual.
+ * Poin #3: pilihan durasi jeda â€” 15 menit / 30 menit / 1 jam / sampai manual.
  * [onChoose] menerima durasi ms, atau null untuk "sampai dilanjutkan manual".
  */
 @Composable
@@ -781,7 +776,7 @@ private fun PauseDurationDialog(
                 text = stringResource(R.string.pause_duration_title),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color = Ink,
+                color = MaterialTheme.colorScheme.onBackground,
             )
         },
         text = {
@@ -798,7 +793,7 @@ private fun PauseDurationDialog(
         confirmButton = {},
         dismissButton = {
             OutlinedButton(onClick = onDismiss) {
-                Text(stringResource(R.string.pause_duration_cancel), color = Ink)
+                Text(stringResource(R.string.pause_duration_cancel), color = MaterialTheme.colorScheme.onBackground)
             }
         },
     )
@@ -815,16 +810,16 @@ private fun PauseDurationOption(
         colors = ButtonDefaults.buttonColors(containerColor = Primary),
         modifier = Modifier.fillMaxWidth().height(44.dp),
     ) {
-        Text(label, color = Color.White, style = MaterialTheme.typography.labelLarge)
+        Text(label, color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelLarge)
     }
 }
 
-/** Transparansi jeda sesi hari ini (DEV-38) — selalu tampil, netral/positif bila nol. */
+/** Transparansi jeda sesi hari ini (DEV-38) â€” selalu tampil, netral/positif bila nol. */
 @Composable
 private fun PausedSessionsCard(pausedCount: Int) {
     val hasPause = pausedCount > 0
     JagaCard(
-        containerColor = if (hasPause) Cream else Surface,
+        containerColor = if (hasPause) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surface,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
     ) {
         Row(
@@ -841,9 +836,9 @@ private fun PausedSessionsCard(pausedCount: Int) {
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = "⏸",
+                    text = "â¸",
                     style = MaterialTheme.typography.titleMedium,
-                    color = Ink,
+                    color = MaterialTheme.colorScheme.onBackground,
                 )
             }
             Text(
@@ -854,7 +849,7 @@ private fun PausedSessionsCard(pausedCount: Int) {
                         stringResource(R.string.dashboard_paused_none)
                     },
                 style = MaterialTheme.typography.bodyMedium,
-                color = Ink,
+                color = MaterialTheme.colorScheme.onBackground,
             )
         }
     }
@@ -863,7 +858,7 @@ private fun PausedSessionsCard(pausedCount: Int) {
 @Composable
 private fun TipsCard() {
     JagaCard(
-        containerColor = Cream,
+        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
     ) {
         Row(
@@ -885,21 +880,22 @@ private fun TipsCard() {
                 Text(
                     text = stringResource(R.string.s09_tips_title),
                     style = MaterialTheme.typography.titleLarge,
-                    color = Ink,
+                    color = MaterialTheme.colorScheme.onBackground,
                 )
                 Text(
                     text = stringResource(R.string.s09_tips_body),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Ink,
+                    color = MaterialTheme.colorScheme.onBackground,
                 )
             }
         }
     }
 }
 
-/** Bohlam line-art desain (stroke #12263A 2px) — path dari SVG 2669. */
+/** Bohlam line-art desain (stroke #12263A 2px) â€” path dari SVG 2669. */
 @Composable
 private fun BulbIcon(modifier: Modifier = Modifier) {
+    val strokeColor = MaterialTheme.colorScheme.onBackground
     Canvas(modifier = modifier) {
         val sx = size.width / 12f
         val sy = size.height / 18f
@@ -921,7 +917,7 @@ private fun BulbIcon(modifier: Modifier = Modifier) {
                 cubicTo(12f * sx, 2.7f * sy, 9.3f * sx, 0f, 6f * sx, 0f)
                 close()
             }
-        drawPath(path, color = Ink, style = Stroke(width = 2.dp.toPx()))
+        drawPath(path, color = strokeColor, style = Stroke(width = 2.dp.toPx()))
     }
 }
 
@@ -940,7 +936,7 @@ private fun ShareButton(onClick: () -> Unit) {
         Text(
             text = stringResource(R.string.s09_share),
             style = MaterialTheme.typography.labelLarge,
-            color = Ink,
+            color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center,
         )
     }
@@ -969,12 +965,12 @@ private fun MinDistanceCard(
                     Text(
                         text = stringResource(R.string.s09_min_distance_label),
                         style = MaterialTheme.typography.titleLarge,
-                        color = Ink,
+                        color = MaterialTheme.colorScheme.onBackground,
                     )
                     Text(
                         text = "Batas ambang alarm: jika anak lebih dekat dari ini, alarm & overlay akan muncul",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Ink.copy(alpha = 0.65f),
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f),
                     )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
@@ -982,8 +978,8 @@ private fun MinDistanceCard(
                     RoundStepButton(onClick = onDecrease) {
                         Icon(
                             imageVector = Icons.Filled.Remove,
-                            contentDescription = "−",
-                            tint = Ink,
+                            contentDescription = "âˆ’",
+                            tint = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.size(20.dp),
                         )
                     }
@@ -992,20 +988,20 @@ private fun MinDistanceCard(
                         modifier =
                             Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(SurfaceAlt)
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
                                 .clickable(onClick = onEditClick)
                                 .padding(horizontal = 8.dp, vertical = 4.dp),
                     ) {
                         Text(
                             text = String.format(Locale.US, "%d cm", valueCm),
                             style = MaterialTheme.typography.displayMedium,
-                            color = Ink,
+                            color = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.padding(end = 4.dp),
                         )
                         Icon(
                             imageVector = Icons.Outlined.Edit,
                             contentDescription = "Ubah Ambang Jarak",
-                            tint = Ink.copy(alpha = 0.6f),
+                            tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
                             modifier = Modifier.size(16.dp),
                         )
                     }
@@ -1013,7 +1009,7 @@ private fun MinDistanceCard(
                         Icon(
                             imageVector = Icons.Filled.Add,
                             contentDescription = "+",
-                            tint = Ink,
+                            tint = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.size(20.dp),
                         )
                     }
@@ -1028,7 +1024,7 @@ private fun MinDistanceCard(
                 colors =
                     ButtonDefaults.buttonColors(
                         containerColor = if (isSaved) Mint else Primary,
-                        contentColor = if (isSaved) Ink else Color.White,
+                        contentColor = if (isSaved) MaterialTheme.colorScheme.onBackground else Color.White,
                     ),
                 modifier = Modifier.fillMaxWidth().height(46.dp),
             ) {
@@ -1063,7 +1059,7 @@ private fun RoundStepButton(
             Modifier
                 .size(44.dp)
                 .clip(CircleShape)
-                .background(SurfaceAlt)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
                 .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

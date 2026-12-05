@@ -67,23 +67,16 @@ import com.jagamata.app.ui.components.JagaCard
 import com.jagamata.app.ui.components.KikoExpression
 import com.jagamata.app.ui.components.KikoImage
 import com.jagamata.app.ui.components.Sparkle
-import com.jagamata.app.ui.theme.Background
 import com.jagamata.app.ui.theme.BlueTint
 import com.jagamata.app.ui.theme.BlueTintDeep
-import com.jagamata.app.ui.theme.Cream
-import com.jagamata.app.ui.theme.Ink
-import com.jagamata.app.ui.theme.InkSoft
 import com.jagamata.app.ui.theme.Primary
-import com.jagamata.app.ui.theme.PrimaryDark
 import com.jagamata.app.ui.theme.Sunny
-import com.jagamata.app.ui.theme.Surface
-import com.jagamata.app.ui.theme.SurfaceAlt
 import kotlinx.coroutines.launch
 
 /**
- * 08 Profil Anak — kartu profil, target harian, pengaturan sensitif.
- * Tanpa bottom nav (ikut desain). Tombol pengaturan → [onOpenSettings].
- * CTA outline bottom-anchored mengikuti geometri desain (y698–758 dari 852).
+ * 08 Profil Anak â€” kartu profil, target harian, pengaturan sensitif.
+ * Tanpa bottom nav (ikut desain). Tombol pengaturan â†’ [onOpenSettings].
+ * CTA outline bottom-anchored mengikuti geometri desain (y698â€“758 dari 852).
  */
 @Composable
 fun ChildProfileScreen(
@@ -114,7 +107,7 @@ fun ChildProfileScreen(
             title = {
                 Text(
                     text = "Edit Profil Anak",
-                    color = Ink,
+                    color = MaterialTheme.colorScheme.onBackground,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                 )
@@ -124,7 +117,7 @@ fun ChildProfileScreen(
                     Text(
                         text = "Data usia dan ambang jarak digunakan untuk kalibrasi perlindungan mata.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Ink.copy(alpha = 0.72f),
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
                     )
                     OutlinedTextField(
                         value = inputName,
@@ -154,7 +147,7 @@ fun ChildProfileScreen(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .background(SurfaceAlt, RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
                                 .padding(horizontal = 12.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
@@ -164,33 +157,33 @@ fun ChildProfileScreen(
                                 text = "Jarak Minimum",
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = Ink,
+                                color = MaterialTheme.colorScheme.onBackground,
                             )
                             Text(
                                 text = "Batas alarm terlalu dekat",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Ink.copy(alpha = 0.65f),
+                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f),
                             )
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconButton(
                                 onClick = { inputDistanceCm = (inputDistanceCm - 5f).coerceIn(20f, 50f) },
-                                modifier = Modifier.size(36.dp).background(Surface, CircleShape),
+                                modifier = Modifier.size(36.dp).background(MaterialTheme.colorScheme.surface, CircleShape),
                             ) {
-                                Icon(Icons.Filled.Remove, contentDescription = "Kurang 5 cm", tint = Ink)
+                                Icon(Icons.Filled.Remove, contentDescription = "Kurang 5 cm", tint = MaterialTheme.colorScheme.onBackground)
                             }
                             Text(
                                 text = "${inputDistanceCm.toInt()} cm",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = PrimaryDark,
+                                color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.padding(horizontal = 8.dp),
                             )
                             IconButton(
                                 onClick = { inputDistanceCm = (inputDistanceCm + 5f).coerceIn(20f, 50f) },
-                                modifier = Modifier.size(36.dp).background(Surface, CircleShape),
+                                modifier = Modifier.size(36.dp).background(MaterialTheme.colorScheme.surface, CircleShape),
                             ) {
-                                Icon(Icons.Filled.Add, contentDescription = "Tambah 5 cm", tint = Ink)
+                                Icon(Icons.Filled.Add, contentDescription = "Tambah 5 cm", tint = MaterialTheme.colorScheme.onBackground)
                             }
                         }
                     }
@@ -211,12 +204,12 @@ fun ChildProfileScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Primary),
                 ) {
-                    Text("Simpan", color = Color.White)
+                    Text("Simpan", color = MaterialTheme.colorScheme.onPrimary)
                 }
             },
             dismissButton = {
                 OutlinedButton(onClick = { showEditDialog = false }) {
-                    Text("Batal", color = Ink)
+                    Text("Batal", color = MaterialTheme.colorScheme.onBackground)
                 }
             },
         )
@@ -231,7 +224,7 @@ fun ChildProfileScreen(
             title = {
                 Text(
                     text = "Atur Pengaturan Sensitif",
-                    color = Ink,
+                    color = MaterialTheme.colorScheme.onBackground,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                 )
@@ -241,7 +234,7 @@ fun ChildProfileScreen(
                     Text(
                         text = "Sesuaikan batas jarak mata ke layar dan durasi bermain aman harian.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Ink.copy(alpha = 0.72f),
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
                     )
 
                     // Jarak Minimum
@@ -249,7 +242,7 @@ fun ChildProfileScreen(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .background(SurfaceAlt, RoundedCornerShape(16.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp))
                                 .padding(14.dp),
                     ) {
                         Row(
@@ -262,33 +255,41 @@ fun ChildProfileScreen(
                                     text = "Jarak Minimum",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = Ink,
+                                    color = MaterialTheme.colorScheme.onBackground,
                                 )
                                 Text(
                                     text = "Batas alarm terlalu dekat",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = Ink.copy(alpha = 0.65f),
+                                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f),
                                 )
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 IconButton(
                                     onClick = { tempDistanceCm = (tempDistanceCm - 5f).coerceIn(20f, 50f) },
-                                    modifier = Modifier.size(36.dp).background(Surface, CircleShape),
+                                    modifier = Modifier.size(36.dp).background(MaterialTheme.colorScheme.surface, CircleShape),
                                 ) {
-                                    Icon(Icons.Filled.Remove, contentDescription = "Kurang 5 cm", tint = Ink)
+                                    Icon(
+                                        Icons.Filled.Remove,
+                                        contentDescription = "Kurang 5 cm",
+                                        tint = MaterialTheme.colorScheme.onBackground,
+                                    )
                                 }
                                 Text(
                                     text = "${tempDistanceCm.toInt()} cm",
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold,
-                                    color = PrimaryDark,
+                                    color = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.padding(horizontal = 8.dp),
                                 )
                                 IconButton(
                                     onClick = { tempDistanceCm = (tempDistanceCm + 5f).coerceIn(20f, 50f) },
-                                    modifier = Modifier.size(36.dp).background(Surface, CircleShape),
+                                    modifier = Modifier.size(36.dp).background(MaterialTheme.colorScheme.surface, CircleShape),
                                 ) {
-                                    Icon(Icons.Filled.Add, contentDescription = "Tambah 5 cm", tint = Ink)
+                                    Icon(
+                                        Icons.Filled.Add,
+                                        contentDescription = "Tambah 5 cm",
+                                        tint = MaterialTheme.colorScheme.onBackground,
+                                    )
                                 }
                             }
                         }
@@ -302,8 +303,8 @@ fun ChildProfileScreen(
                             colors =
                                 SliderDefaults.colors(
                                     activeTrackColor = Primary,
-                                    inactiveTrackColor = Surface,
-                                    thumbColor = PrimaryDark,
+                                    inactiveTrackColor = MaterialTheme.colorScheme.surface,
+                                    thumbColor = MaterialTheme.colorScheme.primary,
                                 ),
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -314,7 +315,7 @@ fun ChildProfileScreen(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .background(SurfaceAlt, RoundedCornerShape(16.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp))
                                 .padding(14.dp),
                     ) {
                         Row(
@@ -327,33 +328,41 @@ fun ChildProfileScreen(
                                     text = "Batas Waktu Main",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = Ink,
+                                    color = MaterialTheme.colorScheme.onBackground,
                                 )
                                 Text(
                                     text = "Durasi per hari",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = Ink.copy(alpha = 0.65f),
+                                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f),
                                 )
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 IconButton(
                                     onClick = { tempLimitMin = (tempLimitMin - 15).coerceIn(15, 180) },
-                                    modifier = Modifier.size(36.dp).background(Surface, CircleShape),
+                                    modifier = Modifier.size(36.dp).background(MaterialTheme.colorScheme.surface, CircleShape),
                                 ) {
-                                    Icon(Icons.Filled.Remove, contentDescription = "Kurang 15 menit", tint = Ink)
+                                    Icon(
+                                        Icons.Filled.Remove,
+                                        contentDescription = "Kurang 15 menit",
+                                        tint = MaterialTheme.colorScheme.onBackground,
+                                    )
                                 }
                                 Text(
                                     text = "$tempLimitMin mnt",
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold,
-                                    color = PrimaryDark,
+                                    color = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.padding(horizontal = 8.dp),
                                 )
                                 IconButton(
                                     onClick = { tempLimitMin = (tempLimitMin + 15).coerceIn(15, 180) },
-                                    modifier = Modifier.size(36.dp).background(Surface, CircleShape),
+                                    modifier = Modifier.size(36.dp).background(MaterialTheme.colorScheme.surface, CircleShape),
                                 ) {
-                                    Icon(Icons.Filled.Add, contentDescription = "Tambah 15 menit", tint = Ink)
+                                    Icon(
+                                        Icons.Filled.Add,
+                                        contentDescription = "Tambah 15 menit",
+                                        tint = MaterialTheme.colorScheme.onBackground,
+                                    )
                                 }
                             }
                         }
@@ -372,12 +381,12 @@ fun ChildProfileScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Primary),
                 ) {
-                    Text("Simpan", color = Color.White)
+                    Text("Simpan", color = MaterialTheme.colorScheme.onPrimary)
                 }
             },
             dismissButton = {
                 OutlinedButton(onClick = { showSensitiveDialog = false }) {
-                    Text("Batal", color = Ink)
+                    Text("Batal", color = MaterialTheme.colorScheme.onBackground)
                 }
             },
         )
@@ -387,7 +396,7 @@ fun ChildProfileScreen(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(Background),
+                .background(MaterialTheme.colorScheme.background),
     ) {
         Column(
             modifier =
@@ -409,18 +418,18 @@ fun ChildProfileScreen(
                             .align(Alignment.CenterStart)
                             .size(44.dp)
                             .clip(CircleShape)
-                            .background(Surface),
+                            .background(MaterialTheme.colorScheme.surface),
                 ) {
                     Icon(
                         imageVector = Icons.Filled.KeyboardArrowLeft,
                         contentDescription = stringResource(R.string.onboarding_back),
-                        tint = Ink,
+                        tint = MaterialTheme.colorScheme.onBackground,
                     )
                 }
                 Text(
                     text = stringResource(R.string.s08_title),
                     style = MaterialTheme.typography.titleLarge,
-                    color = Ink,
+                    color = MaterialTheme.colorScheme.onBackground,
                     textAlign = TextAlign.Center,
                     modifier =
                         Modifier
@@ -462,7 +471,7 @@ fun ChildProfileScreen(
             }
         }
 
-        // CTA bottom-anchored (desain: y698–758 → margin bawah rapat ke kartu ~4% screen height)
+        // CTA bottom-anchored (desain: y698â€“758 â†’ margin bawah rapat ke kartu ~4% screen height)
         OpenSettingsButton(
             onClick = onOpenSettings,
             modifier =
@@ -519,20 +528,20 @@ private fun ProfileCard(
                             .size(88.dp)
                             .clip(CircleShape)
                             .background(Sunny)
-                            .border(4.dp, SurfaceAlt, CircleShape),
+                            .border(4.dp, MaterialTheme.colorScheme.surfaceVariant, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = initialChar,
                         style = MaterialTheme.typography.displayLarge,
-                        color = Ink,
+                        color = MaterialTheme.colorScheme.onBackground,
                     )
                 }
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
                     text = "$childName (Anak)",
                     style = MaterialTheme.typography.headlineMedium,
-                    color = Ink,
+                    color = MaterialTheme.colorScheme.onBackground,
                 )
                 Spacer(modifier = Modifier.height(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -548,13 +557,13 @@ private fun ProfileCard(
                         imageVector = Icons.Filled.Edit,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
-                        tint = Ink,
+                        tint = MaterialTheme.colorScheme.onBackground,
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = "Edit Profil Anak",
                         style = MaterialTheme.typography.labelMedium,
-                        color = Ink,
+                        color = MaterialTheme.colorScheme.onBackground,
                     )
                 }
             }
@@ -563,7 +572,7 @@ private fun ProfileCard(
 }
 
 /**
- * Pill info: fill krem #FFF6E9 + bintang outline (stroke ink 2) — sesuai SVG 2581.
+ * Pill info: fill krem #FFF6E9 + bintang outline (stroke ink 2) â€” sesuai SVG 2581.
  */
 @Composable
 private fun InfoChip(text: String) {
@@ -571,7 +580,7 @@ private fun InfoChip(text: String) {
         modifier =
             Modifier
                 .clip(RoundedCornerShape(22.dp))
-                .background(Cream)
+                .background(MaterialTheme.colorScheme.tertiaryContainer)
                 .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -580,7 +589,7 @@ private fun InfoChip(text: String) {
         Text(
             text = text,
             style = MaterialTheme.typography.bodySmall,
-            color = Ink,
+            color = MaterialTheme.colorScheme.onBackground,
         )
     }
 }
@@ -588,6 +597,7 @@ private fun InfoChip(text: String) {
 /** Bintang 5 sudut outline (path SVG pill, stroke #12263A 2px). */
 @Composable
 private fun OutlineStar(modifier: Modifier = Modifier) {
+    val strokeColor = MaterialTheme.colorScheme.onBackground
     Canvas(modifier = modifier) {
         val sx = size.width / 13.2f
         val sy = size.height / 12.525f
@@ -605,7 +615,7 @@ private fun OutlineStar(modifier: Modifier = Modifier) {
                 lineTo(4.575f * sx, 4.2f * sy)
                 close()
             }
-        drawPath(path, color = Ink, style = Stroke(width = 2.dp.toPx()))
+        drawPath(path, color = strokeColor, style = Stroke(width = 2.dp.toPx()))
     }
 }
 
@@ -632,17 +642,17 @@ private fun TargetCard(
             Text(
                 text = stringResource(R.string.s08_target_label),
                 style = MaterialTheme.typography.bodySmall,
-                color = Ink,
+                color = MaterialTheme.colorScheme.onBackground,
             )
             Text(
                 text = "$dailyLimitMinutes menit",
                 style = MaterialTheme.typography.displayMedium,
-                color = Ink,
+                color = MaterialTheme.colorScheme.onBackground,
             )
             Text(
                 text = stringResource(R.string.s08_target_desc),
                 style = MaterialTheme.typography.bodySmall,
-                color = Ink,
+                color = MaterialTheme.colorScheme.onBackground,
             )
         }
         // Kiko free-standing di kanan (tanpa disc biru)
@@ -682,13 +692,13 @@ private fun SensitiveSettingsCard(
                         Modifier
                             .size(44.dp)
                             .clip(CircleShape)
-                            .background(Ink),
+                            .background(MaterialTheme.colorScheme.onBackground),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Lock,
                         contentDescription = null,
-                        tint = Surface,
+                        tint = MaterialTheme.colorScheme.surface,
                         modifier = Modifier.size(20.dp),
                     )
                 }
@@ -696,24 +706,24 @@ private fun SensitiveSettingsCard(
                     Text(
                         text = stringResource(R.string.s08_sensitive_title),
                         style = MaterialTheme.typography.titleLarge,
-                        color = Ink,
+                        color = MaterialTheme.colorScheme.onBackground,
                     )
                     Text(
                         text = "Ketuk untuk mengubah jarak & waktu",
                         style = MaterialTheme.typography.bodySmall,
-                        color = PrimaryDark,
+                        color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
             }
             IconButton(
                 onClick = onEditClick,
-                modifier = Modifier.size(40.dp).background(SurfaceAlt, CircleShape),
+                modifier = Modifier.size(40.dp).background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Edit,
                     contentDescription = "Edit Pengaturan Sensitif",
-                    tint = Ink,
+                    tint = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -744,12 +754,12 @@ private fun SettingsRow(
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
-            color = InkSoft,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
             text = value,
             style = MaterialTheme.typography.bodyMedium,
-            color = InkSoft,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -769,8 +779,8 @@ private fun OpenSettingsButton(
         border = BorderStroke(2.dp, Primary),
         colors =
             ButtonDefaults.outlinedButtonColors(
-                containerColor = Surface,
-                contentColor = PrimaryDark,
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.primary,
             ),
     ) {
         Text(

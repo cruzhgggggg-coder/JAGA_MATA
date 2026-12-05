@@ -25,9 +25,6 @@ import com.jagamata.app.BuildConfig
 import com.jagamata.app.R
 import com.jagamata.app.ui.components.JagaCard
 import com.jagamata.app.ui.navigation.Routes
-import com.jagamata.app.ui.theme.Background
-import com.jagamata.app.ui.theme.Ink
-import com.jagamata.app.ui.theme.InkSoft
 
 /** Satu tile galeri = satu frame desain FigCraft. */
 data class DesignScreenEntry(
@@ -71,7 +68,7 @@ fun DebugGallery(onOpen: (String) -> Unit) {
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .background(Background),
+                    .background(MaterialTheme.colorScheme.background),
         )
         return
     }
@@ -81,15 +78,15 @@ fun DebugGallery(onOpen: (String) -> Unit) {
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(Background)
+                .background(MaterialTheme.colorScheme.background)
                 .padding(horizontal = 20.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
             Text(
-                text = "Design Gallery — 17 layar desain",
+                text = "Design Gallery â€” 17 layar desain",
                 style = MaterialTheme.typography.headlineMedium,
-                color = Ink,
+                color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(bottom = 8.dp),
             )
         }
@@ -109,12 +106,12 @@ fun DebugGallery(onOpen: (String) -> Unit) {
                     Text(
                         text = entry.title,
                         style = MaterialTheme.typography.titleLarge,
-                        color = Ink,
+                        color = MaterialTheme.colorScheme.onBackground,
                     )
                     Text(
                         text = entry.slug,
                         style = MaterialTheme.typography.bodySmall,
-                        color = InkSoft,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -135,12 +132,12 @@ fun DebugGallery(onOpen: (String) -> Unit) {
                     Text(
                         text = stringResource(R.string.time_travel_title),
                         style = MaterialTheme.typography.titleLarge,
-                        color = Ink,
+                        color = MaterialTheme.colorScheme.onBackground,
                     )
                     Text(
                         text = stringResource(R.string.time_travel_subtitle),
                         style = MaterialTheme.typography.bodySmall,
-                        color = InkSoft,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }

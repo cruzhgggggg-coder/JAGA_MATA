@@ -244,3 +244,25 @@ Seluruh dokumen template laporan resmi di folder `docs/` telah diperbarui agar s
 | **Ekstraksi JNI Native** | Wajib `packaging { jniLibs { useLegacyPackaging = true } }` | ⚠️ Mencegah native crash di Android 15 akibat memory page alignment 16 KB. |
 | **MediaPipe Delegate** | Wajib `Delegate.CPU` di `FaceDetectorManager.kt` | ⚠️ Mencegah konflik driver GPU context vendor di chipset MediaTek/Qualcomm. |
 | **Privasi Data (K9)** | Dilarang menyimpan atau mengunggah citra frame kamera mentah | ⚠️ Seluruh deteksi harus berlangsung **100% On-Device** di dalam memori RAM sementara. |
+
+---
+
+## 🛠️ Laporan Perbaikan 11 Poin (PROMPT_PERBAIKAN_JAGAMATA) — 28 Nov 2026
+
+Gate akhir: `testDebugUnitTest ktlintCheck detekt assembleDebug` → **269 test lulus, 0 gagal; ktlint/detekt 0; build sukses**. Satu poin = satu commit (`fix(#N)` / `feat(#N)`).
+
+| # | Penyebab (ringkas) | File utama yang diubah | Cara verifikasi manual |
+|---|---|---|---|
+| **#4** | Ikon centang dobel di tombol simpan; chip "Waspada" memakai centang | `DashboardScreen.kt`, `BerandaScreen.kt`, `strings.xml` | Simpan ambang → ikon Save→Check tanpa "✓" ganda; chip Beranda: aman=✓, waspada=⚠, bahaya=✖ |
+| **#8** | Pemetaan ekspresi Kiko di Pantau tertukar | `ui/components/KikoExpression.kt` (baru), `PantauLiveScreen.kt` | Tab Pantau: <ambang → Kiko pegang penggaris; kuning → FOKUS; hijau → BANGGA; wajah hilang → NETRAL |
+| **#1** | Banner WARNING selalu teks jarak; menutupi judul; tidak hilang saat aman | `RiskReason.kt` (baru), `OverlayService.kt`, `DetectionForegroundService.kt`, `AppWarningBanner.kt` (baru), `MainActivity.kt` | Dekatkan HP → teks sesuai penyebab (jarak/gelap/postur); app di depan → banner in-app mendorong konten; mundur aman → banner + notif alert hilang |
+| **#7** | Re-show 4 dtk membuat banner hampir terus-menerus; throttle terpisah | `AlertScheduler.kt` (baru), `OverlayService.kt`, `NotificationHelper.kt` | Selama 3 menit risiko berkelanjutan → banner tampil maks ~4× (60 dtk sekali), tiap 5 dtk; BLOCKED sheet tetap aturan sendiri |
+| **#2** | Sesi PIN tidak relock saat pindah ke rute anak / background | `ParentGate.kt`, `ParentSession.kt`, `AppNav.kt` | Unlock → buka Beranda/Pantau/Hadiah → kembali ke tab Orang Tua → **wajib PIN lagi**; app ke background → sesi langsung terkunci |
+| **#9** | Waktu/streak pakai jam HP; tak bisa diuji | `AppClock.kt` (baru), `StatsRepository`, `DayKeys`, screens, `TimeTravelPanel.kt` (baru), `docs/UJI_STREAK.md` | DebugGallery → **Time Travel** (±hari + isi dummy); uji manual ikut `docs/UJI_STREAK.md` (6 skenario) |
+| **#10** | Anak bisa memajukan jam HP untuk curang streak | `TrustedTimeProvider.kt` (baru, SNTP), `CheckSnapshot+Migration v2`, `TimeSyncWorker`, `TimeIntegrity` | Ubah jam HP >5 mnt → chip "Jam HP diubah" di Dashboard + sesi ortu terkunci; streak tak ikut jam HP; offline → hari "menunggu verifikasi" |
+| **#3** | Tombol jeda terbuka untuk anak; jeda tak bertahan restart | `PantauLiveScreen` (tombol dihapus), `DashboardScreen` (kartu jeda + dialog durasi), `SettingsRepository` (state jeda), `PauseSessionManager`, `BootReceiver`, `NotificationHelper` | Tab Pantau **tanpa** tombol jeda; Dashboard → Jeda (PIN) → pilih 15/30/60 mnt/manual; notif "dijeda sampai HH:mm" + aksi Lanjutkan (PIN); reboot di tengah jeda → tetap jeda |
+| **#11** | Kiko Beranda hanya 2 ekspresi, statis, teks tak terhubung mood | `KikoMood.kt` (baru), `BerandaScreen.kt`, `strings_screen02_06.xml` | Buka Beranda → Kiko ganti ekspresi tiap 6–8 dtk (crossfade), gelembung ikut mood; tap = lompat mood; malam → NGANTUK lebih sering |
+| **#6** | Suara TTS bawaan robotik | `tools/kiko_lines.csv`, `tools/generate_kiko_voice.py`, `KikoVoiceEvent/Player/Helper`, hook `OverlayService` | **Developer**: `python3 tools/generate_kiko_voice.py` (dry-run) lalu `--execute` dengan API key di `.env`; app jalan normal tanpa klip (fallback TTS) |
+| **#5** | Belum ada mode gelap; warna hardcoded | `Theme.kt` (DarkColors), `SettingsRepository` (themeMode), `SettingsScreen` (dialog Tema), sweep 33 file → `colorScheme.*`, `values-night/colors.xml` | Pengaturan → Tema → Gelap/Terang/Ikuti Sistem; overlay warning ikut redup di mode gelap; Kiko tetap terbaca |
+
+**Catatan lintasan teknis:** 28 file Kotlin sempat ter-BOM UTF-8 (menyebabkan 98 false-positive detekt FunctionNaming) → dibersihkan; 3 pemanggilan `Surface(...)` rusak akibat sweep diganti `MaterialTheme.colorScheme.surface(...)` → dikembalikan.

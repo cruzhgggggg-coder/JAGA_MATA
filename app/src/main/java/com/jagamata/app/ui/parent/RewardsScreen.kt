@@ -67,19 +67,13 @@ import com.jagamata.app.ui.components.JagaCard
 import com.jagamata.app.ui.components.KikoExpression
 import com.jagamata.app.ui.components.KikoImage
 import com.jagamata.app.ui.components.Sparkle
-import com.jagamata.app.ui.theme.Background
 import com.jagamata.app.ui.theme.BlueTint
 import com.jagamata.app.ui.theme.BlueTintDeep
 import com.jagamata.app.ui.theme.Coral
-import com.jagamata.app.ui.theme.Cream
-import com.jagamata.app.ui.theme.Divider
-import com.jagamata.app.ui.theme.Ink
 import com.jagamata.app.ui.theme.Lavender
 import com.jagamata.app.ui.theme.Mint
 import com.jagamata.app.ui.theme.Primary
 import com.jagamata.app.ui.theme.Sunny
-import com.jagamata.app.ui.theme.Surface
-import com.jagamata.app.ui.theme.SurfaceAlt
 
 data class BadgeInfo(
     val title: String,
@@ -90,10 +84,10 @@ data class BadgeInfo(
 )
 
 /**
- * 07 Hadiah & Streak — kartu streak mingguan, progres Kiko, koleksi lencana.
+ * 07 Hadiah & Streak â€” kartu streak mingguan, progres Kiko, koleksi lencana.
  * Terkoneksi dinamis ke database Room untuk status pencapaian nyata anak.
  * #9: streak memakai [StatsRepository.consecutiveActiveDays] + [AppClock]
- * (rumus M9 yang sama dengan Beranda — bukan perkiraan jumlah baris).
+ * (rumus M9 yang sama dengan Beranda â€” bukan perkiraan jumlah baris).
  */
 @Composable
 fun RewardsScreen(
@@ -126,33 +120,33 @@ fun RewardsScreen(
     val kikoStageProgress = if (totalCycles == 0) 0f else ((totalCycles % 10) / 10f).coerceIn(0.15f, 1f)
     val nextTargetDays = (10 - (totalCycles % 10)).coerceAtLeast(1)
 
-    // Logika pembukaan lencana gamifikasi berbasis riwayat pemantauan nyata (Blueprint §4.2)
+    // Logika pembukaan lencana gamifikasi berbasis riwayat pemantauan nyata (Blueprint Â§4.2)
     val badges =
         listOf(
             BadgeInfo(
                 title = stringResource(R.string.s07_badge_mata),
-                subtitle = if (totalCycles >= 1) "Terbuka 🎉" else stringResource(R.string.s07_badge_mata_desc),
+                subtitle = if (totalCycles >= 1) "Terbuka ðŸŽ‰" else stringResource(R.string.s07_badge_mata_desc),
                 description = "Lencana penjaga mata setia yang telah mulai membiasakan jarak pandang layar yang sehat.",
                 criteria = "Selesaikan minimal 1 sesi pemantauan jarak layar dengan Kiko.",
                 locked = totalCycles < 1,
             ),
             BadgeInfo(
                 title = stringResource(R.string.s07_badge_istirahat),
-                subtitle = if (totalCycles >= 5) "Terbuka 🎉" else stringResource(R.string.s07_badge_istirahat_desc),
+                subtitle = if (totalCycles >= 5) "Terbuka ðŸŽ‰" else stringResource(R.string.s07_badge_istirahat_desc),
                 description = "Lencana kepatuhan aturan 20-20-20 untuk memberi jeda istirahat mata dari radiasi layar.",
                 criteria = "Pantau kesehatan mata hingga mencapai minimal 5 siklus pemantauan.",
                 locked = totalCycles < 5,
             ),
             BadgeInfo(
                 title = stringResource(R.string.s07_badge_jarak),
-                subtitle = if (totalCycles >= 3 && closeViolations == 0) "Terbuka 🎉" else stringResource(R.string.s07_locked),
+                subtitle = if (totalCycles >= 3 && closeViolations == 0) "Terbuka ðŸŽ‰" else stringResource(R.string.s07_locked),
                 description = "Lencana disiplin menjaga jarak HP selalu aman di atas 30 cm tanpa peringatan bahaya.",
                 criteria = "Selesaikan 3 sesi berturut-turut tanpa pelanggaran jarak terlalu dekat.",
                 locked = !(totalCycles >= 3 && closeViolations == 0),
             ),
             BadgeInfo(
                 title = stringResource(R.string.s07_badge_super),
-                subtitle = if (streakDays >= 3) "Terbuka 🎉" else stringResource(R.string.s07_locked),
+                subtitle = if (streakDays >= 3) "Terbuka ðŸŽ‰" else stringResource(R.string.s07_locked),
                 description = "Lencana konsistensi tingkat tinggi penjaga mata sejati!",
                 criteria = "Pertahankan kebiasaan melihat layar sehat selama 3 hari berturut-turut.",
                 locked = streakDays < 3,
@@ -163,7 +157,7 @@ fun RewardsScreen(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(Background)
+                .background(MaterialTheme.colorScheme.background)
                 .verticalScroll(rememberScrollState()),
     ) {
         Column(
@@ -181,7 +175,7 @@ fun RewardsScreen(
                 Text(
                     text = stringResource(R.string.s07_title),
                     style = MaterialTheme.typography.headlineMedium,
-                    color = Ink,
+                    color = MaterialTheme.colorScheme.onBackground,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Sparkle(modifier = Modifier.size(16.dp))
@@ -196,7 +190,7 @@ fun RewardsScreen(
             Text(
                 text = stringResource(R.string.s07_collection),
                 style = MaterialTheme.typography.titleLarge,
-                color = Ink,
+                color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(top = 4.dp),
             )
 
@@ -215,7 +209,7 @@ fun RewardsScreen(
         Dialog(onDismissRequest = { selectedBadge = null }) {
             Surface(
                 shape = RoundedCornerShape(28.dp),
-                color = Surface,
+                color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 6.dp,
                 modifier =
                     Modifier
@@ -237,14 +231,16 @@ fun RewardsScreen(
                                 .clip(CircleShape)
                                 .background(
                                     if (b.locked) {
-                                        Brush.linearGradient(listOf(SurfaceAlt, Divider))
+                                        Brush.linearGradient(
+                                            listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.outline),
+                                        )
                                     } else {
-                                        Brush.radialGradient(listOf(Sunny, Cream))
+                                        Brush.radialGradient(listOf(Sunny, MaterialTheme.colorScheme.tertiaryContainer))
                                     },
                                 )
                                 .border(
                                     width = 3.dp,
-                                    color = if (b.locked) Divider else Sunny,
+                                    color = if (b.locked) MaterialTheme.colorScheme.outline else Sunny,
                                     shape = CircleShape,
                                 ),
                         contentAlignment = Alignment.Center,
@@ -253,14 +249,14 @@ fun RewardsScreen(
                             Icon(
                                 imageVector = Icons.Filled.Lock,
                                 contentDescription = "Terkunci",
-                                tint = Ink.copy(alpha = 0.5f),
+                                tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
                                 modifier = Modifier.size(36.dp),
                             )
                         } else {
                             Icon(
                                 imageVector = Icons.Filled.Star,
                                 contentDescription = "Terbuka",
-                                tint = Ink,
+                                tint = MaterialTheme.colorScheme.onBackground,
                                 modifier = Modifier.size(44.dp),
                             )
                         }
@@ -282,7 +278,7 @@ fun RewardsScreen(
                                 .padding(horizontal = 14.dp, vertical = 6.dp),
                     ) {
                         Text(
-                            text = if (b.locked) "Terkunci 🔒" else "Lencana Terbuka 🎉",
+                            text = if (b.locked) "Terkunci ðŸ”’" else "Lencana Terbuka ðŸŽ‰",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = if (b.locked) Coral else Mint,
@@ -295,7 +291,7 @@ fun RewardsScreen(
                         text = b.title,
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
-                        color = Ink,
+                        color = MaterialTheme.colorScheme.onBackground,
                         textAlign = TextAlign.Center,
                     )
 
@@ -307,13 +303,13 @@ fun RewardsScreen(
                             Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(Cream)
+                                .background(MaterialTheme.colorScheme.tertiaryContainer)
                                 .padding(16.dp),
                     ) {
                         Text(
                             text = b.description,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Ink,
+                            color = MaterialTheme.colorScheme.onBackground,
                             textAlign = TextAlign.Start,
                         )
                         Spacer(modifier = Modifier.height(10.dp))
@@ -327,7 +323,7 @@ fun RewardsScreen(
                         Text(
                             text = b.criteria,
                             style = MaterialTheme.typography.bodySmall,
-                            color = Ink.copy(alpha = 0.8f),
+                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
                             textAlign = TextAlign.Start,
                         )
                     }
@@ -340,7 +336,7 @@ fun RewardsScreen(
                         colors =
                             ButtonDefaults.buttonColors(
                                 containerColor = if (b.locked) Primary else Mint,
-                                contentColor = if (b.locked) Color.White else Ink,
+                                contentColor = if (b.locked) Color.White else MaterialTheme.colorScheme.onBackground,
                             ),
                         modifier =
                             Modifier
@@ -348,7 +344,7 @@ fun RewardsScreen(
                                 .height(48.dp),
                     ) {
                         Text(
-                            text = if (b.locked) "Saya Mengerti! 💪" else "Keren Banget! 🎉",
+                            text = if (b.locked) "Saya Mengerti! ðŸ’ª" else "Keren Banget! ðŸŽ‰",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                         )
@@ -370,7 +366,7 @@ private fun StreakCard(streakDays: Int) {
             Text(
                 text = stringResource(R.string.s07_streak_title),
                 style = MaterialTheme.typography.titleLarge,
-                color = Ink,
+                color = MaterialTheme.colorScheme.onBackground,
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 FlameIcon(modifier = Modifier.size(16.dp, 21.dp))
@@ -378,7 +374,7 @@ private fun StreakCard(streakDays: Int) {
                 Text(
                     text = "$streakDays hari",
                     style = MaterialTheme.typography.displayMedium,
-                    color = Ink,
+                    color = MaterialTheme.colorScheme.onBackground,
                 )
             }
         }
@@ -404,7 +400,7 @@ private fun StreakCard(streakDays: Int) {
                     Text(
                         text = label,
                         style = MaterialTheme.typography.labelSmall,
-                        color = Ink,
+                        color = MaterialTheme.colorScheme.onBackground,
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     DayCircle(state = states[i])
@@ -422,7 +418,7 @@ private fun DayCircle(state: DayState) {
         when (state) {
             DayState.Done -> Mint
             DayState.Today -> Sunny
-            DayState.Empty -> Surface
+            DayState.Empty -> MaterialTheme.colorScheme.surface
         }
     Box(
         modifier =
@@ -432,8 +428,8 @@ private fun DayCircle(state: DayState) {
                 .background(bg)
                 .then(
                     when (state) {
-                        DayState.Empty -> Modifier.border(1.dp, Divider, CircleShape)
-                        DayState.Today -> Modifier.border(2.dp, Ink, CircleShape)
+                        DayState.Empty -> Modifier.border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                        DayState.Today -> Modifier.border(2.dp, MaterialTheme.colorScheme.onBackground, CircleShape)
                         DayState.Done -> Modifier
                     },
                 ),
@@ -444,7 +440,7 @@ private fun DayCircle(state: DayState) {
                 Icon(
                     imageVector = Icons.Filled.Check,
                     contentDescription = null,
-                    tint = Ink,
+                    tint = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.size(18.dp),
                 )
             DayState.Today ->
@@ -455,10 +451,11 @@ private fun DayCircle(state: DayState) {
 }
 
 /**
- * Flame line-art desain (fill #FFD166 + stroke #12263A 2px) — path dari SVG 2264.
+ * Flame line-art desain (fill #FFD166 + stroke #12263A 2px) â€” path dari SVG 2264.
  */
 @Composable
 private fun FlameIcon(modifier: Modifier = Modifier) {
+    val strokeColor = MaterialTheme.colorScheme.onBackground
     Canvas(modifier = modifier) {
         val sx = size.width / 15.167f
         val sy = size.height / 19.948f
@@ -480,7 +477,7 @@ private fun FlameIcon(modifier: Modifier = Modifier) {
                 close()
             }
         drawPath(path, color = Sunny)
-        drawPath(path, color = Ink, style = Stroke(width = 2.dp.toPx()))
+        drawPath(path, color = strokeColor, style = Stroke(width = 2.dp.toPx()))
     }
 }
 
@@ -492,9 +489,9 @@ private fun KikoGrowthCard(
 ) {
     val stageName =
         when (stage) {
-            1 -> "Tahap 1 · Kiko Pemula"
-            2 -> "Tahap 2 · Kiko Penjaga Berkacamata"
-            else -> "Tahap 3 · Kiko Pahlawan Mata"
+            1 -> "Tahap 1 Â· Kiko Pemula"
+            2 -> "Tahap 2 Â· Kiko Penjaga Berkacamata"
+            else -> "Tahap 3 Â· Kiko Pahlawan Mata"
         }
 
     Box(
@@ -523,12 +520,12 @@ private fun KikoGrowthCard(
             Text(
                 text = stringResource(R.string.s07_kiko_grow),
                 style = MaterialTheme.typography.titleLarge,
-                color = Ink,
+                color = MaterialTheme.colorScheme.onBackground,
             )
             Text(
                 text = stageName,
                 style = MaterialTheme.typography.bodySmall,
-                color = Ink,
+                color = MaterialTheme.colorScheme.onBackground,
             )
             Spacer(modifier = Modifier.height(8.dp))
             // Progress bar putih + isian Primary
@@ -538,7 +535,7 @@ private fun KikoGrowthCard(
                         .fillMaxWidth()
                         .height(10.dp)
                         .clip(RoundedCornerShape(5.dp))
-                        .background(Surface),
+                        .background(MaterialTheme.colorScheme.surface),
             ) {
                 Box(
                     modifier =
@@ -553,7 +550,7 @@ private fun KikoGrowthCard(
             Text(
                 text = "$nextDays sesi lagi menuju tahap berikutnya",
                 style = MaterialTheme.typography.labelSmall,
-                color = Ink,
+                color = MaterialTheme.colorScheme.onBackground,
             )
         }
     }
@@ -632,13 +629,13 @@ private fun BadgeCard(
                             .padding(end = 22.dp, bottom = 4.dp)
                             .size(32.dp)
                             .clip(CircleShape)
-                            .background(Ink),
+                            .background(MaterialTheme.colorScheme.onBackground),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Lock,
                         contentDescription = null,
-                        tint = Surface,
+                        tint = MaterialTheme.colorScheme.surface,
                         modifier = Modifier.size(16.dp),
                     )
                 }
@@ -648,7 +645,7 @@ private fun BadgeCard(
         Text(
             text = badge.title,
             style = MaterialTheme.typography.titleLarge,
-            color = Ink,
+            color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -656,7 +653,7 @@ private fun BadgeCard(
         Text(
             text = badge.subtitle,
             style = MaterialTheme.typography.bodySmall,
-            color = Ink,
+            color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -674,6 +671,9 @@ private fun BadgeMedallion(
     locked: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val lockedStroke = MaterialTheme.colorScheme.outline
+    val lockedFill = MaterialTheme.colorScheme.background
+    val creamFill = MaterialTheme.colorScheme.tertiaryContainer
     Canvas(modifier = modifier) {
         val u = size.width / 124f
         val ox = 24f * u
@@ -697,16 +697,16 @@ private fun BadgeMedallion(
         }
 
         // Medali desain: path "blob" di SVG secara matematis lingkaran sempurna
-        // (radius 40 pada viewBox 80×80, sisa fit <0.01 unit) — digambar lingkaran.
+        // (radius 40 pada viewBox 80Ã—80, sisa fit <0.01 unit) â€” digambar lingkaran.
         drawCircle(
-            color = if (locked) Divider else Sunny,
+            color = if (locked) lockedStroke else Sunny,
             radius = 40f * u,
             center = androidx.compose.ui.geometry.Offset(ox + 40f * u, oy + 40f * u),
         )
 
         // Ring (circle r38 stroke 4)
         drawCircle(
-            color = if (locked) Background else Cream,
+            color = if (locked) lockedFill else creamFill,
             radius = 38f * u,
             center = androidx.compose.ui.geometry.Offset(ox + 40f * u, oy + 40f * u),
             style = Stroke(width = 4f * u),
@@ -749,7 +749,7 @@ private fun DrawScope.drawConfettiBar(
     }
 }
 
-/** Item bottom nav standar desain (Beranda · Pantau · Hadiah · Orang Tua) — ikon outline. */
+/** Item bottom nav standar desain (Beranda Â· Pantau Â· Hadiah Â· Orang Tua) â€” ikon outline. */
 @Composable
 internal fun defaultBottomNavItems(): List<BottomNavItem> =
     listOf(

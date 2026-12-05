@@ -36,17 +36,13 @@ import com.jagamata.app.ui.components.KikoImage
 import com.jagamata.app.ui.components.Sparkle
 import com.jagamata.app.ui.onboarding.Cloud
 import com.jagamata.app.ui.onboarding.SpeechBubble
-import com.jagamata.app.ui.theme.Background
 import com.jagamata.app.ui.theme.BlueTint
 import com.jagamata.app.ui.theme.BlueTintDeep
-import com.jagamata.app.ui.theme.Divider
-import com.jagamata.app.ui.theme.Ink
 import com.jagamata.app.ui.theme.Primary
-import com.jagamata.app.ui.theme.PrimaryDark
 import com.jagamata.app.ui.theme.Sunny
 
 /**
- * Layar recovery saat izin overlay ditolak (desain 15 · 3518_overlay_ditolak).
+ * Layar recovery saat izin overlay ditolak (desain 15 Â· 3518_overlay_ditolak).
  * "Buka Pengaturan" membuka setelan overlay Android; "Nanti" = jalur fallback
  * notifikasi ([onFallbackNotification]).
  */
@@ -57,7 +53,7 @@ fun OverlayDenied(onFallbackNotification: () -> Unit = {}) {
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(Background),
+                .background(MaterialTheme.colorScheme.background),
     ) {
         // Bar atas: dekorasi + "Nanti"
         Row(
@@ -74,7 +70,7 @@ fun OverlayDenied(onFallbackNotification: () -> Unit = {}) {
             Text(
                 text = stringResource(R.string.od_skip),
                 style = MaterialTheme.typography.labelLarge,
-                color = PrimaryDark,
+                color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.clickable(onClick = onFallbackNotification),
             )
         }
@@ -118,13 +114,13 @@ fun OverlayDenied(onFallbackNotification: () -> Unit = {}) {
             Text(
                 text = stringResource(R.string.od_title),
                 style = MaterialTheme.typography.headlineMedium,
-                color = Ink,
+                color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center,
             )
             Text(
                 text = stringResource(R.string.od_desc),
                 style = MaterialTheme.typography.bodyLarge,
-                color = Ink.copy(alpha = 0.72f),
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 8.dp),
             )
@@ -146,7 +142,7 @@ fun OverlayDenied(onFallbackNotification: () -> Unit = {}) {
                         Modifier
                             .size(width = if (i == 0) 24.dp else 8.dp, height = 8.dp)
                             .background(
-                                color = if (i == 0) Primary else Divider,
+                                color = if (i == 0) Primary else MaterialTheme.colorScheme.outline,
                                 shape = RoundedCornerShape(4.dp),
                             ),
                 )

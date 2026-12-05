@@ -43,12 +43,8 @@ import com.jagamata.app.report.ReportGenerator
 import com.jagamata.app.ui.components.BottomCtaBar
 import com.jagamata.app.ui.components.JagaCard
 import com.jagamata.app.ui.components.SecondaryButton
-import com.jagamata.app.ui.theme.Background
 import com.jagamata.app.ui.theme.Coral
-import com.jagamata.app.ui.theme.Ink
-import com.jagamata.app.ui.theme.InkSoft
 import com.jagamata.app.ui.theme.Mint
-import com.jagamata.app.ui.theme.SurfaceAlt
 import kotlinx.coroutines.launch
 
 /**
@@ -69,7 +65,7 @@ fun DeleteDataScreen(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(Background)
+                .background(MaterialTheme.colorScheme.background)
                 .statusBarsPadding(),
     ) {
         Column(
@@ -91,7 +87,7 @@ fun DeleteDataScreen(
                             Modifier
                                 .size(40.dp)
                                 .clip(CircleShape)
-                                .background(SurfaceAlt),
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -106,12 +102,12 @@ fun DeleteDataScreen(
                         Text(
                             text = stringResource(R.string.privacy_delete_title),
                             style = MaterialTheme.typography.bodyLarge,
-                            color = Ink,
+                            color = MaterialTheme.colorScheme.onBackground,
                         )
                         Text(
                             text = stringResource(R.string.privacy_delete_desc),
                             style = MaterialTheme.typography.bodySmall,
-                            color = InkSoft,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 4.dp),
                         )
                     }
@@ -163,7 +159,7 @@ fun DeleteDataScreen(
                     onClick = {
                         showConfirm = false
                         scope.launch {
-                            // M12: urutan hapus menyeluruh — DB+DataStore (dari caller),
+                            // M12: urutan hapus menyeluruh â€” DB+DataStore (dari caller),
                             // lalu file laporan di cache, lalu notifikasi yang masih tampil.
                             onDeleteAll()
                             ReportGenerator.clearReportCache(context)

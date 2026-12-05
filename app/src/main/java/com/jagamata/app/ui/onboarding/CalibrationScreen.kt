@@ -59,23 +59,18 @@ import com.jagamata.app.ui.components.JagaCard
 import com.jagamata.app.ui.components.KikoExpression
 import com.jagamata.app.ui.components.KikoImage
 import com.jagamata.app.ui.parent.HeroSparkle
-import com.jagamata.app.ui.theme.Background
 import com.jagamata.app.ui.theme.BlueTintDeep
 import com.jagamata.app.ui.theme.Coral
-import com.jagamata.app.ui.theme.Ink
-import com.jagamata.app.ui.theme.InkSoft
 import com.jagamata.app.ui.theme.Mint
 import com.jagamata.app.ui.theme.Primary
 import com.jagamata.app.ui.theme.Sunny
-import com.jagamata.app.ui.theme.Surface
-import com.jagamata.app.ui.theme.SurfaceAlt
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Kalibrasi jarak (PRD §2.8, US-02): pegang HP 30 cm dari wajah dengan
+ * Kalibrasi jarak (PRD Â§2.8, US-02): pegang HP 30 cm dari wajah dengan
  * penggaris, tahan stabil >= 1,5 detik -> f_px = h_px x 30 / 15.
  * Visual mengikuti desain 3323 Kalibrasi Kamera.
  */
@@ -104,7 +99,7 @@ fun CalibrationScreen(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(Background)
+                .background(MaterialTheme.colorScheme.background)
                 .statusBarsPadding()
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding(),
@@ -143,7 +138,7 @@ private fun TitleRow(onBack: () -> Unit = {}) {
         Text(
             text = stringResource(R.string.s12_title),
             style = MaterialTheme.typography.headlineMedium,
-            color = Ink,
+            color = MaterialTheme.colorScheme.onBackground,
         )
         HeroSparkle(
             color = Sunny,
@@ -155,7 +150,7 @@ private fun TitleRow(onBack: () -> Unit = {}) {
     }
 }
 
-/** Pill mint "Pegang HP 30 cm dari wajah" — menempel tepi kanan layar. */
+/** Pill mint "Pegang HP 30 cm dari wajah" â€” menempel tepi kanan layar. */
 @Composable
 private fun InstructionPill() {
     Row(
@@ -169,18 +164,18 @@ private fun InstructionPill() {
             modifier =
                 Modifier
                     .size(8.dp)
-                    .background(Ink, CircleShape),
+                    .background(MaterialTheme.colorScheme.onBackground, CircleShape),
         )
         Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = stringResource(R.string.s12_pill),
             style = MaterialTheme.typography.labelSmall,
-            color = Ink,
+            color = MaterialTheme.colorScheme.onBackground,
         )
     }
 }
 
-/** Kartu panggung biru #B7D2FF: penggaris, wajah–52 cm–HP, maskot. */
+/** Kartu panggung biru #B7D2FF: penggaris, wajahâ€“52 cmâ€“HP, maskot. */
 @Composable
 private fun CalibrationStageCard(distanceCm: Float? = null) {
     Box(
@@ -194,7 +189,7 @@ private fun CalibrationStageCard(distanceCm: Float? = null) {
     ) {
         RulerHintPill()
         HeroSparkle(
-            color = Surface,
+            color = MaterialTheme.colorScheme.surface,
             side = 15.dp,
             modifier =
                 Modifier
@@ -235,21 +230,21 @@ private fun BoxScope.RulerHintPill() {
             Modifier
                 .align(Alignment.TopStart)
                 .padding(start = 12.dp, top = 12.dp)
-                .background(Surface, RoundedCornerShape(14.dp))
+                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
                 .padding(start = 12.dp, end = 14.dp, top = 7.dp, bottom = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             imageVector = Icons.Outlined.PhotoCamera,
             contentDescription = null,
-            tint = Ink,
+            tint = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.size(16.dp),
         )
         Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = stringResource(R.string.s12_ruler_hint),
             style = MaterialTheme.typography.labelSmall,
-            color = Ink,
+            color = MaterialTheme.colorScheme.onBackground,
         )
     }
 }
@@ -257,6 +252,7 @@ private fun BoxScope.RulerHintPill() {
 /** Kotak putus-putus + wajah + garis titik-titik "52 cm" + ikon HP. */
 @Composable
 private fun BoxScope.MeasurementDial(distanceCm: Float? = null) {
+    val surfaceColor = MaterialTheme.colorScheme.surface
     Canvas(
         modifier =
             Modifier
@@ -265,7 +261,7 @@ private fun BoxScope.MeasurementDial(distanceCm: Float? = null) {
                 .size(96.dp),
     ) {
         drawRoundRect(
-            color = Surface,
+            color = surfaceColor,
             style =
                 Stroke(
                     width = 3.dp.toPx(),
@@ -281,13 +277,13 @@ private fun BoxScope.MeasurementDial(distanceCm: Float? = null) {
                 .offset(x = 44.dp, y = 74.dp)
                 .size(60.dp)
                 .clip(CircleShape)
-                .background(Surface),
+                .background(MaterialTheme.colorScheme.surface),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = Icons.Outlined.SentimentSatisfiedAlt,
             contentDescription = null,
-            tint = Ink,
+            tint = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.size(36.dp),
         )
     }
@@ -321,7 +317,7 @@ private fun BoxScope.MeasurementDial(distanceCm: Float? = null) {
                 .offset(x = 150.dp, y = 89.dp)
                 .size(width = 61.dp, height = 26.dp)
                 .clip(RoundedCornerShape(13.dp))
-                .background(Surface),
+                .background(MaterialTheme.colorScheme.surface),
         contentAlignment = Alignment.Center,
     ) {
         val distText =
@@ -330,7 +326,7 @@ private fun BoxScope.MeasurementDial(distanceCm: Float? = null) {
         Text(
             text = distText,
             style = MaterialTheme.typography.bodySmall,
-            color = Ink,
+            color = MaterialTheme.colorScheme.onBackground,
         )
     }
     Box(
@@ -340,13 +336,13 @@ private fun BoxScope.MeasurementDial(distanceCm: Float? = null) {
                 .offset(x = 248.dp, y = 76.dp)
                 .size(56.dp)
                 .clip(CircleShape)
-                .background(Surface),
+                .background(MaterialTheme.colorScheme.surface),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = Icons.Outlined.Smartphone,
             contentDescription = null,
-            tint = Ink,
+            tint = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.size(24.dp),
         )
     }
@@ -380,7 +376,7 @@ private fun GaugeCard(
             Text(
                 text = displayDist,
                 style = MaterialTheme.typography.headlineMedium,
-                color = Ink,
+                color = MaterialTheme.colorScheme.onBackground,
                 modifier =
                     Modifier
                         .align(Alignment.TopCenter)
@@ -389,7 +385,7 @@ private fun GaugeCard(
             Text(
                 text = displaySub,
                 style = MaterialTheme.typography.bodySmall,
-                color = Ink,
+                color = MaterialTheme.colorScheme.onBackground,
                 modifier =
                     Modifier
                         .align(Alignment.TopCenter)
@@ -404,20 +400,22 @@ private fun GaugeCard(
     }
 }
 
-/** Dummy jarak pada pill hero ("52 cm") — sumber posisi knob busur. */
+/** Dummy jarak pada pill hero ("52 cm") â€” sumber posisi knob busur. */
 private const val DUMMY_DISTANCE_CM = 52f
 
-/** Rentang skala busur jarak (cm) yang dipetakan ke 180° (kiri) .. 0° (kanan). */
+/** Rentang skala busur jarak (cm) yang dipetakan ke 180Â° (kiri) .. 0Â° (kanan). */
 private const val GAUGE_MIN_CM = 5f
 private const val GAUGE_MAX_CM = 65f
 
 /**
  * Busur gauge desain 3323: satu pita setengah lingkaran (r=100dp, tebal 18dp)
- * dengan tiga segmen pada lingkaran yang sama — koral 180°–240°, kuning
- * 253°–287°, mint 300°–360° (sudut Android, celah 13° antar segmen).
+ * dengan tiga segmen pada lingkaran yang sama â€” koral 180Â°â€“240Â°, kuning
+ * 253Â°â€“287Â°, mint 300Â°â€“360Â° (sudut Android, celah 13Â° antar segmen).
  */
 @Composable
 private fun GaugeCanvas(distanceCm: Float? = null) {
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val inkStroke = MaterialTheme.colorScheme.onBackground
     val animatedDist by animateFloatAsState(
         targetValue = distanceCm ?: 30f,
         label = "calibKnob",
@@ -461,9 +459,9 @@ private fun GaugeCanvas(distanceCm: Float? = null) {
                 center = center,
                 radiusPx = 100.dp.toPx(),
             )
-        drawCircle(color = Surface, radius = 12.dp.toPx(), center = knobCenter)
+        drawCircle(color = surfaceColor, radius = 12.dp.toPx(), center = knobCenter)
         drawCircle(
-            color = Ink,
+            color = inkStroke,
             radius = 14.dp.toPx(),
             center = knobCenter,
             style = Stroke(width = 4.dp.toPx()),
@@ -478,10 +476,10 @@ private fun StableBanner(
 ) {
     val (text, bg) =
         when {
-            // T6c: hasil ditolak batas wajar — minta ulangi.
+            // T6c: hasil ditolak batas wajar â€” minta ulangi.
             rejectMessage != null -> rejectMessage to Coral
             isCalibrated -> stringResource(R.string.s12_stable) to Mint
-            else -> "Pegang stabil 30 cm selama 1,5 detik" to SurfaceAlt
+            else -> "Pegang stabil 30 cm selama 1,5 detik" to MaterialTheme.colorScheme.surfaceVariant
         }
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -497,14 +495,14 @@ private fun StableBanner(
             Icon(
                 imageVector = Icons.Filled.Check,
                 contentDescription = null,
-                tint = Ink,
+                tint = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.size(16.dp),
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = text,
                 style = MaterialTheme.typography.bodySmall,
-                color = Ink,
+                color = MaterialTheme.colorScheme.onBackground,
             )
         }
     }
@@ -522,7 +520,7 @@ private fun StepRow() {
     ) {
         StepCircle(
             size = 40.dp,
-            containerColor = SurfaceAlt,
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
             icon = Icons.Outlined.SentimentSatisfiedAlt,
             iconSize = 22.dp,
         )
@@ -536,7 +534,7 @@ private fun StepRow() {
         DottedConnector(modifier = Modifier.weight(1f))
         StepCircle(
             size = 40.dp,
-            containerColor = SurfaceAlt,
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
             icon = Icons.Outlined.Smartphone,
             iconSize = 20.dp,
         )
@@ -570,13 +568,13 @@ private fun ProgressCard(
                         Modifier
                             .size(44.dp)
                             .clip(CircleShape)
-                            .background(SurfaceAlt),
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Schedule,
                         contentDescription = null,
-                        tint = Ink,
+                        tint = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.size(22.dp),
                     )
                 }
@@ -585,15 +583,15 @@ private fun ProgressCard(
                     Text(
                         text = stringResource(R.string.calib_progress),
                         style = MaterialTheme.typography.bodySmall,
-                        color = Ink,
+                        color = MaterialTheme.colorScheme.onBackground,
                     )
                     Text(
                         text = "$percent%",
                         style = MaterialTheme.typography.displayMedium,
-                        color = Ink,
+                        color = MaterialTheme.colorScheme.onBackground,
                     )
                     if (faceHeightPx != null) {
-                        val distInfo = distanceCm?.let { " · Jarak: %.0f cm".format(it) } ?: ""
+                        val distInfo = distanceCm?.let { " Â· Jarak: %.0f cm".format(it) } ?: ""
                         Text(
                             text =
                                 stringResource(R.string.calib_face_height) +
@@ -601,13 +599,13 @@ private fun ProgressCard(
                                     "%.0f px".format(faceHeightPx) +
                                     distInfo,
                             style = MaterialTheme.typography.bodySmall,
-                            color = InkSoft,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     } else {
                         Text(
                             text = "Arahkan kamera ke wajah...",
                             style = MaterialTheme.typography.bodySmall,
-                            color = InkSoft,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -655,14 +653,14 @@ private fun ActionCircle(
             Modifier
                 .size(52.dp)
                 .clip(CircleShape)
-                .background(Ink)
+                .background(MaterialTheme.colorScheme.onBackground)
                 .clickable(onClick = action),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = label,
-            tint = Surface,
+            tint = MaterialTheme.colorScheme.surface,
             modifier = Modifier.size(22.dp),
         )
     }
@@ -686,7 +684,7 @@ private fun StepCircle(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = Ink,
+            tint = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.size(iconSize),
         )
     }
@@ -715,7 +713,7 @@ private fun DottedConnector(modifier: Modifier = Modifier) {
 
 /**
  * Posisi knob pada busur: jarak (cm) dipetakan linear ke sudut setengah
- * lingkaran (180° kiri = terlalu dekat, 0° kanan = aman). Dummy 52 cm
+ * lingkaran (180Â° kiri = terlalu dekat, 0Â° kanan = aman). Dummy 52 cm
  * mendarat di busur mint kanan-atas, konsisten dengan pill "52 cm".
  */
 private fun gaugeKnobPosition(

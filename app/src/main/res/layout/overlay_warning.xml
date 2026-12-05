@@ -3,7 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="56dp"
-    android:background="#FFFFD166"
+    android:background="@color/overlay_warning_bg"
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingStart="16dp"
@@ -23,7 +23,7 @@
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:layout_marginStart="12dp"
-        android:textColor="#3D3000"
+        android:textColor="@color/overlay_warning_text"
         android:textSize="14sp"
         android:textStyle="bold"
         tools:text="Waspada: Jaga jarak layar minimal 30 cm ya!" />

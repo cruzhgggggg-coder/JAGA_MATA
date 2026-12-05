@@ -1,4 +1,4 @@
-﻿package com.jagamata.app.service
+package com.jagamata.app.service
 
 import com.jagamata.app.detection.RiskLevel
 import org.junit.Assert.assertFalse

@@ -48,23 +48,19 @@ import com.jagamata.app.data.PinLockoutState
 import com.jagamata.app.ui.components.KikoExpression
 import com.jagamata.app.ui.components.KikoImage
 import com.jagamata.app.ui.components.Sparkle
-import com.jagamata.app.ui.theme.Background
 import com.jagamata.app.ui.theme.BlueTint
 import com.jagamata.app.ui.theme.BlueTintDeep
 import com.jagamata.app.ui.theme.Coral
-import com.jagamata.app.ui.theme.Ink
 import com.jagamata.app.ui.theme.Primary
-import com.jagamata.app.ui.theme.Surface
-import com.jagamata.app.ui.theme.SurfaceAlt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * 13 Kunci Orang Tua — Layar Masuk PIN bergaya M-Banking (Keypad Angka Kustom + Titik Animasi).
+ * 13 Kunci Orang Tua â€” Layar Masuk PIN bergaya M-Banking (Keypad Angka Kustom + Titik Animasi).
  * Sesuai panduan desain FigCraft: tanpa keyboard sistem, verifikasi otomatis saat 4 digit terisi.
  *
  * Counter percobaan & lockout dipersist lewat [loadLockout]/[recordAttempt] (T3).
- * Default-nya tanpa lockout (kompabilitas pemanggil lama) — AppNav menghubungkan
+ * Default-nya tanpa lockout (kompabilitas pemanggil lama) â€” AppNav menghubungkan
  * keduanya ke [com.jagamata.app.data.SettingsRepository].
  * [verifyPin] tetap `(String, (Boolean) -> Unit) -> Unit`.
  */
@@ -80,7 +76,7 @@ fun LockScreen(
     var isError by remember { mutableStateOf(false) }
     var verifying by remember { mutableStateOf(false) }
     var failedAttempts by remember { mutableStateOf(0) }
-    // Akhir lockout dalam SystemClock.elapsedRealtime() (0 = tidak terkunci) —
+    // Akhir lockout dalam SystemClock.elapsedRealtime() (0 = tidak terkunci) â€”
     // monotonic, kebal jam dinding yang dimundurkan anak.
     var lockoutEndsAtElapsedMs by remember { mutableStateOf(0L) }
     var lockSecondsLeft by remember { mutableStateOf(0) }
@@ -130,7 +126,7 @@ fun LockScreen(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(Background)
+                .background(MaterialTheme.colorScheme.background)
                 .statusBarsPadding()
                 .padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -178,14 +174,14 @@ fun LockScreen(
                     Text(
                         text = "Area Khusus Orang Tua",
                         style = MaterialTheme.typography.titleMedium,
-                        color = Ink,
+                        color = MaterialTheme.colorScheme.onBackground,
                         fontWeight = FontWeight.Bold,
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "Lindungi setelan & statistik dari anak",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Ink.copy(alpha = 0.72f),
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
                     )
                 }
                 KikoImage(
@@ -200,7 +196,7 @@ fun LockScreen(
         Text(
             text = "Masukkan PIN Orang Tua",
             style = MaterialTheme.typography.headlineMedium,
-            color = Ink,
+            color = MaterialTheme.colorScheme.onBackground,
             fontWeight = FontWeight.Bold,
         )
         Spacer(modifier = Modifier.height(6.dp))
@@ -221,7 +217,7 @@ fun LockScreen(
         Text(
             text = subtitleText,
             style = MaterialTheme.typography.bodyMedium,
-            color = if (isError || lockedOut) Coral else Ink.copy(alpha = 0.72f),
+            color = if (isError || lockedOut) Coral else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
             textAlign = TextAlign.Center,
         )
 
@@ -241,7 +237,7 @@ fun LockScreen(
                         } else if (isFilled) {
                             Primary
                         } else {
-                            SurfaceAlt
+                            MaterialTheme.colorScheme.surfaceVariant
                         },
                     label = "dotColor_$i",
                 )
@@ -330,14 +326,14 @@ private fun NumericKeypad(
                                     Modifier
                                         .size(68.dp)
                                         .clip(CircleShape)
-                                        .background(SurfaceAlt)
+                                        .background(MaterialTheme.colorScheme.surfaceVariant)
                                         .clickable(onClick = onDeleteClick),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.Backspace,
                                     contentDescription = "Hapus",
-                                    tint = Ink,
+                                    tint = MaterialTheme.colorScheme.onBackground,
                                     modifier = Modifier.size(24.dp),
                                 )
                             }
@@ -350,7 +346,7 @@ private fun NumericKeypad(
                                         .size(68.dp)
                                         .shadow(2.dp, CircleShape)
                                         .clip(CircleShape)
-                                        .background(Surface)
+                                        .background(MaterialTheme.colorScheme.surface)
                                         .clickable { onDigitClick(key) },
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -361,7 +357,7 @@ private fun NumericKeypad(
                                             fontSize = 24.sp,
                                             fontWeight = FontWeight.SemiBold,
                                         ),
-                                    color = Ink,
+                                    color = MaterialTheme.colorScheme.onBackground,
                                 )
                             }
                         }
@@ -375,5 +371,5 @@ private fun NumericKeypad(
 /** Ambang percobaan pertama sebelum lockout (dipakai untuk teks "sisa percobaan"). */
 private const val MAX_PIN_ATTEMPTS = 5
 
-/** Sisa durasi lockout (ms) → waktu selesai dalam `SystemClock.elapsedRealtime()`. */
+/** Sisa durasi lockout (ms) â†’ waktu selesai dalam `SystemClock.elapsedRealtime()`. */
 private fun lockoutEndFrom(remainingMs: Long): Long = if (remainingMs > 0L) SystemClock.elapsedRealtime() + remainingMs else 0L
