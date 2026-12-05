@@ -2,9 +2,11 @@ package com.jagamata.app.ui.viewModel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.jagamata.app.data.AppClock
 import com.jagamata.app.data.AppDatabase
 import com.jagamata.app.data.SettingsRepository
 import com.jagamata.app.data.StatsRepository
+import com.jagamata.app.data.appClock
 import com.jagamata.app.data.dayInitial
 import com.jagamata.app.data.localDayEpoch
 import com.jagamata.app.data.localDaysEndingAt
@@ -14,17 +16,20 @@ import com.jagamata.app.service.DetectionForegroundService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import java.util.TimeZone
 
 /**
  * State dasbor orang tua (PRD US-10): 3 angka pekan ini, strip siklus live,
  * grafik 7 hari dari rata-rata jarak snapshot (M10: satu rumus via [StatsRepository]).
+ * #9: "sekarang" diinjeksi via [AppClock].
  */
 class DashboardViewModel(
     private val database: AppDatabase,
+    private val clock: AppClock = appClock(),
 ) : ViewModel() {
     constructor() : this(DetectionServiceLocator.database())
 
-    private val stats = StatsRepository(database)
+    private val stats = StatsRepository(database, clock)
 
     data class UiState(
         val weeklyCloseViolations: Int = 0,
@@ -87,10 +92,10 @@ class DashboardViewModel(
      */
     fun refresh(luxThresholdCm: Float = SettingsRepository.DEFAULT_LUX) {
         viewModelScope.launch {
-            val now = System.currentTimeMillis()
+            val now = clock.now()
             val weekly = stats.weeklyCounts(luxThresholdCm, now)
             val pausedToday =
-                database.violationDao().countByTypeSince(TYPE_PAUSED_BY_CHILD, dayStartMs())
+                database.violationDao().countByTypeSince(TYPE_PAUSED_BY_CHILD, dayStartMs(now, clock.zone()))
             _uiState.value =
                 _uiState.value.copy(
                     weeklyCloseViolations = weekly.closeViolations,
@@ -100,7 +105,7 @@ class DashboardViewModel(
                     avgDistance7DaysCm = stats.avgDistance7DaysCm(now),
                     weeklyDistanceSeries = stats.avgDistanceSeries(days = 7, nowMs = now),
                     weeklyDayLabels =
-                        localDaysEndingAt(localDayEpoch(now), 7).map { dayInitial(it) },
+                        localDaysEndingAt(localDayEpoch(now, clock.zone()), 7).map { dayInitial(it) },
                 )
         }
     }
@@ -110,9 +115,15 @@ class DashboardViewModel(
     }
 }
 
-/** Awal hari kalender lokal (00:00.000) untuk [nowMs] — jendela hitungan "hari ini". */
-internal fun dayStartMs(nowMs: Long = System.currentTimeMillis()): Long {
-    val cal = java.util.Calendar.getInstance()
+/**
+ * Awal hari kalender lokal (00:00.000) untuk [nowMs] — jendela hitungan "hari ini".
+ * #9: [zone] diinjeksi (default zona sistem); test lama tanpa argumen tetap valid.
+ */
+internal fun dayStartMs(
+    nowMs: Long = System.currentTimeMillis(),
+    zone: TimeZone = TimeZone.getDefault(),
+): Long {
+    val cal = java.util.Calendar.getInstance(zone)
     cal.timeInMillis = nowMs
     cal.set(java.util.Calendar.HOUR_OF_DAY, 0)
     cal.set(java.util.Calendar.MINUTE, 0)

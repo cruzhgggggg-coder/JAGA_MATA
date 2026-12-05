@@ -206,4 +206,15 @@
     <string name="daily_insight_safe">%1$d%% waktumu hari ini ada di jarak \naman. Hebat, pertahankan!</string>
     <string name="daily_insight_warn">Baru %1$d%% waktumu hari ini di jarak \naman. Ajak anak mundur sedikit, ya.</string>
     <string name="daily_insight_empty">Mulai pemantauan dulu supaya \nstatistiknya terisi, ya!</string>
+
+    <!-- Debug Time Travel (hanya BuildConfig.DEBUG via DebugGallery) -->
+    <string name="time_travel_title">Time Travel</string>
+    <string name="time_travel_subtitle">Geser jam aplikasi untuk uji streak (debug saja)</string>
+    <string name="time_travel_offset_label">Offset jam: %1$d hari</string>
+    <string name="time_travel_plus">+%1$d hari</string>
+    <string name="time_travel_minus">−%1$d hari</string>
+    <string name="time_travel_reset">Reset (0)</string>
+    <string name="time_travel_fill_dummy">Isi snapshot dummy</string>
+    <string name="time_travel_dummy_done">Snapshot dummy ditambahkan: %1$d baris.</string>
+    <string name="time_travel_close">Tutup</string>
 </resources>

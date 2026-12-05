@@ -12,12 +12,16 @@ import java.util.TimeZone
  * menyebut jendelanya secara eksplisit dalam hari kalender lokal (termasuk hari ini).
  *
  * Jendela selalu dihitung dari [localDayEpoch]/[localDayStartMs] (zona lokal),
- * bukan `ms / 86_400_000` (M8).
+ * bukan `ms / 86_400_000` (M8). "Sekarang" diinjeksi lewat [AppClock] (poin #9)
+ * agar unit test streak bisa memanipulasi jam secara deterministik.
  */
 class StatsRepository(
     private val database: AppDatabase,
-    private val zone: TimeZone = TimeZone.getDefault(),
+    private val clock: AppClock = SystemAppClock(),
 ) {
+    private val zone: TimeZone
+        get() = clock.zone()
+
     data class WeeklyCounts(
         val closeViolations: Int,
         val darkMinutes: Int,
@@ -32,17 +36,17 @@ class StatsRepository(
      */
     suspend fun avgDistanceCm(
         days: Int = 7,
-        nowMs: Long = System.currentTimeMillis(),
+        nowMs: Long = clock.now(),
     ): Float? {
         val distances = windowSnapshots(days, nowMs).mapNotNull { it.avgDistanceCm }.filter { it > 0f }
         return distances.takeIf { it.isNotEmpty() }?.average()?.toFloat()
     }
 
     /** Rata-rata jarak HARI INI (label "Jarak rata-rata" Beranda & Statistik). */
-    suspend fun avgDistanceCmToday(nowMs: Long = System.currentTimeMillis()): Float? = avgDistanceCm(days = 1, nowMs = nowMs)
+    suspend fun avgDistanceCmToday(nowMs: Long = clock.now()): Float? = avgDistanceCm(days = 1, nowMs = nowMs)
 
     /** Rata-rata jarak 7 hari kalender terakhir (label "Jarak rata-rata 7 hari"). */
-    suspend fun avgDistance7DaysCm(nowMs: Long = System.currentTimeMillis()): Float? = avgDistanceCm(days = 7, nowMs = nowMs)
+    suspend fun avgDistance7DaysCm(nowMs: Long = clock.now()): Float? = avgDistanceCm(days = 7, nowMs = nowMs)
 
     /**
      * Seri rata-rata jarak per hari kalender untuk [days] hari terakhir
@@ -50,7 +54,7 @@ class StatsRepository(
      */
     suspend fun avgDistanceSeries(
         days: Int = 7,
-        nowMs: Long = System.currentTimeMillis(),
+        nowMs: Long = clock.now(),
     ): List<Float?> {
         val endDay = localDayEpoch(nowMs, zone)
         val rows = windowSnapshots(days, nowMs)
@@ -69,21 +73,19 @@ class StatsRepository(
     // ------------------------------------------------------------- hari ini
 
     /** Jumlah siklus hari ini yang memuat ≥1 pelanggaran. */
-    suspend fun violationsToday(nowMs: Long = System.currentTimeMillis()): Int =
-        windowSnapshots(1, nowMs).count { it.violations.isNotEmpty() }
+    suspend fun violationsToday(nowMs: Long = clock.now()): Int = windowSnapshots(1, nowMs).count { it.violations.isNotEmpty() }
 
     /**
      * Waktu main hari ini (menit): jumlah `cycleDurationMs` siklus hari ini;
      * bila semua durasi 0 (baris lama), jatuh kembali ke jumlah siklus (≈1 menit/siklus).
      */
-    suspend fun playTimeMinutesToday(nowMs: Long = System.currentTimeMillis()): Int = minutesOf(windowSnapshots(1, nowMs))
+    suspend fun playTimeMinutesToday(nowMs: Long = clock.now()): Int = minutesOf(windowSnapshots(1, nowMs))
 
     /** Menit hari ini tanpa pelanggaran (kartu "Durasi aman"). */
-    suspend fun safeMinutesToday(nowMs: Long = System.currentTimeMillis()): Int =
-        minutesOf(windowSnapshots(1, nowMs).filter { it.violations.isEmpty() })
+    suspend fun safeMinutesToday(nowMs: Long = clock.now()): Int = minutesOf(windowSnapshots(1, nowMs).filter { it.violations.isEmpty() })
 
     /** Persentase siklus hari ini tanpa pelanggaran; null bila belum ada data. */
-    suspend fun safeSharePercentToday(nowMs: Long = System.currentTimeMillis()): Int? {
+    suspend fun safeSharePercentToday(nowMs: Long = clock.now()): Int? {
         val rows = windowSnapshots(1, nowMs)
         if (rows.isEmpty()) return null
         return rows.count { it.violations.isEmpty() } * 100 / rows.size
@@ -93,7 +95,7 @@ class StatsRepository(
      * Rata-rata jarak per jam hari ini (0..23, zona lokal) — grafik "Jarak per jam"
      * (T13). Hanya jam yang punya sampel berjarak valid yang muncul.
      */
-    suspend fun hourlyAvgDistanceToday(nowMs: Long = System.currentTimeMillis()): Map<Int, Float> =
+    suspend fun hourlyAvgDistanceToday(nowMs: Long = clock.now()): Map<Int, Float> =
         windowSnapshots(1, nowMs)
             .filter { (it.avgDistanceCm ?: 0f) > 0f }
             .groupBy { hourOfDay(it.timestampMs, zone) }
@@ -106,8 +108,12 @@ class StatsRepository(
      * (M9). Berakhir di hari ini; bila hari ini belum ada data, streak dihitung
      * dari kemarin (hari belum selesai — streak tidak putus di pagi hari).
      * Mundur maksimal 30 hari (retensi data).
+     *
+     * Kontrak #9: "hari ini" = [AppClock.now] yang diinjeksi. Manipulasi jam HP
+     * menggeser titik awal streak (ikut clock); deteksi/pemblokiran berbasis
+     * `isTrusted()` = poin #10.
      */
-    suspend fun consecutiveActiveDays(nowMs: Long = System.currentTimeMillis()): Int {
+    suspend fun consecutiveActiveDays(nowMs: Long = clock.now()): Int {
         val today = localDayEpoch(nowMs, zone)
         val earliest = today - (RETENTION_DAYS - 1)
         val rows = database.snapshotDao().getSince(localDayStartMs(earliest, zone))
@@ -133,7 +139,7 @@ class StatsRepository(
      */
     suspend fun weeklyCounts(
         luxThreshold: Float,
-        nowMs: Long = System.currentTimeMillis(),
+        nowMs: Long = clock.now(),
     ): WeeklyCounts {
         val rows = windowSnapshots(7, nowMs)
         return WeeklyCounts(

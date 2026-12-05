@@ -49,8 +49,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.jagamata.app.R
+import com.jagamata.app.data.AppClock
 import com.jagamata.app.data.AppDatabase
 import com.jagamata.app.data.SettingsRepository
+import com.jagamata.app.data.appClock
 import com.jagamata.app.data.entity.DailyStats
 import com.jagamata.app.data.localDayEpoch
 import com.jagamata.app.report.ReportGenerator
@@ -72,7 +74,10 @@ import java.io.FileOutputStream
  * - Ekspor Ringkasan Gambar PNG (untuk WhatsApp / Status Media Sosial).
  */
 @Composable
-fun WeeklyReportScreen(onBack: () -> Unit) {
+fun WeeklyReportScreen(
+    onBack: () -> Unit,
+    clock: AppClock = appClock(),
+) {
     val context = LocalContext.current
     val settings = remember { SettingsRepository(context) }
     val childName by settings.childName.collectAsState(initial = "Sahabat")
@@ -83,12 +88,13 @@ fun WeeklyReportScreen(onBack: () -> Unit) {
 
     var dailyList by remember { mutableStateOf<List<DailyStats>>(emptyList()) }
 
-    LaunchedEffect(Unit) {
+    // #9: "hari ini" untuk jendela laporan diinjeksi via AppClock.
+    LaunchedEffect(clock) {
         val db = AppDatabase.getInstance(context)
         // M11: "7 hari terakhir" = 7 tanggal kalender lokal terakhir (celah =
         // tanpa baris), bukan 7 baris terakhir — hari tanpa rollup tidak
         // menggeser jendela, dan hari ini ikut tercakup bila barisnya ada.
-        val todayKey = localDayEpoch(System.currentTimeMillis())
+        val todayKey = localDayEpoch(clock.now(), clock.zone())
         dailyList = db.dailyDao().getSince(todayKey - 6)
     }
 

@@ -546,6 +546,7 @@ fun BerandaScreen(
     onTab: (Int) -> Unit = {},
     initialTab: Int = 0,
     onOpenDailyStats: () -> Unit = {},
+    clock: com.jagamata.app.data.AppClock = com.jagamata.app.data.appClock(),
 ) {
     val context = LocalContext.current
     val settings = remember { com.jagamata.app.data.SettingsRepository(context) }
@@ -558,9 +559,10 @@ fun BerandaScreen(
 
     // M10: satu rumus statistik dengan jendela eksplisit (bukan getAll() sepanjang masa).
     // M9: streak = hari berturut-turut dengan siklus valid (>0 sampel) saja.
-    LaunchedEffect(Unit) {
+    // #9: clock injeksi — "hari ini" bisa digeser Time Travel / FakeClock.
+    LaunchedEffect(clock) {
         val db = com.jagamata.app.data.AppDatabase.getInstance(context)
-        val stats = com.jagamata.app.data.StatsRepository(db)
+        val stats = com.jagamata.app.data.StatsRepository(db, clock)
         avgDistanceCm = stats.avgDistanceCmToday()?.toInt() ?: 0
         playTimeMinutes = stats.playTimeMinutesToday()
         streakDays = stats.consecutiveActiveDays()
@@ -606,7 +608,7 @@ fun BerandaScreen(
         ) {
             BerandaHeader(childName = childName)
             Spacer(modifier = Modifier.height(16.dp))
-            HeroCard(closeCm = closeCm)
+            HeroCard(closeCm = closeCm, clock = clock)
             Spacer(modifier = Modifier.height(16.dp))
             Box(modifier = Modifier.clickable(onClick = onOpenDailyStats)) {
                 StatCardRow(
@@ -695,7 +697,10 @@ private fun BerandaHeader(childName: String) {
 
 /** Kartu hero 02: gradasi biru + Kiko + gelembung ucapan (353�154.4). */
 @Composable
-private fun HeroCard(closeCm: Float = 30f) {
+private fun HeroCard(
+    closeCm: Float = 30f,
+    clock: com.jagamata.app.data.AppClock = com.jagamata.app.data.appClock(),
+) {
     val scope = rememberCoroutineScope()
 
     // M23: teks "minimal … cm" diformat dari ambang jarak aktif, bukan hardcoded.
@@ -703,10 +708,14 @@ private fun HeroCard(closeCm: Float = 30f) {
     val noonGreeting = stringResource(R.string.greeting_noon_distance, closeCmInt)
     val distanceQuote = stringResource(R.string.quote_distance_min, closeCmInt)
 
-    // Sapaan kontekstual berdasarkan waktu lokal (Blueprint §4.3)
+    // Sapaan kontekstual berdasarkan waktu lokal (Blueprint §4.3) — #9 via AppClock
     val defaultGreeting =
-        remember(noonGreeting) {
-            val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        remember(noonGreeting, clock) {
+            val hour =
+                Calendar
+                    .getInstance(clock.zone())
+                    .apply { timeInMillis = clock.now() }
+                    .get(Calendar.HOUR_OF_DAY)
             when (hour) {
                 in 5..11 -> "Selamat pagi! ☀️ Kiko siap jaga matamu hari ini!"
                 in 12..17 -> noonGreeting

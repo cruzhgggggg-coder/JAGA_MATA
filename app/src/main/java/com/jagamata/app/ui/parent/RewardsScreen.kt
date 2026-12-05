@@ -57,7 +57,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.jagamata.app.R
+import com.jagamata.app.data.AppClock
 import com.jagamata.app.data.AppDatabase
+import com.jagamata.app.data.StatsRepository
+import com.jagamata.app.data.appClock
 import com.jagamata.app.ui.components.BottomNavBar
 import com.jagamata.app.ui.components.BottomNavItem
 import com.jagamata.app.ui.components.JagaCard
@@ -89,22 +92,27 @@ data class BadgeInfo(
 /**
  * 07 Hadiah & Streak — kartu streak mingguan, progres Kiko, koleksi lencana.
  * Terkoneksi dinamis ke database Room untuk status pencapaian nyata anak.
+ * #9: streak memakai [StatsRepository.consecutiveActiveDays] + [AppClock]
+ * (rumus M9 yang sama dengan Beranda — bukan perkiraan jumlah baris).
  */
 @Composable
-fun RewardsScreen(onTab: (Int) -> Unit = {}) {
+fun RewardsScreen(
+    onTab: (Int) -> Unit = {},
+    clock: AppClock = appClock(),
+) {
     val context = LocalContext.current
     var totalCycles by remember { mutableStateOf(0) }
     var closeViolations by remember { mutableStateOf(0) }
     var streakDays by remember { mutableStateOf(0) }
     var selectedBadge by remember { mutableStateOf<BadgeInfo?>(null) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(clock) {
         val db = AppDatabase.getInstance(context)
         val snapshots = db.snapshotDao().getAll()
-        val daily = db.dailyDao().getAll()
+        val stats = StatsRepository(db, clock)
         totalCycles = snapshots.size
         closeViolations = snapshots.count { it.violations?.contains("TOO_CLOSE") == true }
-        streakDays = daily.size + if (snapshots.isNotEmpty()) 1 else 0
+        streakDays = stats.consecutiveActiveDays()
     }
 
     val kikoStage =

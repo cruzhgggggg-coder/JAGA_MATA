@@ -105,4 +105,14 @@ fun localDayLabel(
     return fmt.format(java.util.Date(epochMs))
 }
 
+/**
+ * Varian ber-clock (poin #9): kunci hari "sekarang" menurut [AppClock].
+ * Fungsi murni di atas tidak memanggil jam sistem — varian ini hanya
+ * mempermudah pemanggil yang sudah memegang clock.
+ */
+fun localDayEpoch(clock: AppClock): Long = localDayEpoch(clock.now(), clock.zone())
+
+/** Varian ber-clock: label tanggal "sekarang" menurut [AppClock]. */
+fun localDayLabel(clock: AppClock): String = localDayLabel(clock.now(), clock.zone())
+
 private const val DAY_MS = 86_400_000L

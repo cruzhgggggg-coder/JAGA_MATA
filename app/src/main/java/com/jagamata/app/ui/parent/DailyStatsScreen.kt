@@ -39,8 +39,10 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.jagamata.app.R
+import com.jagamata.app.data.AppClock
 import com.jagamata.app.data.SettingsRepository
 import com.jagamata.app.data.StatsRepository
+import com.jagamata.app.data.appClock
 import com.jagamata.app.data.localDayLabel
 import com.jagamata.app.detection.Thresholds
 import com.jagamata.app.ui.child.DesignSparkle
@@ -70,6 +72,7 @@ fun DailyStatsScreen(
     onBack: () -> Unit = {},
     onTab: (Int) -> Unit = {},
     initialTab: Int = 1,
+    clock: AppClock = appClock(),
 ) {
     val context = LocalContext.current
     val settings = remember { SettingsRepository(context) }
@@ -80,12 +83,12 @@ fun DailyStatsScreen(
     var safeSharePercent by remember { mutableStateOf<Int?>(null) }
     var hourlyAvg by remember { mutableStateOf<Map<Int, Float>>(emptyMap()) }
 
-    val todayLabel = remember { localDayLabel(System.currentTimeMillis()) }
+    val todayLabel = remember(clock) { localDayLabel(clock.now(), clock.zone()) }
 
-    // M10 + T13: semua angka dari jendela "hari ini" via StatsRepository.
-    LaunchedEffect(Unit) {
+    // M10 + T13: semua angka dari jendela "hari ini" via StatsRepository (#9: clock injeksi).
+    LaunchedEffect(clock) {
         val db = com.jagamata.app.data.AppDatabase.getInstance(context)
-        val stats = StatsRepository(db)
+        val stats = StatsRepository(db, clock)
         avgDistanceCm = stats.avgDistanceCmToday()?.toInt() ?: 0
         safeDurationMinutes = stats.safeMinutesToday()
         safeSharePercent = stats.safeSharePercentToday()

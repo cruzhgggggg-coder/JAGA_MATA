@@ -8,6 +8,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.jagamata.app.data.AppDatabase
 import com.jagamata.app.data.SettingsRepository
+import com.jagamata.app.data.appClock
 import com.jagamata.app.data.entity.DailyStats
 import com.jagamata.app.data.localDayEndMs
 import com.jagamata.app.data.localDayEpoch
@@ -28,6 +29,8 @@ import java.util.concurrent.TimeUnit
  * - M11: backfill — hari yang terlewat (worker mati / device off) di-rollup
  *   ulang dari baris terakhir sampai kemarin, maksimal [MAX_BACKFILL_DAYS].
  * - T9: ambang gelap memakai ambang lux aktif dari [SettingsRepository].
+ * - #9: "sekarang" & zona untuk window/day keys diinjeksi via [appClock]
+ *   (DEBUG mengikuti Time Travel; release = jam sistem).
  */
 class DailyRollupWorker(
     appContext: Context,
@@ -35,8 +38,9 @@ class DailyRollupWorker(
 ) : CoroutineWorker(appContext, params) {
     override suspend fun doWork(): Result {
         val database = AppDatabase.getInstance(applicationContext)
-        val now = System.currentTimeMillis()
-        val zone = TimeZone.getDefault()
+        val clock = appClock()
+        val now = clock.now()
+        val zone: TimeZone = clock.zone()
 
         val luxThreshold =
             runCatching { SettingsRepository(applicationContext).luxThreshold.first() }
@@ -130,7 +134,11 @@ class DailyRollupWorker(
                 .enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
         }
 
-        /** Delay sampai jam 00:05 berikutnya. */
+        /**
+         * Delay sampai jam 00:05 berikutnya.
+         * Default memakai jam sistem (penjadwalan WorkManager harus waktu nyata);
+         * param [nowMs] bisa diinjeksi untuk test. Window rollup sendiri memakai [appClock].
+         */
         fun initialDelayMs(nowMs: Long = System.currentTimeMillis()): Long {
             val cal =
                 Calendar.getInstance().apply {
