@@ -31,7 +31,7 @@
     <string name="s14_title">Privasi &amp; Data</string>
     <string name="s14_hero">Semua data tetap di\nHP-mu, tidak dikirim ke\nmana-mana.</string>
     <string name="s14_row_photos">0 foto tersimpan</string>
-    <string name="s14_row_offline">Tanpa internet &amp; server</string>
+    <string name="s14_row_offline">Internet hanya untuk mencocokkan jam</string>
     <string name="s14_row_delete">Hapus semua\ndata</string>
     <string name="s14_value_pdp">Sesuai UU PDP</string>
     <string name="s14_row_policy">Kebijakan privasi</string>

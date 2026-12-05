@@ -45,7 +45,7 @@ Pantau kebiasaan layar anak secara offline, bersama maskot Kiko.
 
 ### Privasi
 - **Pemrosesan on-device:** frame kamera diproses di memori perangkat; tidak ada foto/video yang disimpan atau dikirim.
-- **Izin INTERNET tidak dipakai** untuk fungsi inti (deteksi berjalan offline).
+- **Internet hanya untuk mencocokkan jam:** izin `INTERNET` + `ACCESS_NETWORK_STATE` hanya dipakai query SNTP (`time.google.com`) agar streak/statistik tidak bisa dimanipulasi dengan mengubah jam HP. Tidak ada foto, video, atau data anak yang dikirim; deteksi & statistik tetap berjalan offline.
 - Data statistik disimpan lokal (Room/DataStore) di HP anak.
 - Anda dapat menghapus seluruh data kapan saja dari menu Privasi.
 
@@ -63,8 +63,8 @@ pengingat jarak layar, screen time anak, postur anak, kebiasaan layar, offline, 
 ---
 
 ## Verifikasi Pra-Rilis (wajib sebelum submit)
-- [ ] `aapt dump permissions` merged manifest → **tanpa INTERNET** (sudah `tools:node="remove"`)
-- [ ] Data Safety form: deklarasikan "tidak ada data dikumpulkan/di-share"; kamera diproses on-device
+- [ ] `aapt dump permissions` merged manifest → **hanya** INTERNET + ACCESS_NETWORK_STATE (untuk NTP jam); tanpa izin jaringan lain
+- [ ] Data Safety form: deklarasikan "tidak ada data dikumpulkan/di-share" (internet hanya untuk sinkronisasi waktu NTP, tanpa data pengguna); kamera diproses on-device
 - [ ] URL kebijakan privasi akurat (pemrosesan on-device + SDK pihak ketiga bila ada)
 - [ ] Klaim medis dihapus (sudah: "pengingat kebiasaan, bukan alat medis")
 - [ ] Tidak ada fitur yang diklaim belum berfungsi (sudah ditandai di "Batas yang Perlu Diketahui")

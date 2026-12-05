@@ -50,6 +50,8 @@ class DashboardViewModel(
         val isMonitoring: Boolean = false,
         /** T5: waktu jeda dimulai (epoch ms); 0 = tidak sedang dijeda. */
         val pausedSinceEpochMs: Long = 0L,
+        /** Poin #10: hari dengan siklus aktif tapi belum terverifikasi (caption jujur). */
+        val pendingVerificationDays: Int = 0,
     )
 
     private val _uiState = MutableStateFlow(UiState())
@@ -106,6 +108,7 @@ class DashboardViewModel(
                     weeklyDistanceSeries = stats.avgDistanceSeries(days = 7, nowMs = now),
                     weeklyDayLabels =
                         localDaysEndingAt(localDayEpoch(now, clock.zone()), 7).map { dayInitial(it) },
+                    pendingVerificationDays = stats.pendingVerificationDays(now),
                 )
         }
     }

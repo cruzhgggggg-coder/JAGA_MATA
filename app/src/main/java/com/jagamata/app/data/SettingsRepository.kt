@@ -34,8 +34,12 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
  * Pengaturan aplikasi (PRD §2.8, §2.17–18, US-11).
  * Ambang bisa diubah dari Settings dan langsung berlaku ke state machine
  * tanpa restart service. PIN disimpan sebagai SHA-256 + salt.
+ *
+ * Poin #10: juga menjadi [TimeAnchorStore] — anchor waktu tepercaya
+ * (utc + elapsedRealtime + bootCount) disimpan di DataStore yang sama;
+ * "Hapus Semua Data" ([clearAll]) ikut menghapus anchor.
  */
-class SettingsRepository(private val context: Context) {
+class SettingsRepository(private val context: Context) : TimeAnchorStore {
     val closeThresholdCm: Flow<Float> = read(KEY_CLOSE_CM, DEFAULT_CLOSE_CM)
     val luxThreshold: Flow<Float> = read(KEY_LUX, DEFAULT_LUX)
     val pitchThresholdDeg: Flow<Float> = read(KEY_PITCH, DEFAULT_PITCH)
@@ -170,6 +174,30 @@ class SettingsRepository(private val context: Context) {
         context.dataStore.edit { it.clear() }
     }
 
+    // ------------------------------------------------- anchor waktu (poin #10)
+
+    override suspend fun loadAnchor(): TimeAnchor? {
+        val prefs = context.dataStore.data.first()
+        val utcMs = prefs[KEY_TIME_ANCHOR_UTC_MS] ?: return null
+        val elapsedMs = prefs[KEY_TIME_ANCHOR_ELAPSED_MS] ?: return null
+        val bootCount = prefs[KEY_TIME_ANCHOR_BOOT_COUNT] ?: return null
+        return TimeAnchor(
+            utcMs = utcMs,
+            elapsedMs = elapsedMs,
+            bootCount = bootCount,
+            lastSyncMs = prefs[KEY_TIME_LAST_SYNC_MS] ?: 0L,
+        )
+    }
+
+    override suspend fun saveAnchor(anchor: TimeAnchor) {
+        context.dataStore.edit {
+            it[KEY_TIME_ANCHOR_UTC_MS] = anchor.utcMs
+            it[KEY_TIME_ANCHOR_ELAPSED_MS] = anchor.elapsedMs
+            it[KEY_TIME_ANCHOR_BOOT_COUNT] = anchor.bootCount
+            it[KEY_TIME_LAST_SYNC_MS] = anchor.lastSyncMs
+        }
+    }
+
     private fun <T> read(
         key: Preferences.Key<T>,
         default: T,
@@ -214,6 +242,12 @@ class SettingsRepository(private val context: Context) {
         private val KEY_CHILD_GRADE = stringPreferencesKey("child_grade")
         private val KEY_DAILY_LIMIT_MINUTES = intPreferencesKey("daily_limit_minutes")
         private val KEY_MONITORING_DESIRED = booleanPreferencesKey("monitoring_desired")
+
+        // Anchor waktu tepercaya (poin #10) — hilang = belum pernah sync / baru dihapus.
+        private val KEY_TIME_ANCHOR_UTC_MS = longPreferencesKey("time_anchor_utc_ms")
+        private val KEY_TIME_ANCHOR_ELAPSED_MS = longPreferencesKey("time_anchor_elapsed_ms")
+        private val KEY_TIME_ANCHOR_BOOT_COUNT = intPreferencesKey("time_anchor_boot_count")
+        private val KEY_TIME_LAST_SYNC_MS = longPreferencesKey("time_last_sync_ms")
 
         /**
          * Lockout eksponensial (T3): kegagalan ke-5 → 1 menit, ke-6 → 5 menit,

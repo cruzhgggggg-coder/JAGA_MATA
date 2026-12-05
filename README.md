@@ -8,7 +8,7 @@
 [![APK Size](https://img.shields.io/badge/APK%20Size-76.6%20MB-4A86E8?style=flat)](#optimasi-bobot--efisiensi-hp)
 [![Privacy](https://img.shields.io/badge/Privacy-100%25%20On--Device-success?style=flat)](#privasi--keamanan)
 
-**JagaMata** adalah aplikasi Android pelindung kesehatan mata anak yang bekerja secara *real-time* dan *100% on-device* (tanpa koneksi internet/server). Aplikasi secara aktif memantau 3 faktor risiko utama miopia (*rabun jauh*) pada anak:
+**JagaMata** adalah aplikasi Android pelindung kesehatan mata anak yang bekerja secara *real-time* dan *100% on-device* (deteksi kamera tanpa server; internet hanya dipakai untuk mencocokkan jam). Aplikasi secara aktif memantau 3 faktor risiko utama miopia (*rabun jauh*) pada anak:
 1. **Jarak Layar Terlalu Dekat (<30 cm)** — Menggunakan optik *pinhole* dan *face landmarking*.
 2. **Pencahayaan Ruangan Buruk (<150 lux)** — Menggunakan sensor cahaya perangkat.
 3. **Postur Leher Menunduk Berlebihan (>30°)** — Menggunakan model AI estimasi kemiringan kepala (*head pose pitch*).
@@ -150,7 +150,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 - **Zero Cloud Upload:** Frame kamera dianalisis secara *ephemeral* di memori RAM dan langsung dibuang setelah ekstraksi titik koordinat. Tidak ada foto/video yang disimpan di penyimpanan lokal maupun dikirim ke internet.
 - **Enkripsi Kunci Orang Tua:** PIN orang tua disimpan dalam bentuk hash SHA-256 menggunakan Jetpack DataStore terenkripsi.
-- **Offline Penuh:** Aplikasi tidak memerlukan izin akses internet (`android.permission.INTERNET` tidak dideklarasikan).
+- **Internet Terbatas untuk Jam Saja (poin #10):** Izin `INTERNET` + `ACCESS_NETWORK_STATE` hanya dipakai untuk mencocokkan jam perangkat lewat SNTP (`time.google.com`) — deteksi kamera, statistik, dan penyimpanan tetap 100% on-device. Tidak ada foto, video, atau data anak yang dikirim ke mana pun; tanpa koneksi, aplikasi tetap berjalan normal (waktu tepercaya baru diisi setelah online).
 
 ---
 

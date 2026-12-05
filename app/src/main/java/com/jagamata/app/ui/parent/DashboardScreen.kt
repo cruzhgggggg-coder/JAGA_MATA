@@ -57,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.jagamata.app.R
+import com.jagamata.app.data.TimeIntegrity
 import com.jagamata.app.detection.RiskLevel
 import com.jagamata.app.ui.components.BottomNavBar
 import com.jagamata.app.ui.components.JagaCard
@@ -256,6 +257,16 @@ fun DashboardScreen(
                             .size(56.dp)
                             .clip(CircleShape)
                             .clickable(onClick = onOpenChildProfile),
+                )
+            }
+
+            // Poin #10: peringatan manipulasi jam — muncul sebagai chip status
+            // (token Sunny, pola sama dengan MonitoringStatusLine).
+            val timeTampered by TimeIntegrity.tampered.collectAsState()
+            if (timeTampered) {
+                ZoneChip(
+                    text = stringResource(R.string.time_tamper_warning),
+                    containerColor = Sunny,
                 )
             }
 
@@ -553,6 +564,19 @@ private fun CycleCard(state: DashboardViewModel.UiState) {
         )
         Spacer(modifier = Modifier.height(8.dp))
         MonitoringStatusLine(state = state)
+        // Poin #10: caption jujur — hari offline menunggu verifikasi jam tepercaya.
+        if (state.pendingVerificationDays > 0) {
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text =
+                    stringResource(
+                        R.string.streak_pending_verification,
+                        state.pendingVerificationDays,
+                    ),
+                style = MaterialTheme.typography.bodySmall,
+                color = Ink.copy(alpha = 0.6f),
+            )
+        }
         Spacer(modifier = Modifier.height(8.dp))
         val dist =
             state.lastCycle?.avgDistanceCm?.let { String.format(Locale.US, "%.0f cm", it) }

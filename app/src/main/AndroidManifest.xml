@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-feature
         android:name="android.hardware.camera"
@@ -17,10 +16,12 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- M14: ML Kit Face Detection bundled (model di APK, inferensi offline).
-         Izin INTERNET berasal dari transitive datatransport (telemetri SDK) —
-         dihapus agar app benar-benar offline (bukti: assets/models_bundled). -->
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <!-- Poin #10: INTERNET HANYA untuk SNTP mencocokkan jam (time.google.com:123).
+         Deteksi kamera 100% on-device; tidak ada foto/video/data anak yang dikirim.
+         ACCESS_NETWORK_STATE = cek koneksi sebelum query NTP (tanpa ini query
+         selalu timeout saat offline). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:name=".JagaMataApp"

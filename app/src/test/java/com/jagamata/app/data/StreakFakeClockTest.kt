@@ -17,12 +17,15 @@ import java.util.Calendar
 import java.util.TimeZone
 
 /**
- * Unit test streak dengan FakeClock (poin #9).
+ * Unit test streak dengan FakeClock (poin #9) + gerbang verifikasi (poin #10).
  *
- * Kontrak tahap #9:
+ * Kontrak:
  * - `consecutiveActiveDays` memakai clock yang diinjeksi (bukan jam global).
  * - FakeClock maju/mundur menggeser "hari ini" — STREAK IKUTI CLOCK.
- * - `isTrusted()==false` belum memblokir streak (hardening anti-tamper = #10).
+ * - Poin #10: hanya baris dengan `verifiedAtMs != null` yang dihitung.
+ *   Fixture di bawah menandai barisnya terverifikasi secara default
+ *   (skenario "sudah diverifikasi"); jalur belum-diverifikasi diuji di
+ *   [TrustedTimeProviderTest].
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -97,6 +100,7 @@ class StreakFakeClockTest {
         dayEpoch: Long,
         zone: TimeZone = wib,
         sampleCount: Int = 5,
+        verified: Boolean = true,
     ) {
         val ts = noonOf(dayEpoch, zone)
         db.snapshotDao().insert(
@@ -112,6 +116,10 @@ class StreakFakeClockTest {
                 maxPitchDeg = 8f,
                 violations = "",
                 dayEpoch = dayEpoch,
+                // Poin #10: default fixture = terverifikasi (agar skenario #9 tetap
+                // mengukur gerbang streak, bukan status verifikasi). Kirim
+                // verified = false untuk menguji baris "belum terverifikasi".
+                verifiedAtMs = if (verified) ts else null,
             ),
         )
     }
@@ -302,10 +310,10 @@ class StreakFakeClockTest {
             val clock = FakeClock(now, wib, trusted = false)
             val stats = StatsRepository(db, clock)
             assertFalse(clock.isTrusted())
-            // #9: isTrusted belum dipakai sebagai gerbang streak.
+            // Poin #10: gerbang streak = verifiedAtMs baris, BUKAN isTrusted clock
+            // saat baca. Baris yang sudah terverifikasi tetap dihitung.
             assertEquals(1, stats.consecutiveActiveDays())
 
-            // Bahkan bila trusted=true juga sama di #9 (logika trusted = #10).
             clock.setTrusted(true)
             assertTrue(clock.isTrusted())
             assertEquals(1, stats.consecutiveActiveDays())

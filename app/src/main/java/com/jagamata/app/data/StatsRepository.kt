@@ -105,13 +105,14 @@ class StatsRepository(
 
     /**
      * Streak hari berturut-turut dengan ≥1 siklus valid (`sampleCount > 0`)
-     * (M9). Berakhir di hari ini; bila hari ini belum ada data, streak dihitung
-     * dari kemarin (hari belum selesai — streak tidak putus di pagi hari).
+     * DAN terverifikasi (`verifiedAtMs != null`) (M9 + poin #10). Berakhir di
+     * hari ini; bila hari ini belum ada data, streak dihitung dari kemarin
+     * (hari belum selesai — streak tidak putus di pagi hari).
      * Mundur maksimal 30 hari (retensi data).
      *
-     * Kontrak #9: "hari ini" = [AppClock.now] yang diinjeksi. Manipulasi jam HP
-     * menggeser titik awal streak (ikut clock); deteksi/pemblokiran berbasis
-     * `isTrusted()` = poin #10.
+     * Kontrak #9/#10: "hari ini" = [AppClock.now] yang diinjeksi (waktu tepercaya
+     * bila [TrustedTimeProvider] aktif). Hari offline masuk DB tanpa verifikasi
+     * dan TIDAK dihitung sampai diverifikasi (sync NTP / insert saat trusted).
      */
     suspend fun consecutiveActiveDays(nowMs: Long = clock.now()): Int {
         val today = localDayEpoch(nowMs, zone)
@@ -119,7 +120,7 @@ class StatsRepository(
         val rows = database.snapshotDao().getSince(localDayStartMs(earliest, zone))
         val active =
             rows
-                .filter { it.sampleCount > 0 }
+                .filter { it.sampleCount > 0 && it.verifiedAtMs != null }
                 .map { localDayEpoch(it.timestampMs, zone) }
                 .toSet()
         var day = if (today in active) today else today - 1
@@ -129,6 +130,23 @@ class StatsRepository(
             day--
         }
         return streak
+    }
+
+    /**
+     * Poin #10: jumlah hari (≤ hari ini, dalam retensi) yang punya siklus
+     * aktif tetapi belum terverifikasi — caption jujur "N hari menunggu
+     * verifikasi" di Dashboard Orang Tua.
+     */
+    suspend fun pendingVerificationDays(nowMs: Long = clock.now()): Int {
+        val today = localDayEpoch(nowMs, zone)
+        val earliest = today - (RETENTION_DAYS - 1)
+        val rows = database.snapshotDao().getSince(localDayStartMs(earliest, zone))
+        return rows
+            .filter { it.sampleCount > 0 && it.verifiedAtMs == null }
+            .map { localDayEpoch(it.timestampMs, zone) }
+            .filter { it <= today }
+            .toSet()
+            .size
     }
 
     // --------------------------------------------------------------- pekan ini

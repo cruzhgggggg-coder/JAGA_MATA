@@ -10,8 +10,8 @@ import java.util.TimeZone
  * agar konsisten dengan [localDayEpoch] (DayKeys) dan aman di minSdk 24
  * tanpa core-library desugaring.
  *
- * [isTrusted] saat ini selalu false pada implementasi default —
- * hardening anti-manipulasi jam (TrustedTimeProvider) ada di poin #10.
+ * [isTrusted] = true hanya bila [TrustedTimeProvider] (poin #10) punya
+ * anchor NTP yang valid (boot cocok + usia < 24 jam).
  */
 interface AppClock {
     /** Epoch millis "sekarang" menurut clock ini. */
@@ -20,7 +20,7 @@ interface AppClock {
     /** Zona lokal untuk menghitung hari kalender dari [now]. */
     fun zone(): TimeZone
 
-    /** true bila waktu berasal dari sumber tepercaya (poin #10); #9 belum memakai ini untuk memblokir streak. */
+    /** true bila waktu berasal dari sumber tepercaya (poin #10). */
     fun isTrusted(): Boolean
 }
 
@@ -59,13 +59,22 @@ class DebugClock(
 
 // Instans stabil — default param Compose/ViewModel tidak boleh membuat clock baru
 // tiap recomposition (LaunchedEffect(clock) akan reload tanpa henti).
-private val sharedSystemClock: AppClock = SystemAppClock()
-private val sharedDebugClock: AppClock = DebugClock()
+// Poin #10: base clock produksi = [TrustedTimeProvider] (waktu tepercaya NTP);
+// sebelum JagaMataApp memanggil init, jatuh ke jam sistem dengan isTrusted=false.
+private val sharedTrustedClock: AppClock =
+    object : AppClock {
+        override fun now(): Long = TrustedTimeProvider.clockOrFallback().now()
+
+        override fun zone(): TimeZone = TrustedTimeProvider.clockOrFallback().zone()
+
+        override fun isTrusted(): Boolean = TrustedTimeProvider.clockOrFallback().isTrusted()
+    }
+private val sharedDebugClock: AppClock = DebugClock(sharedTrustedClock)
 
 /**
  * Factory clock default untuk UI / ViewModel / worker:
  * - DEBUG → [DebugClock] (mengikuti Time Travel bila offset di-set)
- * - release → [SystemAppClock] (offset debug tidak pernah dibaca)
+ * - release → clock tepercaya [TrustedTimeProvider] (offset debug tidak pernah dibaca)
  *
  * Mengembalikan instans stabil agar identitas clock tidak berubah tiap recomposition.
  */
@@ -73,5 +82,5 @@ fun appClock(): AppClock =
     if (BuildConfig.DEBUG) {
         sharedDebugClock
     } else {
-        sharedSystemClock
+        sharedTrustedClock
     }

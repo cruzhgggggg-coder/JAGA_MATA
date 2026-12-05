@@ -25,4 +25,16 @@ interface SnapshotDao {
 
     @Query("DELETE FROM check_snapshots")
     suspend fun deleteAll()
+
+    /**
+     * Poin #10: verifikasi retroaktif SATU query setelah sync NTP berhasil —
+     * isi `verifiedAtMs` untuk semua baris yang masih NULL dan timestamp-nya
+     * berada dalam rentang waktu tepercaya (`timestampMs <= upperBoundMs`).
+     * @return jumlah baris yang diverifikasi.
+     */
+    @Query("UPDATE check_snapshots SET verifiedAtMs = :verifiedAtMs WHERE verifiedAtMs IS NULL AND timestampMs <= :upperBoundMs")
+    suspend fun verifyPendingUpTo(
+        verifiedAtMs: Long,
+        upperBoundMs: Long,
+    ): Int
 }

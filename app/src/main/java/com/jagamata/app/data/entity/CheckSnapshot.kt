@@ -22,4 +22,10 @@ data class CheckSnapshot(
     /** Dipisah dengan `|`: TOO_CLOSE|TOO_DARK|BAD_POSTURE */
     val violations: String,
     val dayEpoch: Long,
+    /**
+     * Poin #10: epoch ms saat siklus diverifikasi waktu tepercaya;
+     * null = belum terverifikasi (offline / jam tidak tepercaya / tamper).
+     * Hanya baris dengan `verifiedAtMs != null` yang dihitung ke streak.
+     */
+    val verifiedAtMs: Long? = null,
 )

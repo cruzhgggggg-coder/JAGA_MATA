@@ -31,6 +31,8 @@ import com.jagamata.app.MainActivity
 import com.jagamata.app.R
 import com.jagamata.app.data.AppDatabase
 import com.jagamata.app.data.SettingsRepository
+import com.jagamata.app.data.TimeIntegrity
+import com.jagamata.app.data.appClock
 import com.jagamata.app.data.entity.CheckSnapshot
 import com.jagamata.app.data.entity.ViolationLog
 import com.jagamata.app.data.localDayEpoch
@@ -475,6 +477,14 @@ class DetectionForegroundService : LifecycleService() {
                     maxPitchDeg = summary.maxPitchDeg,
                     violations = summary.violationsCsv(),
                     dayEpoch = dayEpoch,
+                    // Poin #10: verifikasi hanya bila jam tepercaya DAN belum ada
+                    // manipulasi terdeteksi — selama tamper, streak tidak bertambah.
+                    verifiedAtMs =
+                        if (appClock().isTrusted() && !TimeIntegrity.tampered.value) {
+                            appClock().now()
+                        } else {
+                            null
+                        },
                 ),
             )
             if (summary.hasViolation) {

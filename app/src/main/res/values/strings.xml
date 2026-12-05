@@ -10,7 +10,7 @@
     <string name="intro_title_2">Peringatan lewat Kiko</string>
     <string name="intro_desc_2">Maskot Kiko akan mengingatkan anak untuk mundur, menyalakan lampu, dan duduk tegak.</string>
     <string name="intro_title_3">Laporan untuk orang tua</string>
-    <string name="intro_desc_3">Lihat ringkasan mingguan dan bagikan ke WhatsApp. Semua data tersimpan di HP, tanpa internet.</string>
+    <string name="intro_desc_3">Lihat ringkasan mingguan dan bagikan ke WhatsApp. Semua data tersimpan di HP; internet hanya untuk mencocokkan jam.</string>
     <string name="onboarding_next">Lanjut</string>
     <string name="onboarding_skip">Lewati</string>
     <string name="onboarding_back">Kembali</string>
@@ -159,6 +159,10 @@
     <string name="monitoring_status_active">Pemantauan aktif</string>
     <string name="monitoring_status_paused">Dijeda sejak %1$s</string>
     <string name="monitoring_status_stopped">Berhenti</string>
+
+    <!-- Integritas jam & verifikasi waktu (poin #10) -->
+    <string name="time_tamper_warning">Jam HP diubah</string>
+    <string name="streak_pending_verification">%1$d hari menunggu verifikasi</string>
 
     <!-- Pengingat setelah boot bila pemantauan belum bisa dijalankan otomatis (T5) -->
     <string name="boot_reminder_title">Pemantauan JagaMata belum berjalan</string>

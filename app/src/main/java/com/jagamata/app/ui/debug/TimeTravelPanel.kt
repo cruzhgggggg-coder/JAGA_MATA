@@ -178,6 +178,9 @@ internal suspend fun insertDummySnapshotsPerDay(
                 maxPitchDeg = 8f,
                 violations = "",
                 dayEpoch = dayEpoch,
+                // Debug saja: fixture Time Travel dianggap terverifikasi agar
+                // uji streak tetap bisa memakai dummy ini (poin #10).
+                verifiedAtMs = ts,
             ),
         )
         inserted++
