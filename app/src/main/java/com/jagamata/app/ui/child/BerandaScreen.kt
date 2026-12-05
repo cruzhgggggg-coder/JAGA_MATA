@@ -1,5 +1,7 @@
 package com.jagamata.app.ui.child
 
+import android.provider.Settings
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseInOutSine
 import androidx.compose.animation.core.RepeatMode
@@ -49,6 +51,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -73,8 +76,11 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.jagamata.app.R
 import com.jagamata.app.ui.components.BottomNavBar
 import com.jagamata.app.ui.components.BottomNavItem
@@ -97,8 +103,10 @@ import com.jagamata.app.ui.theme.Sunny
 import com.jagamata.app.ui.theme.Surface
 import com.jagamata.app.ui.theme.SurfaceAlt
 import com.jagamata.app.ui.theme.ZoneSafe
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Calendar
+import kotlin.random.Random
 
 /**
  * Item tab bottom nav desain (Beranda · Pantau · Hadiah · Orang Tua).
@@ -552,6 +560,7 @@ fun BerandaScreen(
     val settings = remember { com.jagamata.app.data.SettingsRepository(context) }
     val childName by settings.childName.collectAsState(initial = "Sahabat")
     val closeCm by settings.closeThresholdCm.collectAsState(initial = 30f)
+    val dailyLimitMinutes by settings.dailyLimitMinutes.collectAsState(initial = 60)
 
     var avgDistanceCm by remember { mutableIntStateOf(0) }
     var playTimeMinutes by remember { mutableIntStateOf(0) }
@@ -593,6 +602,33 @@ fun BerandaScreen(
     }
     val statusIcon = statusIconVector(statusIconTypeFor(zoneStatus))
 
+    // #11: konteks mood Kiko dari data Beranda yang sudah ada (jam, chip, streak, waktu main).
+    val hour =
+        remember(clock) {
+            Calendar
+                .getInstance(clock.zone())
+                .apply { timeInMillis = clock.now() }
+                .get(Calendar.HOUR_OF_DAY)
+        }
+    val avgStatus =
+        when (zoneStatus) {
+            StatStatus.SAFE -> AvgStatus.SAFE
+            StatStatus.WARNING -> AvgStatus.WARNING
+            StatStatus.DANGER -> AvgStatus.DANGER
+            StatStatus.NO_DATA -> AvgStatus.NONE
+        }
+    // Mendekati batas = ≥80% kuota harian (default 60 menit → 48).
+    val playTimeNearLimit = dailyLimitMinutes > 0 && playTimeMinutes >= dailyLimitMinutes * 4 / 5
+    val moodContext =
+        remember(hour, avgStatus, playTimeNearLimit, streakDays) {
+            MoodContext(
+                hour = hour,
+                avgStatus = avgStatus,
+                playTimeNearLimit = playTimeNearLimit,
+                streakUp = streakDays > 0,
+            )
+        }
+
     Box(
         modifier =
             Modifier
@@ -608,7 +644,12 @@ fun BerandaScreen(
         ) {
             BerandaHeader(childName = childName)
             Spacer(modifier = Modifier.height(16.dp))
-            HeroCard(closeCm = closeCm, clock = clock)
+            HeroCard(
+                closeCm = closeCm,
+                clock = clock,
+                moodContext = moodContext,
+                streakDays = streakDays,
+            )
             Spacer(modifier = Modifier.height(16.dp))
             Box(modifier = Modifier.clickable(onClick = onOpenDailyStats)) {
                 StatCardRow(
@@ -695,48 +736,117 @@ private fun BerandaHeader(childName: String) {
     }
 }
 
-/** Kartu hero 02: gradasi biru + Kiko + gelembung ucapan (353�154.4). */
+/**
+ * Pasangan mood + indeks kalimat gelembung (#11) — ekspresi dan kalimat
+ * selalu satu pasangan (tidak bisa tertukar).
+ */
+private data class HeroMoodState(
+    val mood: KikoMood,
+    val sentenceIndex: Int,
+)
+
+/** Resolve kalimat gelembung dari mood — format argumen ikut jenis mood. */
+@Composable
+private fun kikoBubbleText(
+    state: HeroMoodState,
+    hour: Int,
+    closeCm: Int,
+    streakDays: Int,
+): String {
+    val ids = state.mood.sentenceResIds
+    if (ids.isEmpty()) return ""
+    val idx = state.sentenceIndex.coerceIn(0, ids.lastIndex)
+    return when (state.mood.expression) {
+        KikoExpression.SENANG ->
+            stringResource(ids[KikoMood.senangIndexForHour(hour).coerceIn(0, ids.lastIndex)])
+        KikoExpression.SENANG_KACAMATA -> stringResource(ids[idx], closeCm)
+        KikoExpression.BANGGA ->
+            if (streakDays > 0) {
+                stringResource(ids[idx], streakDays)
+            } else {
+                // Tanpa streak: kalimat pujian generik (lewati varian "%d hari").
+                stringResource(ids.first())
+            }
+        else -> stringResource(ids[idx])
+    }
+}
+
+/** Kartu hero 02: gradasi biru + Kiko + gelembung ucapan (353×154.4). */
 @Composable
 private fun HeroCard(
     closeCm: Float = 30f,
     clock: com.jagamata.app.data.AppClock = com.jagamata.app.data.appClock(),
+    moodContext: MoodContext =
+        MoodContext(
+            hour = 12,
+            avgStatus = AvgStatus.NONE,
+            playTimeNearLimit = false,
+            streakUp = false,
+        ),
+    streakDays: Int = 0,
 ) {
     val scope = rememberCoroutineScope()
-
-    // M23: teks "minimal … cm" diformat dari ambang jarak aktif, bukan hardcoded.
+    val context = LocalContext.current
     val closeCmInt = closeCm.toInt()
-    val noonGreeting = stringResource(R.string.greeting_noon_distance, closeCmInt)
-    val distanceQuote = stringResource(R.string.quote_distance_min, closeCmInt)
 
-    // Sapaan kontekstual berdasarkan waktu lokal (Blueprint §4.3) — #9 via AppClock
-    val defaultGreeting =
-        remember(noonGreeting, clock) {
-            val hour =
-                Calendar
-                    .getInstance(clock.zone())
-                    .apply { timeInMillis = clock.now() }
-                    .get(Calendar.HOUR_OF_DAY)
-            when (hour) {
-                in 5..11 -> "Selamat pagi! ☀️ Kiko siap jaga matamu hari ini!"
-                in 12..17 -> noonGreeting
-                in 18..21 -> "Selamat malam! 🌙 Pastikan lampu ruanganmu menyala terang!"
-                else -> "Sudah larut malam! 😴 Jangan lupa istirahatkan matamu ya!"
+    // #11: hormati setelan animasi sistem (ANIMATION_SCALE == 0 → tanpa gerak).
+    val animationScale =
+        remember(context) {
+            Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        }
+    val motionEnabled = animationScale > 0f
+
+    // Jam lokal untuk sapaan SENANG + konteks pick saat rotasi.
+    val hour =
+        remember(clock) {
+            Calendar
+                .getInstance(clock.zone())
+                .apply { timeInMillis = clock.now() }
+                .get(Calendar.HOUR_OF_DAY)
+        }
+
+    // Pasangan mood ↔ kalimat; tidak pernah mengulang mood dua kali berturut-turut.
+    var moodState by remember {
+        val initialMood = selectKikoMood(moodContext)
+        mutableStateOf(
+            HeroMoodState(
+                mood = initialMood,
+                sentenceIndex = pickSentenceIndex(initialMood, moodContext),
+            ),
+        )
+    }
+
+    // Lifecycle: rotasi berhenti saat layar tidak visible (ON_PAUSE).
+    var rotationActive by remember { mutableStateOf(true) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_PAUSE -> rotationActive = false
+                    Lifecycle.Event.ON_RESUME -> rotationActive = true
+                    else -> Unit
+                }
             }
-        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
-    val quotes =
-        remember(defaultGreeting, distanceQuote) {
-            listOf(
-                defaultGreeting,
-                distanceQuote,
-                "Ruangan terang bikin mata tidak cepat lelah! 💡",
-                "Duduk tegak, jangan terlalu menunduk! 👍",
-                "Ingat aturan 20-20-20: istirahat sejenak! ⏳",
-                "Mata sehat bikin belajar & main makin asyik! ✨",
-            )
-        }
+    fun advanceMood() {
+        val nextMood = pickMood(moodContext, moodState.mood, Random.Default)
+        val nextIndex = pickSentenceIndex(nextMood, moodContext)
+        moodState = HeroMoodState(mood = nextMood, sentenceIndex = nextIndex)
+        // TODO(#6): putar klip suara Kiko sesuai mood — tunduk toggle suara + interval poin #7.
+    }
 
-    var quoteIndex by remember { mutableStateOf(0) }
+    // Rotasi otomatis 6–8 detik selama visible; tanpa pengulangan mood berurutan.
+    LaunchedEffect(rotationActive, moodContext) {
+        if (!rotationActive) return@LaunchedEffect
+        while (true) {
+            delay(Random.nextLong(KIKO_ROTATION_MIN_MS, KIKO_ROTATION_MAX_MS + 1))
+            advanceMood()
+        }
+    }
 
     // 1. Animasi halus nafas/mengapung Kiko
     val infiniteTransition = rememberInfiniteTransition(label = "kiko_float")
@@ -767,6 +877,26 @@ private fun HeroCard(
     // 3. Animasi lompat riang saat Kiko disentuh anak
     val hopAnim = remember { Animatable(0f) }
 
+    // 4. Scale/bounce kecil tiap mood berganti — mati bila ANIMATION_SCALE == 0.
+    val moodBounce = remember { Animatable(1f) }
+    LaunchedEffect(moodState.mood, motionEnabled) {
+        if (motionEnabled) {
+            moodBounce.snapTo(0.9f)
+            moodBounce.animateTo(
+                targetValue = 1f,
+                animationSpec =
+                    spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessMedium,
+                    ),
+            )
+        } else {
+            moodBounce.snapTo(1f)
+        }
+    }
+
+    val crossfadeMs = if (motionEnabled) CROSSFADE_MS else 0
+
     Box(
         modifier =
             Modifier
@@ -777,7 +907,7 @@ private fun HeroCard(
                     shape = RoundedCornerShape(24.dp),
                 ),
     ) {
-        // Maskot Kiko dengan animasi sapaan dan interaksi sentuh
+        // Maskot Kiko: crossfade ekspresi + pop/bounce + hop sentuh
         Box(
             modifier =
                 Modifier
@@ -785,28 +915,38 @@ private fun HeroCard(
                     .offset(x = 10.dp, y = 21.5.dp)
                     .size(width = 124.dp, height = 132.dp)
                     .graphicsLayer {
-                        scaleX = scaleAnim.value
-                        scaleY = scaleAnim.value
+                        val s = scaleAnim.value * moodBounce.value
+                        scaleX = s
+                        scaleY = s
                         translationY = floatY + hopAnim.value
                     }
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                     ) {
+                        // Tekan Kiko = percepat ke mood berikutnya (interaksi lama).
+                        advanceMood()
                         scope.launch {
-                            quoteIndex = (quoteIndex + 1) % quotes.size
-                            hopAnim.animateTo(-14f, tween(140, easing = EaseInOutSine))
-                            hopAnim.animateTo(0f, spring(dampingRatio = Spring.DampingRatioHighBouncy))
+                            if (motionEnabled) {
+                                hopAnim.animateTo(-14f, tween(140, easing = EaseInOutSine))
+                                hopAnim.animateTo(0f, spring(dampingRatio = Spring.DampingRatioHighBouncy))
+                            }
                         }
                     },
         ) {
-            KikoImage(
-                expression = if (quoteIndex % 2 == 1) KikoExpression.SENANG_KACAMATA else KikoExpression.SENANG,
-                modifier = Modifier.fillMaxSize(),
-            )
+            Crossfade(
+                targetState = moodState.mood.expression,
+                animationSpec = tween(crossfadeMs),
+                label = "kiko_expr_crossfade",
+            ) { expression ->
+                KikoImage(
+                    expression = expression,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
 
-        // Gelembung ucapan adaptif
+        // Gelembung ucapan — kalimat selalu dari mood yang sama dengan ekspresi
         Box(
             modifier =
                 Modifier
@@ -814,27 +954,35 @@ private fun HeroCard(
                     .offset(x = 146.dp, y = 18.2.dp)
                     .size(width = 187.dp, height = 94.dp)
                     .graphicsLayer {
-                        scaleX = scaleAnim.value
-                        scaleY = scaleAnim.value
+                        scaleX = scaleAnim.value * moodBounce.value
+                        scaleY = scaleAnim.value * moodBounce.value
                     }
                     .background(Surface, RoundedCornerShape(16.dp))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                     ) {
+                        advanceMood()
                         scope.launch {
-                            quoteIndex = (quoteIndex + 1) % quotes.size
-                            hopAnim.animateTo(-10f, tween(120, easing = EaseInOutSine))
-                            hopAnim.animateTo(0f, spring(dampingRatio = Spring.DampingRatioHighBouncy))
+                            if (motionEnabled) {
+                                hopAnim.animateTo(-10f, tween(120, easing = EaseInOutSine))
+                                hopAnim.animateTo(0f, spring(dampingRatio = Spring.DampingRatioHighBouncy))
+                            }
                         }
                     },
         ) {
-            Text(
-                text = quotes[quoteIndex],
-                style = MaterialTheme.typography.bodyMedium,
-                color = Ink,
-                modifier = Modifier.padding(12.dp),
-            )
+            Crossfade(
+                targetState = moodState,
+                animationSpec = tween(crossfadeMs),
+                label = "kiko_bubble_crossfade",
+            ) { state ->
+                Text(
+                    text = kikoBubbleText(state, hour, closeCmInt, streakDays),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Ink,
+                    modifier = Modifier.padding(12.dp),
+                )
+            }
         }
 
         // Ekor gelembung menunjuk ke Kiko
