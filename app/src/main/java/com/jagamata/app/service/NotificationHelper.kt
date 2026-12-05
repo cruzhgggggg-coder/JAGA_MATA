@@ -88,18 +88,26 @@ object NotificationHelper {
             .build()
     }
 
-    /** Peringatan adaptif: beberapa menit sekali untuk peringatan biasa, atau cepat pada saat krusial. */
+    /**
+     * Peringatan adaptif: beberapa menit sekali untuk peringatan biasa, atau cepat pada saat krusial.
+     *
+     * [windowMs] menimpa jendela untuk jalur ini (poin #7): fallback WARNING
+     * dari OverlayService memakai [AlertScheduler.ALERT_INTERVAL_MS] sehingga
+     * konstanta interval tinggal di satu tempat. `null` = jendela bawaan
+     * (crucial 60 dtk / normal 180 dtk untuk notifikasi siklus).
+     */
     fun throttledAlert(
         context: Context,
         title: String,
         body: String,
         nowMs: Long = System.currentTimeMillis(),
         isCrucial: Boolean = false,
+        windowMs: Long? = null,
     ): Boolean {
         // T8: di Android 13+ tanpa POST_NOTIFICATIONS (atau notif dimatikan pengguna)
         // notify() dibuang diam-diam — jangan klaim sukses & jangan konsumsi jendela throttle.
         val notificationsEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
-        val window = if (isCrucial) THROTTLE_WINDOW_CRUCIAL_MS else THROTTLE_WINDOW_NORMAL_MS
+        val window = windowMs ?: if (isCrucial) THROTTLE_WINDOW_CRUCIAL_MS else THROTTLE_WINDOW_NORMAL_MS
         // Timestamp terpisah: alert biasa tidak boleh menelan alarm krusial (dan sebaliknya).
         val lastAtMs = if (isCrucial) lastCrucialAtMs else lastNormalAtMs
         if (!shouldDeliverAlert(notificationsEnabled, nowMs, lastAtMs, window)) return false
