@@ -34,12 +34,15 @@ import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material.icons.outlined.CardGiftcard
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Dangerous
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -68,6 +71,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -387,12 +391,60 @@ private fun kikoBeakBottomPath(k: Float): Path =
         close()
     }
 
-/** Chip zona dengan centang (desain: "✓ Aman", tinggi 22, r 11). */
+/** Status kartu statistik Beranda dari rata-rata jarak vs ambang. */
+enum class StatStatus {
+    NO_DATA,
+    DANGER,
+    WARNING,
+    SAFE,
+}
+
+/** Jenis ikon chip status — dipetakan ke [ImageVector] di UI. */
+enum class StatusIconType {
+    CHECK,
+    WARNING,
+    DANGER,
+    INFO,
+}
+
+/** Pemetaan murni rata-rata jarak → status zona (bisa diuji tanpa Compose). */
+fun statStatusFor(
+    avgDistanceCm: Int,
+    closeCm: Float,
+    safeCm: Float,
+): StatStatus =
+    when {
+        avgDistanceCm <= 0 -> StatStatus.NO_DATA
+        avgDistanceCm < closeCm -> StatStatus.DANGER
+        avgDistanceCm < safeCm -> StatStatus.WARNING
+        else -> StatStatus.SAFE
+    }
+
+/** Pemetaan murni status → jenis ikon (AMAN=centang, WASPADA=peringatan, BAHAYA=bahaya). */
+fun statusIconTypeFor(status: StatStatus): StatusIconType =
+    when (status) {
+        StatStatus.NO_DATA -> StatusIconType.INFO
+        StatStatus.DANGER -> StatusIconType.DANGER
+        StatStatus.WARNING -> StatusIconType.WARNING
+        StatStatus.SAFE -> StatusIconType.CHECK
+    }
+
+/** Petakan jenis ikon ke [ImageVector] Material (ikon dari core/extended icons). */
+fun statusIconVector(type: StatusIconType): ImageVector =
+    when (type) {
+        StatusIconType.CHECK -> Icons.Outlined.Check
+        StatusIconType.WARNING -> Icons.Outlined.Warning
+        StatusIconType.DANGER -> Icons.Outlined.Dangerous
+        StatusIconType.INFO -> Icons.Outlined.Info
+    }
+
+/** Chip zona dengan ikon sesuai status (desain: tinggi 22, r 11). */
 @Composable
 fun CheckedChip(
     text: String,
     containerColor: Color,
     modifier: Modifier = Modifier,
+    icon: ImageVector = Icons.Outlined.Check,
 ) {
     Row(
         modifier =
@@ -402,7 +454,7 @@ fun CheckedChip(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = Icons.Outlined.Check,
+            imageVector = icon,
             contentDescription = null,
             modifier = Modifier.size(12.dp),
             tint = Ink,
@@ -425,6 +477,7 @@ fun JagaStatCard(
     modifier: Modifier = Modifier,
     statusText: String = stringResource(R.string.s02_status_aman),
     statusColor: Color = ZoneSafe,
+    statusIcon: ImageVector = Icons.Outlined.Check,
 ) {
     JagaCard(
         modifier = modifier,
@@ -478,6 +531,7 @@ fun JagaStatCard(
         CheckedChip(
             text = statusText,
             containerColor = statusColor,
+            icon = statusIcon,
         )
     }
 }
@@ -512,28 +566,30 @@ fun BerandaScreen(
         streakDays = stats.consecutiveActiveDays()
     }
 
-    // M22: chip "Aman" = status nyata dari rata-rata jarak hari ini vs zona ambang aktif.
+    // M22: chip status = status nyata dari rata-rata jarak hari ini vs zona ambang aktif.
     val safeCm = closeCm + com.jagamata.app.detection.Thresholds.SAFE_ZONE_MARGIN_CM
+    val zoneStatus = statStatusFor(avgDistanceCm, closeCm, safeCm)
     val statusText: String
     val statusColor: Color
-    when {
-        avgDistanceCm <= 0 -> {
+    when (zoneStatus) {
+        StatStatus.NO_DATA -> {
             statusText = stringResource(R.string.status_no_data)
             statusColor = SurfaceAlt
         }
-        avgDistanceCm < closeCm -> {
+        StatStatus.DANGER -> {
             statusText = stringResource(R.string.zone_danger)
             statusColor = Coral
         }
-        avgDistanceCm < safeCm -> {
+        StatStatus.WARNING -> {
             statusText = stringResource(R.string.zone_warn)
             statusColor = Sunny
         }
-        else -> {
+        StatStatus.SAFE -> {
             statusText = stringResource(R.string.zone_safe)
             statusColor = ZoneSafe
         }
     }
+    val statusIcon = statusIconVector(statusIconTypeFor(zoneStatus))
 
     Box(
         modifier =
@@ -558,6 +614,7 @@ fun BerandaScreen(
                     playTimeMinutes = playTimeMinutes,
                     statusText = statusText,
                     statusColor = statusColor,
+                    statusIcon = statusIcon,
                 )
             }
             Spacer(modifier = Modifier.height(16.dp))
@@ -825,6 +882,7 @@ private fun StatCardRow(
     playTimeMinutes: Int = 0,
     statusText: String = stringResource(R.string.s02_status_aman),
     statusColor: Color = ZoneSafe,
+    statusIcon: ImageVector = Icons.Outlined.Check,
 ) {
     val distanceText = if (avgDistanceCm > 0) "$avgDistanceCm cm" else "0 cm"
     val distanceProgress = if (avgDistanceCm > 0) (avgDistanceCm / 60f).coerceIn(0.1f, 1f) else 0f
@@ -838,6 +896,7 @@ private fun StatCardRow(
             progress = distanceProgress,
             statusText = statusText,
             statusColor = statusColor,
+            statusIcon = statusIcon,
             modifier = Modifier.weight(1f),
         )
         Spacer(modifier = Modifier.width(13.dp))
@@ -847,6 +906,7 @@ private fun StatCardRow(
             progress = timeProgress,
             statusText = statusText,
             statusColor = statusColor,
+            statusIcon = statusIcon,
             modifier = Modifier.weight(1f),
         )
     }

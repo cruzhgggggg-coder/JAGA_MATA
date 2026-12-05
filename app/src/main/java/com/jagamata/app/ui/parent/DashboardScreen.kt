@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -830,13 +831,18 @@ private fun MinDistanceCard(
                 modifier = Modifier.fillMaxWidth().height(46.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Filled.Check,
+                    imageVector = if (isSaved) Icons.Filled.Check else Icons.Outlined.Save,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = if (isSaved) "✓ Ambang Tersimpan ($valueCm cm)" else "Simpan Ambang Jarak",
+                    text =
+                        if (isSaved) {
+                            stringResource(R.string.distance_saved, valueCm)
+                        } else {
+                            stringResource(R.string.save_distance)
+                        },
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                 )

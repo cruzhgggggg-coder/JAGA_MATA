@@ -181,6 +181,8 @@
     <string name="cancel">Batal</string>
     <string name="close">Tutup</string>
     <string name="save">Simpan</string>
+    <string name="save_distance">Simpan Ambang Jarak</string>
+    <string name="distance_saved">Ambang Tersimpan (%1$d cm)</string>
     <string name="start">Mulai</string>
     <string name="stop">Berhenti</string>
     <string name="cm_value">%1$.0f cm</string>
@@ -192,6 +194,9 @@
 
     <!-- Teks ambang diformat dari nilai ambang aktif (M23) -->
     <string name="overlay_warning_text">Waspada: Jaga jarak layar minimal %1$d cm ya!</string>
+    <!-- Penyebab risiko WARNING (poin #1) — dipilih OverlayService/AppWarningBanner -->
+    <string name="risk_low_light">Ruangan terlalu gelap, nyalakan lampu ya! 💡</string>
+    <string name="risk_posture">Kepalamu terlalu menunduk, duduk tegak ya!</string>
     <string name="quote_distance_min">Jarak layar aman minimal %1$d cm ya! 👀</string>
     <string name="greeting_noon_distance">Selamat siang! 🌤️ Jaga jarak mata minimal %1$d cm ya!</string>
 
