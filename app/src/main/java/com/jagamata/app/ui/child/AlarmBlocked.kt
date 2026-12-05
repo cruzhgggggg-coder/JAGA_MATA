@@ -59,7 +59,7 @@ import com.jagamata.app.ui.theme.Mint
 import com.jagamata.app.ui.theme.Sunny
 
 /**
- * Layar alarm penuh saat BLOCKED (desain 04 Â· 1860_peringatan).
+ * Layar alarm penuh saat BLOCKED (desain 04 · 1860_peringatan).
  *
  * Adegan "Pantau Jarak" dirender di atas dasar Coral dengan grup opacity 0.72
  * (persis komposit SVG desain), lalu bottom-sheet putih r32 berisi Kiko,
@@ -81,7 +81,7 @@ fun AlarmBlocked(
                 .fillMaxSize()
                 .background(Coral),
     ) {
-        // Adegan di belakang sheet â€” desain menggabungkannya pada opacity 0.72.
+        // Adegan di belakang sheet — desain menggabungkannya pada opacity 0.72.
         Box(
             modifier =
                 Modifier
@@ -91,7 +91,7 @@ fun AlarmBlocked(
             PantauJarakScene()
         }
 
-        // Bottom sheet alarm (opacity penuh) â€” atas sheet di ~54% tinggi layar.
+        // Bottom sheet alarm (opacity penuh) — atas sheet di ~54% tinggi layar.
         Column(
             modifier =
                 Modifier
@@ -312,7 +312,7 @@ private fun PantauJarakScene() {
                 )
             }
 
-            // Ikon perangkat/HP (268,180) 56x56 â€” glyph smartphone (bukan gagang telepon)
+            // Ikon perangkat/HP (268,180) 56x56 — glyph smartphone (bukan gagang telepon)
             Box(
                 modifier =
                     Modifier
@@ -374,7 +374,7 @@ private fun PantauJarakScene() {
             }
         }
 
-        // Kartu gauge (20,358) 353x262 r24 â€” busur setengah lingkaran di tengah
+        // Kartu gauge (20,358) 353x262 r24 — busur setengah lingkaran di tengah
         Box(
             modifier =
                 Modifier
@@ -418,7 +418,7 @@ private fun PantauJarakScene() {
                     size = arcSize,
                     style = stroke,
                 )
-                // penanda gelap di segmen merah (Î¸=210Â° pada busur)
+                // penanda gelap di segmen merah (Î¸=210° pada busur)
                 val knob = Offset(63.9.dp.toPx(), 75.dp.toPx())
                 drawCircle(surfaceColor, radius = 13.dp.toPx(), center = knob)
                 drawCircle(
@@ -492,7 +492,7 @@ private fun PantauJarakScene() {
             }
         }
 
-        // Bottom nav (0,752) h100 â€” tertutup sheet, dipertahankan agar sesuai desain.
+        // Bottom nav (0,752) h100 — tertutup sheet, dipertahankan agar sesuai desain.
         BottomNavBar(
             items =
                 listOf(
@@ -509,7 +509,7 @@ private fun PantauJarakScene() {
 }
 
 /**
- * Maskot Kiko (burung hantu) â€” wrapper desain; visual Kiko penuh dari aset [KikoImage].
+ * Maskot Kiko (burung hantu) — wrapper desain; visual Kiko penuh dari aset [KikoImage].
  */
 @Composable
 fun MascotKiko(modifier: Modifier = Modifier) {

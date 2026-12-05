@@ -89,7 +89,7 @@ fun WeeklyReportScreen(
     LaunchedEffect(clock) {
         val db = AppDatabase.getInstance(context)
         // M11: "7 hari terakhir" = 7 tanggal kalender lokal terakhir (celah =
-        // tanpa baris), bukan 7 baris terakhir â€” hari tanpa rollup tidak
+        // tanpa baris), bukan 7 baris terakhir — hari tanpa rollup tidak
         // menggeser jendela, dan hari ini ikut tercakup bila barisnya ada.
         val todayKey = localDayEpoch(clock.now(), clock.zone())
         dailyList = db.dailyDao().getSince(todayKey - 6)
@@ -216,7 +216,7 @@ fun WeeklyReportScreen(
                     Text(
                         text =
                             "Berdasarkan analisis onset miopia, anak disarankan memperbanyak aktivitas " +
-                                "luar ruangan minimal 1.5â€“2 jam/hari. Sinar matahari merangsang pelepasan dopamin " +
+                                "luar ruangan minimal 1.5–2 jam/hari. Sinar matahari merangsang pelepasan dopamin " +
                                 "yang terbukti efektif menekan risiko mata minus.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
@@ -225,7 +225,7 @@ fun WeeklyReportScreen(
             }
         }
 
-        // Tombol Ekspor PDF (nonaktif bila belum ada data â€” tidak pernah melaporkan angka karangan)
+        // Tombol Ekspor PDF (nonaktif bila belum ada data — tidak pernah melaporkan angka karangan)
         Button(
             onClick = { shareReportPdf(context, summary, childName, childAge, closeThresholdCm, luxThreshold) },
             enabled = hasEnoughData,
@@ -334,11 +334,11 @@ private fun shareReportPdf(
         Intent(Intent.ACTION_SEND).apply {
             type = "application/pdf"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "Laporan Kebiasaan Layar Anak â€” JagaMata ($childName)")
+            putExtra(Intent.EXTRA_SUBJECT, "Laporan Kebiasaan Layar Anak — JagaMata ($childName)")
             putExtra(
                 Intent.EXTRA_TEXT,
                 "Halo Bapak/Ibu,\nBerikut terlampir ringkasan kebiasaan layar ananda $childName dari aplikasi JagaMata. " +
-                    "Bukan alat diagnosis â€” data pengukuran informatif, bukan medis.",
+                    "Bukan alat diagnosis — data pengukuran informatif, bukan medis.",
             )
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }

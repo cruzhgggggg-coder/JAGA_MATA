@@ -101,7 +101,7 @@ import java.util.Calendar
 import kotlin.random.Random
 
 /**
- * Item tab bottom nav desain (Beranda Â· Pantau Â· Hadiah Â· Orang Tua).
+ * Item tab bottom nav desain (Beranda · Pantau · Hadiah · Orang Tua).
  * Dipakai bersama oleh layar batch B (02, 03, 06).
  */
 @Composable
@@ -134,7 +134,7 @@ fun DesignSparkle(
     }
 }
 
-/** Awan dekorasi desain (path 54Ã—32). */
+/** Awan dekorasi desain (path 54×32). */
 @Composable
 fun DesignCloud(
     modifier: Modifier = Modifier,
@@ -160,8 +160,8 @@ fun DesignCloud(
 }
 
 /**
- * Maskot Kiko â€” ilustrasi vektor mengikuti path SVG layar desain
- * (bbox desain 108Ã—134). `sleepy` = mata setengah tertutup + Zzz;
+ * Maskot Kiko — ilustrasi vektor mengikuti path SVG layar desain
+ * (bbox desain 108×134). `sleepy` = mata setengah tertutup + Zzz;
  * `ruler` = pegang penggaris (layar Pantau Live).
  */
 @Composable
@@ -304,7 +304,7 @@ private fun DrawScope.drawKikoRuler(
             cubicTo(73.2f * k, 20.44f * k, 78f * k, 18.64f * k, 82.8f * k, 17.84f * k)
         }
     drawPath(browRight, Iris, style = brow)
-    // penggaris kuning miring Â±6Â° + garis ukur
+    // penggaris kuning miring Â±6° + garis ukur
     withTransform({
         translate(54f * k, 97f * k)
         rotate(6f)
@@ -413,7 +413,7 @@ enum class StatStatus {
     SAFE,
 }
 
-/** Jenis ikon chip status â€” dipetakan ke [ImageVector] di UI. */
+/** Jenis ikon chip status — dipetakan ke [ImageVector] di UI. */
 enum class StatusIconType {
     CHECK,
     WARNING,
@@ -482,7 +482,7 @@ fun CheckedChip(
     }
 }
 
-/** Kartu statistik desain (170Ã—166, r 20): ikon, label, nilai, progres, chip. */
+/** Kartu statistik desain (170×166, r 20): ikon, label, nilai, progres, chip. */
 @Composable
 fun JagaStatCard(
     label: String,
@@ -551,7 +551,7 @@ fun JagaStatCard(
 }
 
 /**
- * 02 Beranda â€” beranda anak: sapaan, kartu maskot, kartu statistik,
+ * 02 Beranda — beranda anak: sapaan, kartu maskot, kartu statistik,
  * streak, CTA "Mulai Pantau", bottom nav desain.
  */
 @Composable
@@ -574,7 +574,7 @@ fun BerandaScreen(
 
     // M10: satu rumus statistik dengan jendela eksplisit (bukan getAll() sepanjang masa).
     // M9: streak = hari berturut-turut dengan siklus valid (>0 sampel) saja.
-    // #9: clock injeksi â€” "hari ini" bisa digeser Time Travel / FakeClock.
+    // #9: clock injeksi — "hari ini" bisa digeser Time Travel / FakeClock.
     LaunchedEffect(clock) {
         // Gagal baca DB tidak boleh force-close Beranda — tampilkan 0 dulu.
         runCatching {
@@ -746,7 +746,7 @@ private fun BerandaHeader(childName: String) {
 }
 
 /**
- * Pasangan mood + indeks kalimat gelembung (#11) â€” ekspresi dan kalimat
+ * Pasangan mood + indeks kalimat gelembung (#11) — ekspresi dan kalimat
  * selalu satu pasangan (tidak bisa tertukar).
  */
 private data class HeroMoodState(
@@ -754,7 +754,7 @@ private data class HeroMoodState(
     val sentenceIndex: Int,
 )
 
-/** Resolve kalimat gelembung dari mood â€” format argumen ikut jenis mood. */
+/** Resolve kalimat gelembung dari mood — format argumen ikut jenis mood. */
 @Composable
 private fun kikoBubbleText(
     state: HeroMoodState,
@@ -780,7 +780,7 @@ private fun kikoBubbleText(
     }
 }
 
-/** Kartu hero 02: gradasi biru + Kiko + gelembung ucapan (353Ã—154.4). */
+/** Kartu hero 02: gradasi biru + Kiko + gelembung ucapan (353×154.4). */
 @Composable
 private fun HeroCard(
     closeCm: Float = 30f,
@@ -845,10 +845,10 @@ private fun HeroCard(
         val nextMood = pickMood(moodContext, moodState.mood, Random.Default)
         val nextIndex = pickSentenceIndex(nextMood, moodContext)
         moodState = HeroMoodState(mood = nextMood, sentenceIndex = nextIndex)
-        // TODO(#6): putar klip suara Kiko sesuai mood â€” tunduk toggle suara + interval poin #7.
+        // TODO(#6): putar klip suara Kiko sesuai mood — tunduk toggle suara + interval poin #7.
     }
 
-    // Rotasi otomatis 6â€“8 detik selama visible; tanpa pengulangan mood berurutan.
+    // Rotasi otomatis 6–8 detik selama visible; tanpa pengulangan mood berurutan.
     LaunchedEffect(rotationActive, moodContext) {
         if (!rotationActive) return@LaunchedEffect
         while (true) {
@@ -886,7 +886,7 @@ private fun HeroCard(
     // 3. Animasi lompat riang saat Kiko disentuh anak
     val hopAnim = remember { Animatable(0f) }
 
-    // 4. Scale/bounce kecil tiap mood berganti â€” mati bila ANIMATION_SCALE == 0.
+    // 4. Scale/bounce kecil tiap mood berganti — mati bila ANIMATION_SCALE == 0.
     val moodBounce = remember { Animatable(1f) }
     LaunchedEffect(moodState.mood, motionEnabled) {
         if (motionEnabled) {
@@ -955,7 +955,7 @@ private fun HeroCard(
             }
         }
 
-        // Gelembung ucapan â€” kalimat selalu dari mood yang sama dengan ekspresi
+        // Gelembung ucapan — kalimat selalu dari mood yang sama dengan ekspresi
         Box(
             modifier =
                 Modifier

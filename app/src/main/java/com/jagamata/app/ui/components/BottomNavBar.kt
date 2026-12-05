@@ -23,7 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 
-/** Item tab pada BottomNavBar desain (Beranda Â· Pantau Â· Hadiah Â· Orang Tua). */
+/** Item tab pada BottomNavBar desain (Beranda · Pantau · Hadiah · Orang Tua). */
 data class BottomNavItem(
     val label: String,
     val icon: ImageVector,
@@ -31,7 +31,7 @@ data class BottomNavItem(
 
 /**
  * Bottom nav desain: tinggi 100, full-width 393, radius atas 24, putih;
- * label Nunito Bold 11. Tab aktif: label #2D70B7 + pill 56Ã—32 r16 #E1EFFF.
+ * label Nunito Bold 11. Tab aktif: label #2D70B7 + pill 56×32 r16 #E1EFFF.
  */
 @Composable
 fun BottomNavBar(

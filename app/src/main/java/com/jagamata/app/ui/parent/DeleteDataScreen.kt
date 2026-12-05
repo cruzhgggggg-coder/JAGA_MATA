@@ -159,7 +159,7 @@ fun DeleteDataScreen(
                     onClick = {
                         showConfirm = false
                         scope.launch {
-                            // M12: urutan hapus menyeluruh â€” DB+DataStore (dari caller),
+                            // M12: urutan hapus menyeluruh — DB+DataStore (dari caller),
                             // lalu file laporan di cache, lalu notifikasi yang masih tampil.
                             onDeleteAll()
                             ReportGenerator.clearReportCache(context)

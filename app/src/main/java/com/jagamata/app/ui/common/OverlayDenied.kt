@@ -42,7 +42,7 @@ import com.jagamata.app.ui.theme.Primary
 import com.jagamata.app.ui.theme.Sunny
 
 /**
- * Layar recovery saat izin overlay ditolak (desain 15 Â· 3518_overlay_ditolak).
+ * Layar recovery saat izin overlay ditolak (desain 15 · 3518_overlay_ditolak).
  * "Buka Pengaturan" membuka setelan overlay Android; "Nanti" = jalur fallback
  * notifikasi ([onFallbackNotification]).
  */

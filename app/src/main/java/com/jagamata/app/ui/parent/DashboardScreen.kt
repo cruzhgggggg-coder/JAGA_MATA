@@ -75,7 +75,7 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 
 /**
- * 09 Dashboard Orang Tua â€” rework visual dari desain FigCraft 2669.
+ * 09 Dashboard Orang Tua — rework visual dari desain FigCraft 2669.
  * Data tetap dari [DashboardViewModel] (stats, siklus live, grafik harian).
  * Signature publik dipertahankan: onOpenSettings / onOpenReport.
  * [onTab] opsional untuk bottom nav (default no-op bila belum di-wire).
@@ -106,7 +106,7 @@ fun DashboardScreen(
     var isSavedFeedback by remember { mutableStateOf(false) }
     var showDistanceDialog by remember { mutableStateOf(false) }
 
-    // Poin #3: state jeda persisten â€” menutup kasus proses mati di tengah jeda
+    // Poin #3: state jeda persisten — menutup kasus proses mati di tengah jeda
     // (pausedSinceEpochMs in-memory hilang saat restart proses).
     var persistedPaused by remember { mutableStateOf(false) }
     LaunchedEffect(state.isMonitoring, state.pausedSinceEpochMs) {
@@ -192,7 +192,7 @@ fun DashboardScreen(
                     )
 
                     Text(
-                        text = "Rekomendasi dokter spesialis mata: 30â€“40 cm untuk mencegah miopia (rabun jauh).",
+                        text = "Rekomendasi dokter spesialis mata: 30–40 cm untuk mencegah miopia (rabun jauh).",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
                         textAlign = TextAlign.Center,
@@ -275,7 +275,7 @@ fun DashboardScreen(
                 )
             }
 
-            // Poin #10: peringatan manipulasi jam â€” muncul sebagai chip status
+            // Poin #10: peringatan manipulasi jam — muncul sebagai chip status
             // (token Sunny, pola sama dengan MonitoringStatusLine).
             val timeTampered by TimeIntegrity.tampered.collectAsState()
             if (timeTampered) {
@@ -291,7 +291,7 @@ fun DashboardScreen(
                 onClick = onOpenDailyStats,
             )
             CycleCard(state = state)
-            // Poin #3: aksi jeda/lanjut pemantauan â€” hanya terlihat saat relevan.
+            // Poin #3: aksi jeda/lanjut pemantauan — hanya terlihat saat relevan.
             PauseControlCard(
                 isMonitoring = state.isMonitoring,
                 isPaused = isPausedNow,
@@ -432,7 +432,7 @@ private fun WeeklyReportCard(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // T14: data riil saja â€” hari tanpa snapshot = celah (null), tanpa
+        // T14: data riil saja — hari tanpa snapshot = celah (null), tanpa
         // DummyDailyCm dan tanpa estimasi jarak dari hitungan pelanggaran.
         val chartValues: List<Float?> = state.weeklyDistanceSeries
         val showEmptyState = chartValues.count { it != null } < 2
@@ -482,7 +482,7 @@ private fun WeeklyReportCard(
 
 /**
  * Grafik garis mingguan: kurva halus biru #4A86E8 + titik ring + garis ambang
- * putus-putus (sumbu 20â€“60 cm). [values] = 7 titik harian; null = hari tanpa
+ * putus-putus (sumbu 20–60 cm). [values] = 7 titik harian; null = hari tanpa
  * data â†’ garis DIPUTUS di celah (T14), bukan diisi angka karangan.
  */
 @Composable
@@ -523,7 +523,7 @@ private fun WeeklyLineChart(
             if (n > 1) {
                 val stepX = w / (n - 1)
 
-                // Kurva per run berturut-turut berisi data â€” celah (null) memutus garis.
+                // Kurva per run berturut-turut berisi data — celah (null) memutus garis.
                 var i = 0
                 while (i < n) {
                     if (values[i] == null) {
@@ -587,7 +587,7 @@ private fun CycleCard(state: DashboardViewModel.UiState) {
         )
         Spacer(modifier = Modifier.height(8.dp))
         MonitoringStatusLine(state = state)
-        // Poin #10: caption jujur â€” hari offline menunggu verifikasi jam tepercaya.
+        // Poin #10: caption jujur — hari offline menunggu verifikasi jam tepercaya.
         if (state.pendingVerificationDays > 0) {
             Spacer(modifier = Modifier.height(4.dp))
             Text(
@@ -608,8 +608,8 @@ private fun CycleCard(state: DashboardViewModel.UiState) {
             state.lastCycle?.avgLux?.let { String.format(Locale.US, "%.0f lux", it) }
                 ?: "-- lux"
         val pitch =
-            state.lastCycle?.maxPitchDeg?.let { String.format(Locale.US, "%.0fÂ°", it) }
-                ?: "--Â°"
+            state.lastCycle?.maxPitchDeg?.let { String.format(Locale.US, "%.0f°", it) }
+                ?: "--°"
         val risk =
             when (state.riskLevel) {
                 RiskLevel.OK -> stringResource(R.string.zone_safe)
@@ -623,9 +623,9 @@ private fun CycleCard(state: DashboardViewModel.UiState) {
             } ?: "baru"
         val line =
             if (state.lastCycle != null) {
-                "Siklus $timeLabel Â· ðŸ“ $dist Â· ðŸŒ‘ $lux Â· ðŸ™‡ $pitch ($risk)"
+                "Siklus $timeLabel · 📏 $dist · 💡 $lux · 🙇 $pitch ($risk)"
             } else {
-                "Belum ada rekaman siklus Â· Tekan Pantau Live"
+                "Belum ada rekaman siklus · Tekan Pantau Live"
             }
         Text(
             text = line,
@@ -642,9 +642,9 @@ private fun CycleCard(state: DashboardViewModel.UiState) {
 }
 
 /**
- * T5: baris status pemantauan sesungguhnya â€” "Pemantauan aktif" / "Dijeda sejak HH:mm" /
+ * T5: baris status pemantauan sesungguhnya — "Pemantauan aktif" / "Dijeda sejak HH:mm" /
  * "Berhenti", dari [DetectionForegroundService.isRunning] + waktu jeda. Menggantikan
- * klaim statis "Siklus 1 menit â€” aktif" (audit V-S2).
+ * klaim statis "Siklus 1 menit — aktif" (audit V-S2).
  */
 @Composable
 private fun MonitoringStatusLine(state: DashboardViewModel.UiState) {
@@ -697,7 +697,7 @@ private fun PauseControlCard(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = "â¸",
+                            text = "⏸",
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onBackground,
                         )
@@ -737,7 +737,7 @@ private fun PauseControlCard(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = "â–¶",
+                            text = "▶",
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onBackground,
                         )
@@ -761,7 +761,7 @@ private fun PauseControlCard(
 }
 
 /**
- * Poin #3: pilihan durasi jeda â€” 15 menit / 30 menit / 1 jam / sampai manual.
+ * Poin #3: pilihan durasi jeda — 15 menit / 30 menit / 1 jam / sampai manual.
  * [onChoose] menerima durasi ms, atau null untuk "sampai dilanjutkan manual".
  */
 @Composable
@@ -814,7 +814,7 @@ private fun PauseDurationOption(
     }
 }
 
-/** Transparansi jeda sesi hari ini (DEV-38) â€” selalu tampil, netral/positif bila nol. */
+/** Transparansi jeda sesi hari ini (DEV-38) — selalu tampil, netral/positif bila nol. */
 @Composable
 private fun PausedSessionsCard(pausedCount: Int) {
     val hasPause = pausedCount > 0
@@ -836,7 +836,7 @@ private fun PausedSessionsCard(pausedCount: Int) {
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = "â¸",
+                    text = "⏸",
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
@@ -892,7 +892,7 @@ private fun TipsCard() {
     }
 }
 
-/** Bohlam line-art desain (stroke #12263A 2px) â€” path dari SVG 2669. */
+/** Bohlam line-art desain (stroke #12263A 2px) — path dari SVG 2669. */
 @Composable
 private fun BulbIcon(modifier: Modifier = Modifier) {
     val strokeColor = MaterialTheme.colorScheme.onBackground
@@ -978,7 +978,7 @@ private fun MinDistanceCard(
                     RoundStepButton(onClick = onDecrease) {
                         Icon(
                             imageVector = Icons.Filled.Remove,
-                            contentDescription = "âˆ’",
+                            contentDescription = "−",
                             tint = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.size(20.dp),
                         )

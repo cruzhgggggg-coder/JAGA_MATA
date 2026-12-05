@@ -56,11 +56,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * 13 Kunci Orang Tua â€” Layar Masuk PIN bergaya M-Banking (Keypad Angka Kustom + Titik Animasi).
+ * 13 Kunci Orang Tua — Layar Masuk PIN bergaya M-Banking (Keypad Angka Kustom + Titik Animasi).
  * Sesuai panduan desain FigCraft: tanpa keyboard sistem, verifikasi otomatis saat 4 digit terisi.
  *
  * Counter percobaan & lockout dipersist lewat [loadLockout]/[recordAttempt] (T3).
- * Default-nya tanpa lockout (kompabilitas pemanggil lama) â€” AppNav menghubungkan
+ * Default-nya tanpa lockout (kompabilitas pemanggil lama) — AppNav menghubungkan
  * keduanya ke [com.jagamata.app.data.SettingsRepository].
  * [verifyPin] tetap `(String, (Boolean) -> Unit) -> Unit`.
  */
@@ -76,7 +76,7 @@ fun LockScreen(
     var isError by remember { mutableStateOf(false) }
     var verifying by remember { mutableStateOf(false) }
     var failedAttempts by remember { mutableStateOf(0) }
-    // Akhir lockout dalam SystemClock.elapsedRealtime() (0 = tidak terkunci) â€”
+    // Akhir lockout dalam SystemClock.elapsedRealtime() (0 = tidak terkunci) —
     // monotonic, kebal jam dinding yang dimundurkan anak.
     var lockoutEndsAtElapsedMs by remember { mutableStateOf(0L) }
     var lockSecondsLeft by remember { mutableStateOf(0) }

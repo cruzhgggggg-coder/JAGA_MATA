@@ -84,7 +84,7 @@ fun DebugGallery(onOpen: (String) -> Unit) {
     ) {
         item {
             Text(
-                text = "Design Gallery â€” 17 layar desain",
+                text = "Design Gallery — 17 layar desain",
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(bottom = 8.dp),

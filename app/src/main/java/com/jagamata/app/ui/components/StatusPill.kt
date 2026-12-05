@@ -16,7 +16,7 @@ import com.jagamata.app.ui.theme.ZoneWarn
 
 /**
  * Chip status zona desain: tinggi 22, radius 11, label Nunito Bold 11.
- * Aman #5FD4A7 Â· Waspada #FFD166 Â· Bahaya #FF7B6B.
+ * Aman #5FD4A7 · Waspada #FFD166 · Bahaya #FF7B6B.
  */
 @Composable
 fun ZoneChip(

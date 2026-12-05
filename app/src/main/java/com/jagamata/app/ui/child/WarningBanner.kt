@@ -14,7 +14,7 @@ import com.jagamata.app.ui.components.StatusPill
 import com.jagamata.app.ui.theme.Sunny
 
 /**
- * Banner peringatan (PRD Â§2.12, US-05) â€” pill desain h34 r17
+ * Banner peringatan (PRD §2.12, US-05) — pill desain h34 r17
  * (seperti "Agak dekat, mundur sedikit ya") di atas Sunny, teks Caption.
  */
 @Composable

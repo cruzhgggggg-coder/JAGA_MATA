@@ -20,7 +20,7 @@ import com.jagamata.app.ui.theme.Sunny
 
 /**
  * Banner peringatan in-app (poin #1): dipasang sebagai slot teratas di
- * MainActivity sehingga mendorong konten ke bawah â€” tidak menutupi judul
+ * MainActivity sehingga mendorong konten ke bawah — tidak menutupi judul
  * halaman seperti system overlay. Tinggi auto (wrap), kuning sesuai token
  * Sunny; teks mengikuti penyebab risiko ([RiskReason]).
  */

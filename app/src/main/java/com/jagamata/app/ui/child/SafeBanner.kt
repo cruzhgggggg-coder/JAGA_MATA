@@ -14,7 +14,7 @@ import com.jagamata.app.ui.components.StatusPill
 import com.jagamata.app.ui.theme.Mint
 
 /**
- * Banner tipis saat AMAN (PRD Â§2.12) â€” pill desain h34 r17
+ * Banner tipis saat AMAN (PRD §2.12) — pill desain h34 r17
  * (seperti "Jarakmu sudah pas! ðŸ‘") di atas Mint. Bisa dimatikan di Settings (US-11).
  */
 @Composable

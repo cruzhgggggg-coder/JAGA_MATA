@@ -40,7 +40,7 @@ private const val DAY_MS = 86_400_000L
 private const val DUMMY_DAYS = 5
 
 /**
- * Panel Time Travel â€” HANYA dipanggil dari [DebugGallery] yang sudah ter-gate
+ * Panel Time Travel — HANYA dipanggil dari [DebugGallery] yang sudah ter-gate
  * BuildConfig.DEBUG. Offset disimpan di [DebugTimeOffset] (debug-only object);
  * tidak mengubah [com.jagamata.app.data.SystemAppClock] untuk production.
  */

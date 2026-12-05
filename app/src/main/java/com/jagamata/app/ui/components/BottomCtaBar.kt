@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * CTA menempel di bawah layar: x=20 (padding samping), bottom margin 40,
- * tombol 353Ã—56 â€” mengikuti geometri CTA pada layar desain (y=756 dari 852).
+ * tombol 353×56 — mengikuti geometri CTA pada layar desain (y=756 dari 852).
  */
 @Composable
 fun BottomCtaBar(

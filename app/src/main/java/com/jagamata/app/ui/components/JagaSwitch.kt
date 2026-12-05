@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.jagamata.app.ui.theme.Primary
 
 /**
- * Toggle custom sesuai desain: track 52Ã—26 r13, knob putih 22dp dengan elevasi halus.
+ * Toggle custom sesuai desain: track 52×26 r13, knob putih 22dp dengan elevasi halus.
  * Ukuran knob SAMA di kedua state (ON: track [Primary] + knob kanan,
  * OFF: track [MaterialTheme.colorScheme.outline] + knob kiri).
  */

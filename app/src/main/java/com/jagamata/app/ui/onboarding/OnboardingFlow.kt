@@ -72,7 +72,7 @@ import com.jagamata.app.ui.theme.Sunny
 import kotlinx.coroutines.launch
 
 /*
- * Onboarding 3 langkah (desain 01a/01b/01c) â€” 393x852, 1px = 1dp.
+ * Onboarding 3 langkah (desain 01a/01b/01c) — 393x852, 1px = 1dp.
  * Hero card (20, 158.5) 353x360 r24 gradient BlueTint -> BlueTintDeep,
  * CTA y=756 h56 r28 MaterialTheme.colorScheme.onBackground via [BottomCtaBar], dots y=728.
  * Kiko dirender dari aset PNG desain ([KikoImage]); hero card di-clip
@@ -103,7 +103,7 @@ internal fun Cloud(modifier: Modifier = Modifier) {
     }
 }
 
-/** Gelembung ucapan putih r16 + ekor â€” teks bodySmall 15 tengah. */
+/** Gelembung ucapan putih r16 + ekor — teks bodySmall 15 tengah. */
 @Composable
 internal fun SpeechBubble(
     text: String,
@@ -147,7 +147,7 @@ internal fun SpeechBubble(
 /**
  * Alur onboarding (T1 + T2):
  * 0-2 intro â†’ 3 pilih usia ([AgeSelectScreen]) â†’ 4 buat PIN orang Tua (WAJIB).
- * Skip pada halaman intro hanya melompat ke langkah usia â€” PIN tidak bisa dilewati.
+ * Skip pada halaman intro hanya melompat ke langkah usia — PIN tidak bisa dilewati.
  * Selesai = PIN tersimpan + [SettingsRepository.setOnboardingDone].
  */
 @Composable
@@ -205,7 +205,7 @@ private fun ageForBucket(bucket: String): Int =
     }
 
 /**
- * Langkah wajib "Buat PIN Orang Tua (4 digit)" (T1) â€” halaman terakhir onboarding,
+ * Langkah wajib "Buat PIN Orang Tua (4 digit)" (T1) — halaman terakhir onboarding,
  * tidak punya tombol Lewati. Menolak PIN lemah ("1234") dan non-digit ASCII.
  */
 @Composable
@@ -312,7 +312,7 @@ private fun PinField(
     )
 }
 
-/** PIN yang terlalu mudah ditebak â€” ditolak saat pembuatan PIN pertama. */
+/** PIN yang terlalu mudah ditebak — ditolak saat pembuatan PIN pertama. */
 private const val WEAK_ONBOARDING_PIN = "1234"
 
 @Composable
@@ -352,7 +352,7 @@ private fun OnboardingScaffold(
             )
         }
 
-        // Hero card â€” fully responsive, centered horizontally
+        // Hero card — fully responsive, centered horizontally
         Box(
             modifier =
                 Modifier
@@ -369,7 +369,7 @@ private fun OnboardingScaffold(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Title and Description â€” centered on any screen width
+        // Title and Description — centered on any screen width
         Column(
             modifier =
                 Modifier
@@ -394,7 +394,7 @@ private fun OnboardingScaffold(
 
         Spacer(modifier = Modifier.weight(1f))
 
-        // Dots Indicator â€” centered
+        // Dots Indicator — centered
         Row(
             modifier =
                 Modifier

@@ -84,10 +84,10 @@ data class BadgeInfo(
 )
 
 /**
- * 07 Hadiah & Streak â€” kartu streak mingguan, progres Kiko, koleksi lencana.
+ * 07 Hadiah & Streak — kartu streak mingguan, progres Kiko, koleksi lencana.
  * Terkoneksi dinamis ke database Room untuk status pencapaian nyata anak.
  * #9: streak memakai [StatsRepository.consecutiveActiveDays] + [AppClock]
- * (rumus M9 yang sama dengan Beranda â€” bukan perkiraan jumlah baris).
+ * (rumus M9 yang sama dengan Beranda — bukan perkiraan jumlah baris).
  */
 @Composable
 fun RewardsScreen(
@@ -120,33 +120,33 @@ fun RewardsScreen(
     val kikoStageProgress = if (totalCycles == 0) 0f else ((totalCycles % 10) / 10f).coerceIn(0.15f, 1f)
     val nextTargetDays = (10 - (totalCycles % 10)).coerceAtLeast(1)
 
-    // Logika pembukaan lencana gamifikasi berbasis riwayat pemantauan nyata (Blueprint Â§4.2)
+    // Logika pembukaan lencana gamifikasi berbasis riwayat pemantauan nyata (Blueprint §4.2)
     val badges =
         listOf(
             BadgeInfo(
                 title = stringResource(R.string.s07_badge_mata),
-                subtitle = if (totalCycles >= 1) "Terbuka ðŸŽ‰" else stringResource(R.string.s07_badge_mata_desc),
+                subtitle = if (totalCycles >= 1) "Terbuka 🎉" else stringResource(R.string.s07_badge_mata_desc),
                 description = "Lencana penjaga mata setia yang telah mulai membiasakan jarak pandang layar yang sehat.",
                 criteria = "Selesaikan minimal 1 sesi pemantauan jarak layar dengan Kiko.",
                 locked = totalCycles < 1,
             ),
             BadgeInfo(
                 title = stringResource(R.string.s07_badge_istirahat),
-                subtitle = if (totalCycles >= 5) "Terbuka ðŸŽ‰" else stringResource(R.string.s07_badge_istirahat_desc),
+                subtitle = if (totalCycles >= 5) "Terbuka 🎉" else stringResource(R.string.s07_badge_istirahat_desc),
                 description = "Lencana kepatuhan aturan 20-20-20 untuk memberi jeda istirahat mata dari radiasi layar.",
                 criteria = "Pantau kesehatan mata hingga mencapai minimal 5 siklus pemantauan.",
                 locked = totalCycles < 5,
             ),
             BadgeInfo(
                 title = stringResource(R.string.s07_badge_jarak),
-                subtitle = if (totalCycles >= 3 && closeViolations == 0) "Terbuka ðŸŽ‰" else stringResource(R.string.s07_locked),
+                subtitle = if (totalCycles >= 3 && closeViolations == 0) "Terbuka 🎉" else stringResource(R.string.s07_locked),
                 description = "Lencana disiplin menjaga jarak HP selalu aman di atas 30 cm tanpa peringatan bahaya.",
                 criteria = "Selesaikan 3 sesi berturut-turut tanpa pelanggaran jarak terlalu dekat.",
                 locked = !(totalCycles >= 3 && closeViolations == 0),
             ),
             BadgeInfo(
                 title = stringResource(R.string.s07_badge_super),
-                subtitle = if (streakDays >= 3) "Terbuka ðŸŽ‰" else stringResource(R.string.s07_locked),
+                subtitle = if (streakDays >= 3) "Terbuka 🎉" else stringResource(R.string.s07_locked),
                 description = "Lencana konsistensi tingkat tinggi penjaga mata sejati!",
                 criteria = "Pertahankan kebiasaan melihat layar sehat selama 3 hari berturut-turut.",
                 locked = streakDays < 3,
@@ -278,7 +278,7 @@ fun RewardsScreen(
                                 .padding(horizontal = 14.dp, vertical = 6.dp),
                     ) {
                         Text(
-                            text = if (b.locked) "Terkunci ðŸ”’" else "Lencana Terbuka ðŸŽ‰",
+                            text = if (b.locked) "Terkunci 🔒" else "Lencana Terbuka 🎉",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = if (b.locked) Coral else Mint,
@@ -344,7 +344,7 @@ fun RewardsScreen(
                                 .height(48.dp),
                     ) {
                         Text(
-                            text = if (b.locked) "Saya Mengerti! ðŸ’ª" else "Keren Banget! ðŸŽ‰",
+                            text = if (b.locked) "Saya Mengerti! 💪" else "Keren Banget! 🎉",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                         )
@@ -451,7 +451,7 @@ private fun DayCircle(state: DayState) {
 }
 
 /**
- * Flame line-art desain (fill #FFD166 + stroke #12263A 2px) â€” path dari SVG 2264.
+ * Flame line-art desain (fill #FFD166 + stroke #12263A 2px) — path dari SVG 2264.
  */
 @Composable
 private fun FlameIcon(modifier: Modifier = Modifier) {
@@ -489,9 +489,9 @@ private fun KikoGrowthCard(
 ) {
     val stageName =
         when (stage) {
-            1 -> "Tahap 1 Â· Kiko Pemula"
-            2 -> "Tahap 2 Â· Kiko Penjaga Berkacamata"
-            else -> "Tahap 3 Â· Kiko Pahlawan Mata"
+            1 -> "Tahap 1 · Kiko Pemula"
+            2 -> "Tahap 2 · Kiko Penjaga Berkacamata"
+            else -> "Tahap 3 · Kiko Pahlawan Mata"
         }
 
     Box(
@@ -697,7 +697,7 @@ private fun BadgeMedallion(
         }
 
         // Medali desain: path "blob" di SVG secara matematis lingkaran sempurna
-        // (radius 40 pada viewBox 80Ã—80, sisa fit <0.01 unit) â€” digambar lingkaran.
+        // (radius 40 pada viewBox 80×80, sisa fit <0.01 unit) — digambar lingkaran.
         drawCircle(
             color = if (locked) lockedStroke else Sunny,
             radius = 40f * u,
@@ -749,7 +749,7 @@ private fun DrawScope.drawConfettiBar(
     }
 }
 
-/** Item bottom nav standar desain (Beranda Â· Pantau Â· Hadiah Â· Orang Tua) â€” ikon outline. */
+/** Item bottom nav standar desain (Beranda · Pantau · Hadiah · Orang Tua) — ikon outline. */
 @Composable
 internal fun defaultBottomNavItems(): List<BottomNavItem> =
     listOf(

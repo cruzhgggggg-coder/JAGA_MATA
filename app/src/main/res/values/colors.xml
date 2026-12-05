@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Design token PRD Â§2.22 -->
+    <!-- Design token PRD §2.22 -->
     <color name="ink">#FF12263A</color>
     <color name="primary">#FFD6E6FF</color><!-- sinkron dgn gradien ikon (D6E6FF) -->
     <color name="mint">#FF5FD4A7</color>

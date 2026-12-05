@@ -70,7 +70,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Kalibrasi jarak (PRD Â§2.8, US-02): pegang HP 30 cm dari wajah dengan
+ * Kalibrasi jarak (PRD §2.8, US-02): pegang HP 30 cm dari wajah dengan
  * penggaris, tahan stabil >= 1,5 detik -> f_px = h_px x 30 / 15.
  * Visual mengikuti desain 3323 Kalibrasi Kamera.
  */
@@ -150,7 +150,7 @@ private fun TitleRow(onBack: () -> Unit = {}) {
     }
 }
 
-/** Pill mint "Pegang HP 30 cm dari wajah" â€” menempel tepi kanan layar. */
+/** Pill mint "Pegang HP 30 cm dari wajah" — menempel tepi kanan layar. */
 @Composable
 private fun InstructionPill() {
     Row(
@@ -175,7 +175,7 @@ private fun InstructionPill() {
     }
 }
 
-/** Kartu panggung biru #B7D2FF: penggaris, wajahâ€“52 cmâ€“HP, maskot. */
+/** Kartu panggung biru #B7D2FF: penggaris, wajah–52 cm–HP, maskot. */
 @Composable
 private fun CalibrationStageCard(distanceCm: Float? = null) {
     Box(
@@ -400,17 +400,17 @@ private fun GaugeCard(
     }
 }
 
-/** Dummy jarak pada pill hero ("52 cm") â€” sumber posisi knob busur. */
+/** Dummy jarak pada pill hero ("52 cm") — sumber posisi knob busur. */
 private const val DUMMY_DISTANCE_CM = 52f
 
-/** Rentang skala busur jarak (cm) yang dipetakan ke 180Â° (kiri) .. 0Â° (kanan). */
+/** Rentang skala busur jarak (cm) yang dipetakan ke 180° (kiri) .. 0° (kanan). */
 private const val GAUGE_MIN_CM = 5f
 private const val GAUGE_MAX_CM = 65f
 
 /**
  * Busur gauge desain 3323: satu pita setengah lingkaran (r=100dp, tebal 18dp)
- * dengan tiga segmen pada lingkaran yang sama â€” koral 180Â°â€“240Â°, kuning
- * 253Â°â€“287Â°, mint 300Â°â€“360Â° (sudut Android, celah 13Â° antar segmen).
+ * dengan tiga segmen pada lingkaran yang sama — koral 180°–240°, kuning
+ * 253°–287°, mint 300°–360° (sudut Android, celah 13° antar segmen).
  */
 @Composable
 private fun GaugeCanvas(distanceCm: Float? = null) {
@@ -476,7 +476,7 @@ private fun StableBanner(
 ) {
     val (text, bg) =
         when {
-            // T6c: hasil ditolak batas wajar â€” minta ulangi.
+            // T6c: hasil ditolak batas wajar — minta ulangi.
             rejectMessage != null -> rejectMessage to Coral
             isCalibrated -> stringResource(R.string.s12_stable) to Mint
             else -> "Pegang stabil 30 cm selama 1,5 detik" to MaterialTheme.colorScheme.surfaceVariant
@@ -591,7 +591,7 @@ private fun ProgressCard(
                         color = MaterialTheme.colorScheme.onBackground,
                     )
                     if (faceHeightPx != null) {
-                        val distInfo = distanceCm?.let { " Â· Jarak: %.0f cm".format(it) } ?: ""
+                        val distInfo = distanceCm?.let { " · Jarak: %.0f cm".format(it) } ?: ""
                         Text(
                             text =
                                 stringResource(R.string.calib_face_height) +
@@ -713,7 +713,7 @@ private fun DottedConnector(modifier: Modifier = Modifier) {
 
 /**
  * Posisi knob pada busur: jarak (cm) dipetakan linear ke sudut setengah
- * lingkaran (180Â° kiri = terlalu dekat, 0Â° kanan = aman). Dummy 52 cm
+ * lingkaran (180° kiri = terlalu dekat, 0° kanan = aman). Dummy 52 cm
  * mendarat di busur mint kanan-atas, konsisten dengan pill "52 cm".
  */
 private fun gaugeKnobPosition(

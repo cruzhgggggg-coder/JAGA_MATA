@@ -44,7 +44,7 @@ import com.jagamata.app.ui.theme.Lavender
 import com.jagamata.app.ui.theme.Mint
 
 /**
- * Layar 05 â€” Istirahat 20-20-20.
+ * Layar 05 — Istirahat 20-20-20.
  * CTA "Selesai Istirahat" menempel di bawah via [BottomCtaBar].
  */
 @Composable

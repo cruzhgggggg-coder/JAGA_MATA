@@ -117,7 +117,7 @@ internal fun JagaTopBar(
     }
 }
 
-/** Tombol kembali lingkaran putih 44Ã—44 r22 + chevron (Shadow Card). */
+/** Tombol kembali lingkaran putih 44×44 r22 + chevron (Shadow Card). */
 @Composable
 internal fun BackCircle(
     onBack: () -> Unit,
@@ -294,7 +294,7 @@ internal fun HeroSparkle(
     }
 }
 
-/** Toggle desain: track 52Ã—26 r13, knob putih 22dp â€” delegasi ke [JagaSwitch]. */
+/** Toggle desain: track 52×26 r13, knob putih 22dp — delegasi ke [JagaSwitch]. */
 @Composable
 internal fun DesignSwitch(
     checked: Boolean,
@@ -390,8 +390,8 @@ internal fun ChevronTrailing() {
 }
 
 /**
- * Pengaturan orang tua (PRD Â§2.17, US-11).
- * Slider ambang: jarak 20â€“50 cm, cahaya 50â€“500 lux, postur 20â€“60Â°.
+ * Pengaturan orang tua (PRD §2.17, US-11).
+ * Slider ambang: jarak 20–50 cm, cahaya 50–500 lux, postur 20–60°.
  * Perubahan langsung berlaku ke state machine tanpa restart service.
  * Layout mengikuti desain 2823 (kartu hero + baris desain), logika asli
  * dipertahankan pada kartu pengaturan lanjutan di bawah.
@@ -511,7 +511,7 @@ fun SettingsScreen(
     }
 }
 
-/** Hasil verifikasi PIN lama pada dialog Ubah PIN (A11 â€” dengan guard lockout). */
+/** Hasil verifikasi PIN lama pada dialog Ubah PIN (A11 — dengan guard lockout). */
 private enum class PinCheckOutcome { OK, WRONG, LOCKED }
 
 /** PIN lemah yang ditolak saat membuat/mengganti PIN (bekas PIN default yang sudah dihapus, T1). */
@@ -729,7 +729,7 @@ private fun EditDistanceDialog(
                 )
 
                 Text(
-                    text = "Rekomendasi dokter spesialis mata: 30â€“40 cm untuk mencegah miopia (rabun jauh) dan ketegangan otot akomodasi mata.",
+                    text = "Rekomendasi dokter spesialis mata: 30–40 cm untuk mencegah miopia (rabun jauh) dan ketegangan otot akomodasi mata.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
                     textAlign = TextAlign.Center,

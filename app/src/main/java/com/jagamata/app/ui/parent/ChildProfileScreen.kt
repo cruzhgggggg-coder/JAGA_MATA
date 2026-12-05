@@ -74,9 +74,9 @@ import com.jagamata.app.ui.theme.Sunny
 import kotlinx.coroutines.launch
 
 /**
- * 08 Profil Anak â€” kartu profil, target harian, pengaturan sensitif.
+ * 08 Profil Anak — kartu profil, target harian, pengaturan sensitif.
  * Tanpa bottom nav (ikut desain). Tombol pengaturan â†’ [onOpenSettings].
- * CTA outline bottom-anchored mengikuti geometri desain (y698â€“758 dari 852).
+ * CTA outline bottom-anchored mengikuti geometri desain (y698–758 dari 852).
  */
 @Composable
 fun ChildProfileScreen(
@@ -471,7 +471,7 @@ fun ChildProfileScreen(
             }
         }
 
-        // CTA bottom-anchored (desain: y698â€“758 â†’ margin bawah rapat ke kartu ~4% screen height)
+        // CTA bottom-anchored (desain: y698–758 â†’ margin bawah rapat ke kartu ~4% screen height)
         OpenSettingsButton(
             onClick = onOpenSettings,
             modifier =
@@ -572,7 +572,7 @@ private fun ProfileCard(
 }
 
 /**
- * Pill info: fill krem #FFF6E9 + bintang outline (stroke ink 2) â€” sesuai SVG 2581.
+ * Pill info: fill krem #FFF6E9 + bintang outline (stroke ink 2) — sesuai SVG 2581.
  */
 @Composable
 private fun InfoChip(text: String) {

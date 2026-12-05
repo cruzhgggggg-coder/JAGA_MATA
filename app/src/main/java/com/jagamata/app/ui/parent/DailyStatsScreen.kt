@@ -55,11 +55,11 @@ import com.jagamata.app.ui.theme.Mint
 import com.jagamata.app.ui.theme.Sunny
 
 /**
- * Layar 06 â€” Statistik Harian.
+ * Layar 06 — Statistik Harian.
  * Tab aktif Pantau (index 1) mengikuti PNG desain.
  *
  * T13: grafik per jam, tanggal, chip zona, dan kalimat insight semuanya
- * dihitung dari data hari ini (snapshot + ambang aktif) â€” bukan string statis.
+ * dihitung dari data hari ini (snapshot + ambang aktif) — bukan string statis.
  * Layout/token desain dipertahankan.
  */
 @Composable
@@ -261,7 +261,7 @@ private fun LegendItem(
 
 /**
  * Bar chart 7 batang (label 08..20 dari desain). Tiap batang = rata-rata jarak
- * snapshot hari itu pada bucket 2 jam [label, label+2) â€” zona warna dari
+ * snapshot hari itu pada bucket 2 jam [label, label+2) — zona warna dari
  * ambang aktif; hari/bucket tanpa data = batang stub (T13).
  */
 @Composable
@@ -305,7 +305,7 @@ private fun BarChart(
     }
 }
 
-/** Dua kartu statistik (Jarak rata-rata & Durasi aman) â€” jendela hari ini (M10). */
+/** Dua kartu statistik (Jarak rata-rata & Durasi aman) — jendela hari ini (M10). */
 @Composable
 private fun StatCardRow(
     avgDistanceCm: Int = 0,
@@ -408,7 +408,7 @@ private fun StatCard(
     }
 }
 
-/** Chip status zona (desain: "âœ“ Aman") â€” warna & teks dari data hari ini. */
+/** Chip status zona (desain: "✓ Aman") — warna & teks dari data hari ini. */
 @Composable
 private fun ZoneStatusChip(
     text: String,
@@ -437,7 +437,7 @@ private fun ZoneStatusChip(
 }
 
 /**
- * Kartu insight â€” kalimat dihitung dari data hari ini (T13):
+ * Kartu insight — kalimat dihitung dari data hari ini (T13):
  * persentase siklus tanpa pelanggaran; tanpa data â†’ pesan kosong yang jujur.
  */
 @Composable

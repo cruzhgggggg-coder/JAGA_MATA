@@ -85,7 +85,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * 03 Pantau Jarak Live â€” pratinjau kamera, gauge jarak, status zona,
+ * 03 Pantau Jarak Live — pratinjau kamera, gauge jarak, status zona,
  * waktu bermain, bottom nav (tab Pantau).
  */
 @Composable
@@ -127,7 +127,7 @@ fun PantauLiveScreen(
             ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) ==
                 android.content.pm.PackageManager.PERMISSION_GRANTED
         if (hasCamera && !DetectionForegroundService.isRunning.value) {
-            // Poin #3: anak tidak bisa membatalkan jeda â€” auto-start dilewati
+            // Poin #3: anak tidak bisa membatalkan jeda — auto-start dilewati
             // bila masih dalam masa jeda (hanya ortu via PIN yang boleh resume).
             val paused =
                 runCatching { settings.pauseState() }.getOrNull()?.isPaused == true
@@ -221,7 +221,7 @@ private fun MonitoringPill(isRunning: Boolean) {
     }
 }
 
-/** Kartu pratinjau kamera (353Ã—240, biru): pill, wajah, badge jarak, Kiko. */
+/** Kartu pratinjau kamera (353×240, biru): pill, wajah, badge jarak, Kiko. */
 @Composable
 private fun PreviewCard(
     distanceCm: Float?,
@@ -297,7 +297,7 @@ private fun PreviewCard(
                 tint = MaterialTheme.colorScheme.onBackground,
             )
         }
-        // garis putus biru: wajah â€” badge â€” ponsel
+        // garis putus biru: wajah — badge — ponsel
         Canvas(
             modifier =
                 Modifier
@@ -364,7 +364,7 @@ private fun PreviewCard(
     }
 }
 
-/** Kartu gauge 03 (353Ã—262): busur 3 zona + nilai jarak + pill + baris skala. */
+/** Kartu gauge 03 (353×262): busur 3 zona + nilai jarak + pill + baris skala. */
 @Composable
 private fun GaugeCard(
     distanceCm: Float?,
@@ -379,7 +379,7 @@ private fun GaugeCard(
             distanceCm == null ->
                 Triple("Mencari wajah...", MaterialTheme.colorScheme.surfaceVariant, Icons.Outlined.Face)
             distanceCm < thresholdCm ->
-                Triple("Terlalu dekat! Mundur ya âœ‹", Coral, Icons.Outlined.Close)
+                Triple("Terlalu dekat! Mundur ya ✋", Coral, Icons.Outlined.Close)
             distanceCm < thresholdCm + 15f ->
                 Triple("Mulai terlalu dekat! âš ï¸", Sunny, Icons.Outlined.WarningAmber)
             else ->
@@ -529,7 +529,7 @@ private fun StatusPillChecked(
     }
 }
 
-/** Baris skala: wajah Â· garis Â· penggaris Â· garis Â· ponsel. */
+/** Baris skala: wajah · garis · penggaris · garis · ponsel. */
 @Composable
 private fun ScaleRow() {
     Row(
@@ -603,7 +603,7 @@ private fun DottedConnector(modifier: Modifier = Modifier) {
 }
 
 /**
- * Kartu waktu bermain 03 (353Ã—82) â€” STATUS SAJA di layar anak (poin #3):
+ * Kartu waktu bermain 03 (353×82) — STATUS SAJA di layar anak (poin #3):
  * tidak ada tombol jeda/lanjut; kontrol jeda hanya ada di Dashboard ortu.
  */
 @Composable
@@ -678,15 +678,15 @@ private fun LightConditionCard(lux: Float?) {
                 )
             lux < 300f ->
                 LightStatus(
-                    "Cahaya Cukup ðŸ’¡",
-                    "Penerangan standar (150â€“300 lux). Disarankan lampu meja belajar.",
+                    "Cahaya Cukup 💡",
+                    "Penerangan standar (150–300 lux). Disarankan lampu meja belajar.",
                     Sunny,
                     Icons.Outlined.LightMode,
                 )
             lux <= 600f ->
                 LightStatus(
-                    "Cahaya Ideal & Nyaman âœ¨",
-                    "Pencahayaan sangat baik dan sehat untuk membaca (300â€“500 lux).",
+                    "Cahaya Ideal & Nyaman ✨",
+                    "Pencahayaan sangat baik dan sehat untuk membaca (300–500 lux).",
                     Mint,
                     Icons.Outlined.Check,
                 )
