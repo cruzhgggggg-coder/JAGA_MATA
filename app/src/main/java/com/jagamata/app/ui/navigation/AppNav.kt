@@ -187,17 +187,20 @@ fun AppNav(
     // Poin #3: rehydrate — proses mati di tengah jeda → jadwalkan ulang auto-resume
     // dari sisa durasi; jeda sudah kedaluwarsa → bila memang diinginkan, start lagi.
     LaunchedEffect(pauseManager) {
-        val settings = SettingsRepository(appContext)
-        val pause = settings.pauseState()
-        val remaining = pause.remainingMs
-        when {
-            pause.isPaused && !pause.manual && remaining != null && remaining > 0L ->
-                pauseManager.scheduleAutoResume(remaining)
-            pause.wasPaused && !pause.isPaused -> {
-                // Jeda habis saat proses mati — lanjutkan bila memang diinginkan.
-                val desired = settings.monitoringDesired.first()
-                if (desired && !DetectionForegroundService.isRunning.value) {
-                    DetectionForegroundService.start(appContext)
+        // Gagal baca DataStore / start service tidak boleh membunuh activity (Beranda).
+        runCatching {
+            val settings = SettingsRepository(appContext)
+            val pause = settings.pauseState()
+            val remaining = pause.remainingMs
+            when {
+                pause.isPaused && !pause.manual && remaining != null && remaining > 0L ->
+                    pauseManager.scheduleAutoResume(remaining)
+                pause.wasPaused && !pause.isPaused -> {
+                    // Jeda habis saat proses mati — lanjutkan bila memang diinginkan.
+                    val desired = settings.monitoringDesired.first()
+                    if (desired && !DetectionForegroundService.isRunning.value) {
+                        DetectionForegroundService.start(appContext)
+                    }
                 }
             }
         }
@@ -273,11 +276,15 @@ fun AppNav(
                             scope.launch {
                                 // T2: routing berdasarkan status setup nyata —
                                 // onboarding selesai + PIN dibuat + kalibrasi menghasilkan focalPx.
+                                // Gagal baca DataStore → anggap setup belum lengkap (ke onboarding),
+                                // jangan biarkan exception membunuh activity.
                                 val setupComplete =
-                                    hasCamera &&
-                                        settingsRepo.isOnboardingDone() &&
-                                        settingsRepo.hasParentPin() &&
-                                        settingsRepo.currentFocalPx() > 0f
+                                    runCatching {
+                                        hasCamera &&
+                                            settingsRepo.isOnboardingDone() &&
+                                            settingsRepo.hasParentPin() &&
+                                            settingsRepo.currentFocalPx() > 0f
+                                    }.getOrDefault(false)
                                 navController.navigate(
                                     if (setupComplete) Routes.BERANDA else Routes.ONBOARDING,
                                 ) {

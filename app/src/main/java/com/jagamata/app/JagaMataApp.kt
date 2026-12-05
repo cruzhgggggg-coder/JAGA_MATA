@@ -59,6 +59,8 @@ class JagaMataApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // Tangkap stacktrace force-close ke file (HyperOS tidak selalu menampilkan detail).
+        CrashLog.install(this)
         NotificationHelper.ensureChannel(this)
         DetectionServiceLocator.init(this)
 

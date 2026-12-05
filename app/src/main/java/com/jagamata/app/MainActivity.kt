@@ -27,6 +27,17 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // DEBUG: tampilkan stacktrace force-close sebelumnya (dari CrashLog)
+        // agar bisa di-screenshot tanpa adb. Hapus file setelah dibaca.
+        if (BuildConfig.DEBUG) {
+            CrashLog.readAndClear(this)?.let { trace ->
+                android.app.AlertDialog.Builder(this)
+                    .setTitle("Crash sebelumnya")
+                    .setMessage(trace.take(3500))
+                    .setPositiveButton("Tutup", null)
+                    .show()
+            }
+        }
         // B37: cegah screenshot/preview Recents memperlihatkan layar anak/PIN.
         window.setFlags(
             android.view.WindowManager.LayoutParams.FLAG_SECURE,
