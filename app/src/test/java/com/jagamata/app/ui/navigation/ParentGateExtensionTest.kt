@@ -26,13 +26,13 @@ class ParentGateExtensionTest {
     @Test
     fun `requiresGate false untuk rute non-sensitif`() {
         gate.hasSavedFocal = true
+        // CATAT (POINT 2): STATISTIK pindah ke gated — tidak ada di daftar ini.
         val nonGated =
             listOf(
                 Routes.BERANDA,
                 Routes.PANTAU_LIVE,
                 Routes.HADIAH,
                 Routes.PROFIL_ANAK,
-                Routes.STATISTIK,
                 Routes.IZIN,
                 Routes.KUNCI,
                 Routes.ONBOARDING,
@@ -40,6 +40,13 @@ class ParentGateExtensionTest {
             )
         for (route in nonGated) {
             assertFalse(route, gate.requiresGate(route))
+        }
+    }
+
+    @Test
+    fun `requiresGate true untuk STATISTIK dan REPORT`() {
+        for (route in listOf(Routes.STATISTIK, Routes.REPORT)) {
+            assertTrue(route, gate.requiresGate(route))
         }
     }
 

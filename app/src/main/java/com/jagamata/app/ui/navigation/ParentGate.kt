@@ -8,7 +8,12 @@ package com.jagamata.app.ui.navigation
  * - Rute di [GATED_ROUTES] hanya bisa dibuka saat [unlocked]; jika belum, tujuan
  *   disimpan ke [pending] dan caller diarahkan ke [Routes.KUNCI].
  * - Unlock menandai sesi terbuka dan mengembalikan tujuan tertunda (jika ada).
- * - Auto-relock: gap latar-belakang lebih besar dari [DEFAULT_TIMEOUT_MS] mencabut unlock.
+ * - [lock] menutup sesi (unlocked=false) tanpa menyentuh [pending].
+ * - Relock saat meninggalkan area ortu ke rute anak: lihat
+ *   [shouldLockOnDestinationChange] (POINT 2).
+ * - [onAppBackground] mengunci sesi SEGERA (spec POINT 2 — menang aturan lama
+ *   T4/DEV-37 "unlock bertahan <5 menit di background"). [onAppForeground] timeout
+ *   dipertahankan agar minimal, meski praktisnya sudah tidak tercapai di produksi.
  */
 class ParentGate {
     /** True setelah PIN terverifikasi; false saat terkunci. */
@@ -55,9 +60,21 @@ class ParentGate {
         return pending.also { pending = null }
     }
 
-    /** Mencatat waktu aplikasi masuk latar-belakang. */
+    /**
+     * POINT 2: tutup sesi orang tua (unlocked=false). [pending] DIPERTAHANKAN —
+     * lock murni menutup sesi, bukan membatalkan tujuan tertunda.
+     */
+    fun lock() {
+        unlocked = false
+    }
+
+    /**
+     * Mencatat waktu aplikasi masuk latar-belakang DAN mengunci sesi segera
+     * (spec POINT 2: "Relock juga langsung saat app masuk background (onStop)").
+     */
     fun onAppBackground(nowMs: Long = System.currentTimeMillis()) {
         lastBackgroundAtMs = nowMs
+        lock()
     }
 
     /**
@@ -76,8 +93,37 @@ class ParentGate {
     }
 
     companion object {
-        /** Rute yang wajib melewati PIN orang tua. */
-        val GATED_ROUTES: Set<String> = setOf(Routes.SETTINGS, Routes.DELETE_DATA, Routes.DASHBOARD)
+        /**
+         * Rute yang wajib melewati PIN orang tua. TERMASUK turunan dashboard:
+         * [Routes.STATISTIK] dan [Routes.REPORT] (layar data ortu — keputusan
+         * POINT 2: ikut terkunci saat sesi terkunci).
+         */
+        val GATED_ROUTES: Set<String> =
+            setOf(Routes.SETTINGS, Routes.DELETE_DATA, Routes.DASHBOARD, Routes.STATISTIK, Routes.REPORT)
+
+        /** Rute anak — meninggalkan area ortu menuju rute ini mengunci sesi. */
+        val CHILD_ROUTES: Set<String> = setOf(Routes.BERANDA, Routes.PANTAU_LIVE, Routes.HADIAH)
+
+        /**
+         * Area orang tua: [GATED_ROUTES] plus turunannya (sub-menu dashboard/
+         * settings yang bukan rute anak). Transisi dari sini ke [CHILD_ROUTES]
+         * memicu [lock].
+         */
+        val PARENT_AREA_ROUTES: Set<String> =
+            GATED_ROUTES +
+                setOf(Routes.PRIVACY, Routes.PROFIL_ANAK, Routes.IZIN, Routes.KALIBRASI)
+
+        /**
+         * POINT 2: true bila transisi navigasi `from` → `to` harus mengunci sesi
+         * orang tua — yaitu saat meninggalkan rute area ortu ([PARENT_AREA_ROUTES],
+         * termasuk keturunan rute gerbang) menuju rute anak ([CHILD_ROUTES]).
+         * Pindah antar-rute ortu (mis. DASHBOARD→SETTINGS) TIDAK mengunci.
+         * Murni/deterministik supaya bisa di-unit-test tanpa Compose.
+         */
+        fun shouldLockOnDestinationChange(
+            from: String?,
+            to: String,
+        ): Boolean = from != null && from in PARENT_AREA_ROUTES && to in CHILD_ROUTES
 
         /** Batas latar-belakang sebelum unlock dicabut (5 menit). */
         const val DEFAULT_TIMEOUT_MS: Long = 5 * 60_000L

@@ -93,11 +93,12 @@ private fun NavHostController.navigateGated(
 }
 
 /**
- * Penjaga rute terpusat (T4 + T6). Memeriksa tujuan yang sedang tampil — termasuk
+ * Penjaga rute terpusat (T4 + T6 + POINT 2). Memeriksa tujuan yang sedang tampil — termasuk
  * entri back stack yang di-restore setelah process death dan tujuan dari deep link —
  * dan menggantinya dengan [Routes.KUNCI] (+ pending = tujuan asli) bila sesi terkunci
  * sementara tujuannya butuh PIN. Juga menangani relock saat kembali dari latar-belakang
- * (status unlock berubah tanpa navigasi baru).
+ * (status unlock berubah tanpa navigasi baru) dan relock saat navigasi meninggalkan
+ * area ortu menuju rute anak (POINT 2).
  */
 @Composable
 private fun ParentRouteGuard(
@@ -107,6 +108,19 @@ private fun ParentRouteGuard(
     val unlocked = ParentSession.unlocked
     val currentEntry by navController.currentBackStackEntryAsState()
     val route = currentEntry?.destination?.route
+
+    // POINT 2: lacak rute sebelumnya — saat transisi dari area ortu ke rute anak,
+    // kunci sesi orang tua (logika murni: ParentGate.shouldLockOnDestinationChange).
+    var previousRoute by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(route) {
+        val to = route ?: return@LaunchedEffect
+        val from = previousRoute
+        previousRoute = to
+        if (from != null && ParentGate.shouldLockOnDestinationChange(from, to)) {
+            ParentSession.lock()
+        }
+    }
+
     LaunchedEffect(route, unlocked) {
         // Baca tujuan saat eksekusi (bukan snapshot saat composition) agar reset
         // back stack yang berjalan di frame yang sama tidak digagalkan guard.

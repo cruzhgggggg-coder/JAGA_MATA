@@ -5,8 +5,10 @@ import androidx.compose.runtime.mutableStateOf
 
 /**
  * Flag unlock sesi orang tua (DEV-37) — singleton per-proses, TIDAK disimpan ke disk.
- * Reset otomatis saat cold start; bertahan saat rotasi. Auto-relock setelah
- * aplikasi berada di latar-belakang lebih dari 5 menit (lihat [onAppForeground]).
+ * Reset otomatis saat cold start; bertahan saat rotasi.
+ * POINT 2: sesi mengunci saat meninggalkan area ortu ke rute anak
+ * (lihat [ParentGate.shouldLockOnDestinationChange]) dan SEGERA saat aplikasi
+ * masuk latar-belakang ([onAppBackground] → [lock]).
  */
 object ParentSession {
     private val gate = ParentGate()
@@ -62,9 +64,23 @@ object ParentSession {
      */
     val pendingState: MutableState<String?> = GatePendingState(gate)
 
-    /** Catat waktu masuk latar-belakang (dipanggil dari lifecycle onStop). */
+    /**
+     * POINT 2: tutup sesi orang tua sekarang (unlocked=false). [ParentGate.pending]
+     * dipertahankan — lock murni menutup sesi. State Compose ikut disinkronkan.
+     */
+    fun lock() {
+        gate.lock()
+        unlockedState.value = gate.unlocked
+    }
+
+    /**
+     * Catat waktu masuk latar-belakang DAN kunci sesi segera
+     * (dipanggil dari lifecycle onStop; spec POINT 2 — relock langsung di onStop,
+     * menggantikan aturan lama "unlock bertahan <5 menit di background").
+     */
     fun onAppBackground() {
         gate.onAppBackground()
+        unlockedState.value = gate.unlocked
     }
 
     /** Kembali ke latar-depan: relock bila jeda > [timeoutMs] (dipanggil dari lifecycle onStart). */
