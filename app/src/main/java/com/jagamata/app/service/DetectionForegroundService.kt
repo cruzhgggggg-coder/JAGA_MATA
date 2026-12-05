@@ -43,6 +43,7 @@ import com.jagamata.app.detection.ModelPitchBackend
 import com.jagamata.app.detection.PitchBackendFactory
 import com.jagamata.app.detection.RiskLevel
 import com.jagamata.app.detection.Thresholds
+import com.jagamata.app.detection.primaryReason
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -438,7 +439,15 @@ class DetectionForegroundService : LifecycleService() {
         val level = stateMachine.onResult(withLux)
         _riskLevel.value = level
         _latest.value = withLux
-        OverlayService.requestLevel(this, level)
+        // Poin #1: bawa penyebab risiko ke OverlayService — hanya WARNING yang
+        // memakainya (BLOCKED punya teks sheet sendiri, OK tanpa banner).
+        val reason =
+            if (level == RiskLevel.WARNING) {
+                primaryReason(withLux.distanceCm, withLux.lux, withLux.pitchDeg, activeThresholds)
+            } else {
+                null
+            }
+        OverlayService.requestLevel(this, level, reason)
     }
 
     private suspend fun persistCycle(summary: com.jagamata.app.detection.CycleSummary) {

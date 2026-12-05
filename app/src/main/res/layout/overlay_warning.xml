@@ -15,7 +15,8 @@
         android:contentDescription="@string/app_name"
         android:src="@drawable/ic_launcher_foreground" />
 
-    <!-- Teks diisi OverlayService dari ambang jarak aktif (M23) — jangan hardcoded di sini. -->
+    <!-- Teks diisi OverlayService dari penyebab risiko (RiskReason) + ambang
+         jarak aktif (poin #1) — jangan hardcoded di sini. -->
     <TextView
         android:id="@+id/warning_title"
         android:layout_width="0dp"

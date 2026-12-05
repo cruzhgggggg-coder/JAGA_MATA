@@ -3,11 +3,17 @@ package com.jagamata.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import com.jagamata.app.data.SettingsRepository
+import com.jagamata.app.service.OverlayService
+import com.jagamata.app.ui.components.AppWarningBanner
 import com.jagamata.app.ui.navigation.AppNav
 import com.jagamata.app.ui.navigation.ParentSession
 import com.jagamata.app.ui.navigation.Routes
@@ -49,10 +55,18 @@ class MainActivity : ComponentActivity() {
         setContent {
             JagaMataTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    AppNav(
-                        startDestination = startDestination,
-                        resetBackStackToBeranda = restoreWithoutSession,
-                    )
+                    // Poin #1: slot banner in-app di atas — mendorong konten ke bawah
+                    // sehingga tidak menutupi judul halaman (bukan overlay sistem).
+                    val bannerState by OverlayService.bannerState.collectAsState()
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        AppWarningBanner(state = bannerState)
+                        Box(modifier = Modifier.weight(1f).fillMaxSize()) {
+                            AppNav(
+                                startDestination = startDestination,
+                                resetBackStackToBeranda = restoreWithoutSession,
+                            )
+                        }
+                    }
                 }
             }
         }
