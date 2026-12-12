@@ -49,7 +49,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
@@ -69,6 +68,7 @@ import com.jagamata.app.ui.theme.Coral
 import com.jagamata.app.ui.theme.Mint
 import com.jagamata.app.ui.theme.Primary
 import com.jagamata.app.ui.theme.Sunny
+import com.jagamata.app.ui.theme.readableContentOn
 import com.jagamata.app.ui.viewModel.DashboardViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -130,7 +130,7 @@ fun DashboardScreen(
             onDismissRequest = { showDistanceDialog = false },
             title = {
                 Text(
-                    text = "Atur Jarak Minimum Layar",
+                    text = stringResource(R.string.hc_distance_dialog_title),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground,
@@ -143,7 +143,7 @@ fun DashboardScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Text(
-                        text = "Batas jarak aman mata ke layar gadget. Jika lebih dekat dari batas ini, alarm & overlay akan muncul.",
+                        text = stringResource(R.string.hc_distance_dialog_desc_overlay),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
                         textAlign = TextAlign.Center,
@@ -158,11 +158,15 @@ fun DashboardScreen(
                             onClick = { tempCm = (tempCm - 5f).coerceIn(20f, 50f) },
                             modifier = Modifier.size(44.dp).background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
                         ) {
-                            Icon(Icons.Filled.Remove, contentDescription = "Kurang 5 cm", tint = MaterialTheme.colorScheme.onBackground)
+                            Icon(
+                                Icons.Filled.Remove,
+                                contentDescription = stringResource(R.string.hc_cd_minus_5_cm),
+                                tint = MaterialTheme.colorScheme.onBackground,
+                            )
                         }
 
                         Text(
-                            text = "${tempCm.toInt()} cm",
+                            text = stringResource(R.string.hc_cm_int, tempCm.toInt()),
                             style = MaterialTheme.typography.displaySmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
@@ -173,7 +177,11 @@ fun DashboardScreen(
                             onClick = { tempCm = (tempCm + 5f).coerceIn(20f, 50f) },
                             modifier = Modifier.size(44.dp).background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
                         ) {
-                            Icon(Icons.Filled.Add, contentDescription = "Tambah 5 cm", tint = MaterialTheme.colorScheme.onBackground)
+                            Icon(
+                                Icons.Filled.Add,
+                                contentDescription = stringResource(R.string.hc_cd_plus_5_cm),
+                                tint = MaterialTheme.colorScheme.onBackground,
+                            )
                         }
                     }
 
@@ -192,7 +200,7 @@ fun DashboardScreen(
                     )
 
                     Text(
-                        text = "Rekomendasi dokter spesialis mata: 30–40 cm untuk mencegah miopia (rabun jauh).",
+                        text = stringResource(R.string.hc_distance_reco_short),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
                         textAlign = TextAlign.Center,
@@ -205,18 +213,19 @@ fun DashboardScreen(
                         scope.launch {
                             settings.setCloseThresholdCm(tempCm)
                             stagedDistance = tempCm.toInt()
-                            Toast.makeText(context, "Jarak minimum berhasil diubah ke ${tempCm.toInt()} cm!", Toast.LENGTH_SHORT).show()
+                            val msg = context.getString(R.string.hc_toast_distance_changed, tempCm.toInt())
+                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                         }
                         showDistanceDialog = false
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Primary),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                 ) {
-                    Text("Simpan", color = MaterialTheme.colorScheme.onPrimary)
+                    Text(stringResource(R.string.save), color = MaterialTheme.colorScheme.onPrimary)
                 }
             },
             dismissButton = {
                 OutlinedButton(onClick = { showDistanceDialog = false }) {
-                    Text("Batal", color = MaterialTheme.colorScheme.onBackground)
+                    Text(stringResource(R.string.cancel), color = MaterialTheme.colorScheme.onBackground)
                 }
             },
         )
@@ -357,7 +366,7 @@ private fun WeeklyReportCard(
             ?: "-- cm"
     val statusLabel =
         if (state.lastCycle == null) {
-            "Belum Ada Data"
+            stringResource(R.string.hc_dashboard_status_no_data)
         } else {
             when (state.riskLevel) {
                 RiskLevel.OK -> stringResource(R.string.s09_report_status_good)
@@ -483,7 +492,7 @@ private fun WeeklyReportCard(
 /**
  * Grafik garis mingguan: kurva halus biru #4A86E8 + titik ring + garis ambang
  * putus-putus (sumbu 20–60 cm). [values] = 7 titik harian; null = hari tanpa
- * data â†’ garis DIPUTUS di celah (T14), bukan diisi angka karangan.
+ * data → garis DIPUTUS di celah (T14), bukan diisi angka karangan.
  */
 @Composable
 private fun WeeklyLineChart(
@@ -566,7 +575,7 @@ private fun WeeklyLineChart(
         }
         if (emptyState) {
             Text(
-                text = "Belum ada riwayat aktivitas pekan ini",
+                text = stringResource(R.string.hc_dashboard_week_empty),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
             )
@@ -620,17 +629,17 @@ private fun CycleCard(state: DashboardViewModel.UiState) {
             state.lastCycle?.startedAtMs?.let {
                 val sdf = java.text.SimpleDateFormat("HH:mm", Locale.getDefault())
                 sdf.format(java.util.Date(it))
-            } ?: "baru"
+            } ?: stringResource(R.string.hc_dashboard_cycle_time_new)
         val line =
             if (state.lastCycle != null) {
-                "Siklus $timeLabel · 📏 $dist · 💡 $lux · 🙇 $pitch ($risk)"
+                stringResource(R.string.hc_dashboard_cycle_line, timeLabel, dist, lux, pitch, risk)
             } else {
-                "Belum ada rekaman siklus · Tekan Pantau Live"
+                stringResource(R.string.hc_dashboard_cycle_none)
             }
         Text(
             text = line,
             style = MaterialTheme.typography.labelLarge,
-            color = Primary,
+            color = MaterialTheme.colorScheme.primary,
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
@@ -699,7 +708,7 @@ private fun PauseControlCard(
                         Text(
                             text = "⏸",
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onBackground,
+                            color = MaterialTheme.colorScheme.onTertiary,
                         )
                     }
                     Column {
@@ -746,12 +755,13 @@ private fun PauseControlCard(
                         Text(
                             text = stringResource(R.string.pause_resume_action),
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onBackground,
+                            // Kartu Mint tetap hijau di mode gelap → onSecondary.
+                            color = MaterialTheme.colorScheme.onSecondary,
                         )
                         Text(
                             text = stringResource(R.string.pause_resume_desc),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
+                            color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.8f),
                         )
                     }
                 }
@@ -807,7 +817,7 @@ private fun PauseDurationOption(
     Button(
         onClick = onClick,
         shape = RoundedCornerShape(12.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = Primary),
+        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
         modifier = Modifier.fillMaxWidth().height(44.dp),
     ) {
         Text(label, color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelLarge)
@@ -838,7 +848,7 @@ private fun PausedSessionsCard(pausedCount: Int) {
                 Text(
                     text = "⏸",
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
+                    color = readableContentOn(if (hasPause) Sunny else Mint),
                 )
             }
             Text(
@@ -936,7 +946,7 @@ private fun ShareButton(onClick: () -> Unit) {
         Text(
             text = stringResource(R.string.s09_share),
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onBackground,
+            color = MaterialTheme.colorScheme.onSecondary,
             textAlign = TextAlign.Center,
         )
     }
@@ -968,7 +978,7 @@ private fun MinDistanceCard(
                         color = MaterialTheme.colorScheme.onBackground,
                     )
                     Text(
-                        text = "Batas ambang alarm: jika anak lebih dekat dari ini, alarm & overlay akan muncul",
+                        text = stringResource(R.string.hc_dashboard_threshold_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f),
                     )
@@ -978,7 +988,7 @@ private fun MinDistanceCard(
                     RoundStepButton(onClick = onDecrease) {
                         Icon(
                             imageVector = Icons.Filled.Remove,
-                            contentDescription = "−",
+                            contentDescription = stringResource(R.string.cd_decrease_distance),
                             tint = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.size(20.dp),
                         )
@@ -1000,7 +1010,7 @@ private fun MinDistanceCard(
                         )
                         Icon(
                             imageVector = Icons.Outlined.Edit,
-                            contentDescription = "Ubah Ambang Jarak",
+                            contentDescription = stringResource(R.string.hc_dashboard_cd_edit_threshold),
                             tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
                             modifier = Modifier.size(16.dp),
                         )
@@ -1008,7 +1018,7 @@ private fun MinDistanceCard(
                     RoundStepButton(onClick = onIncrease) {
                         Icon(
                             imageVector = Icons.Filled.Add,
-                            contentDescription = "+",
+                            contentDescription = stringResource(R.string.cd_increase_distance),
                             tint = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.size(20.dp),
                         )
@@ -1023,8 +1033,8 @@ private fun MinDistanceCard(
                 shape = RoundedCornerShape(16.dp),
                 colors =
                     ButtonDefaults.buttonColors(
-                        containerColor = if (isSaved) Mint else Primary,
-                        contentColor = if (isSaved) MaterialTheme.colorScheme.onBackground else Color.White,
+                        containerColor = if (isSaved) Mint else MaterialTheme.colorScheme.primary,
+                        contentColor = if (isSaved) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onPrimary,
                     ),
                 modifier = Modifier.fillMaxWidth().height(46.dp),
             ) {

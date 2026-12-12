@@ -21,7 +21,8 @@ import java.util.TimeZone
  *
  * Kontrak:
  * - `consecutiveActiveDays` memakai clock yang diinjeksi (bukan jam global).
- * - FakeClock maju/mundur menggeser "hari ini" — STREAK IKUTI CLOCK.
+ * - FakeClock maju/mundur menggeser "hari ini"; siklus yang tercatat saat jam
+ *   dimanipulasi ditolak (poin #10) sehingga streak TIDAK bertambah.
  * - Poin #10: hanya baris dengan `verifiedAtMs != null` yang dihitung.
  *   Fixture di bawah menandai barisnya terverifikasi secara default
  *   (skenario "sudah diverifikasi"); jalur belum-diverifikasi diuji di
@@ -101,6 +102,7 @@ class StreakFakeClockTest {
         zone: TimeZone = wib,
         sampleCount: Int = 5,
         verified: Boolean = true,
+        verifiedAtMs: Long? = null,
     ) {
         val ts = noonOf(dayEpoch, zone)
         db.snapshotDao().insert(
@@ -119,7 +121,7 @@ class StreakFakeClockTest {
                 // Poin #10: default fixture = terverifikasi (agar skenario #9 tetap
                 // mengukur gerbang streak, bukan status verifikasi). Kirim
                 // verified = false untuk menguji baris "belum terverifikasi".
-                verifiedAtMs = if (verified) ts else null,
+                verifiedAtMs = verifiedAtMs ?: if (verified) ts else null,
             ),
         )
     }
@@ -271,7 +273,7 @@ class StreakFakeClockTest {
     // ------------------------------------- manipulasi jam (kontrak #9 vs #10)
 
     @Test
-    fun fakeClockMaju2HariMenggeserHariIni_ikutClock() =
+    fun jamHPDimanipulasiMaju2Hari_streakTidakBertambah() =
         runTest {
             // Data aktif: hari D dan D-1. Clock di D → streak = 2.
             val base = epochOf(2026, Calendar.JUNE, 15, 12, 0, wib)
@@ -291,13 +293,29 @@ class StreakFakeClockTest {
             assertFalse(clock.isTrusted())
             assertEquals(0, stats.consecutiveActiveDays())
 
-            // Bila Time Travel / jam maju DAN ada data di hari baru tersebut,
-            // streak akan mengikuti clock (menambah) — anti-tamper penuh = #10
-            // dengan isTrusted + TrustedTimeProvider yang akan memblokir ini.
-            // Data kini D-1..D+2 = 4 hari beruntun; anti-tamper penuh = #10 (isTrusted).
-            insertActiveDay(dayD + 2, wib)
-            insertActiveDay(dayD + 1, wib)
-            assertEquals(4, stats.consecutiveActiveDays())
+            // Poin #10: siklus yang dicatat saat jam HP dimanipulasi DITOLAK
+            // (TrustedTimeMath.stampCycle) → streak TIDAK bertambah.
+            insertActiveDay(dayD + 2, wib, verifiedAtMs = CheckSnapshot.VERIFICATION_REJECTED)
+            insertActiveDay(dayD + 1, wib, verifiedAtMs = CheckSnapshot.VERIFICATION_REJECTED)
+            assertEquals(0, stats.consecutiveActiveDays())
+            assertEquals(0, stats.pendingVerificationDays())
+
+            // Jam dikembalikan ke D → streak kembali 2 (bukan 4).
+            clock.advanceDays(-2)
+            assertEquals(2, stats.consecutiveActiveDays())
+        }
+
+    @Test
+    fun barisDitolakTidakPernahDihitungKeStreak() =
+        runTest {
+            val now = epochOf(2026, Calendar.JUNE, 15, 12, 0, wib)
+            val today = localDayEpoch(now, wib)
+            insertActiveDay(today - 1, wib)
+            insertActiveDay(today, wib, verifiedAtMs = CheckSnapshot.VERIFICATION_REJECTED)
+
+            val stats = StatsRepository(db, FakeClock(now, wib, trusted = true))
+            // Hari ini ditolak → dihitung dari kemarin saja.
+            assertEquals(1, stats.consecutiveActiveDays())
         }
 
     @Test

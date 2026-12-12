@@ -17,8 +17,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Smartphone
@@ -63,7 +63,7 @@ import com.jagamata.app.ui.theme.Sunny
  *
  * Adegan "Pantau Jarak" dirender di atas dasar Coral dengan grup opacity 0.72
  * (persis komposit SVG desain), lalu bottom-sheet putih r32 berisi Kiko,
- * judul, subjudul, dan CTA "Aku Mundur!". Atas sheet â‰ˆ54% tinggi layar
+ * judul, subjudul, dan CTA "Aku Mundur!". Atas sheet ≈54% tinggi layar
  * (persis desain) sehingga pill status di bawah gauge tertutup penuh.
  *
  * Dipakai sebagai rute PERINGATAN dan overlay layar-penuh; [title]/[subtitle]
@@ -176,7 +176,8 @@ private fun PantauJarakScene() {
             Text(
                 text = stringResource(R.string.per_status_badge),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onBackground,
+                // Latar Coral tetap di mode gelap → onError (Ink/navy), bukan onBackground.
+                color = MaterialTheme.colorScheme.onError,
             )
         }
 
@@ -418,7 +419,7 @@ private fun PantauJarakScene() {
                     size = arcSize,
                     style = stroke,
                 )
-                // penanda gelap di segmen merah (Î¸=210° pada busur)
+                // penanda gelap di segmen merah (θ=210° pada busur)
                 val knob = Offset(63.9.dp.toPx(), 75.dp.toPx())
                 drawCircle(surfaceColor, radius = 13.dp.toPx(), center = knob)
                 drawCircle(
@@ -483,7 +484,7 @@ private fun PantauJarakScene() {
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        Icons.Filled.KeyboardArrowRight,
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         null,
                         tint = MaterialTheme.colorScheme.surface,
                         modifier = Modifier.size(26.dp),

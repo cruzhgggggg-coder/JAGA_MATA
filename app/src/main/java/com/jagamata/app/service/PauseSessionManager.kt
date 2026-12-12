@@ -4,6 +4,7 @@ import android.os.SystemClock
 import android.util.Log
 import com.jagamata.app.data.PausePersistedState
 import com.jagamata.app.data.SettingsRepository
+import com.jagamata.app.data.appClock
 import com.jagamata.app.data.entity.ViolationLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -115,7 +116,8 @@ class PauseSessionManager(
     private val notifyParent: () -> Unit,
     private val stopMonitoring: (pausedUntilEpochMs: Long?) -> Unit,
     private val startMonitoring: () -> Unit,
-    private val clock: () -> Long = { System.currentTimeMillis() },
+    // Poin #3/#10: epoch jeda (tampilan "sampai HH:mm" + log) dari jam tepercaya.
+    private val clock: () -> Long = { appClock().now() },
     private val autoResumeDelayMs: Long = AUTO_RESUME_DELAY_MS,
     private val stateStore: PauseStateStore = InMemoryPauseStateStore(),
 ) {
@@ -133,7 +135,7 @@ class PauseSessionManager(
         recordPause(
             ViolationLog(
                 timestampMs = clock(),
-                type = TYPE_PAUSED_BY_CHILD,
+                type = TYPE_PAUSED_BY_PARENT,
                 distanceCm = null,
                 lux = null,
                 pitchDeg = null,
@@ -162,7 +164,10 @@ class PauseSessionManager(
                 delay(delayMs)
                 Log.d(TAG, "Auto-resume triggered after ${delayMs}ms pause window")
                 stateStore.clear()
-                startMonitoring()
+                // startMonitoring bisa melempar (mis. FGS dari latar di Android 12+);
+                // jangan biarkan exception membunuh proses.
+                runCatching { startMonitoring() }
+                    .onFailure { Log.w(TAG, "Auto-resume gagal: ${it.message}") }
             }
     }
 
@@ -176,7 +181,13 @@ class PauseSessionManager(
 
     companion object {
         private const val TAG = "PauseSession"
+
+        /** Data lama (sebelum poin #3): jeda dari layar anak — tidak lagi dipicu. */
         const val TYPE_PAUSED_BY_CHILD = "PAUSED_BY_CHILD"
+
+        /** Poin #3: jeda hanya dari Dashboard orang tua (di balik PIN). */
+        const val TYPE_PAUSED_BY_PARENT = "PAUSED_BY_PARENT"
+
         const val AUTO_RESUME_DELAY_MS = 5 * 60_000L
 
         /**
@@ -187,5 +198,16 @@ class PauseSessionManager(
             monitoringDesired: Boolean,
             pauseActive: Boolean,
         ): Boolean = monitoringDesired && !pauseActive
+
+        /**
+         * Waktu selesai jeda untuk teks notifikasi "dijeda sampai HH:mm" (poin #3, murni).
+         * Dipakai BootReceiver untuk memasang ulang notifikasi jeda setelah reboot
+         * (notifikasi hilang saat HP mati). null = "sampai dilanjutkan manual".
+         */
+        fun pausedUntilEpochMs(
+            manual: Boolean,
+            remainingMs: Long?,
+            nowEpochMs: Long,
+        ): Long? = if (manual || remainingMs == null) null else nowEpochMs + remainingMs.coerceAtLeast(0L)
     }
 }

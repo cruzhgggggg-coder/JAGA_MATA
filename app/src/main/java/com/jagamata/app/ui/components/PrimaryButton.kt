@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.jagamata.app.ui.theme.readableContentOn
 
 /**
  * CTA utama desain: tinggi 56, radius 28, label Nunito Bold 16 (style Button).
@@ -22,7 +23,8 @@ fun PrimaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.onBackground,
-    contentColor: Color = MaterialTheme.colorScheme.surface,
+    // Poin #5: default terbaca untuk latar apa pun (tinta terbalik di dark, Ink di Coral/Mint).
+    contentColor: Color = readableContentOn(containerColor),
     enabled: Boolean = true,
 ) {
     Button(

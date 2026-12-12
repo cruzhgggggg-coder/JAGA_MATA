@@ -17,7 +17,7 @@ import java.util.TimeZone
  */
 class StatsRepository(
     private val database: AppDatabase,
-    private val clock: AppClock = SystemAppClock(),
+    private val clock: AppClock = appClock(),
 ) {
     private val zone: TimeZone
         get() = clock.zone()
@@ -105,14 +105,15 @@ class StatsRepository(
 
     /**
      * Streak hari berturut-turut dengan ≥1 siklus valid (`sampleCount > 0`)
-     * DAN terverifikasi (`verifiedAtMs != null`) (M9 + poin #10). Berakhir di
+     * DAN terverifikasi ([CheckSnapshot.isVerified]) (M9 + poin #10). Berakhir di
      * hari ini; bila hari ini belum ada data, streak dihitung dari kemarin
      * (hari belum selesai — streak tidak putus di pagi hari).
      * Mundur maksimal 30 hari (retensi data).
      *
      * Kontrak #9/#10: "hari ini" = [AppClock.now] yang diinjeksi (waktu tepercaya
      * bila [TrustedTimeProvider] aktif). Hari offline masuk DB tanpa verifikasi
-     * dan TIDAK dihitung sampai diverifikasi (sync NTP / insert saat trusted).
+     * dan TIDAK dihitung sampai diverifikasi (sync NTP / insert saat trusted);
+     * baris yang DITOLAK (jam HP dimanipulasi / beda boot) tidak pernah dihitung.
      */
     suspend fun consecutiveActiveDays(nowMs: Long = clock.now()): Int {
         val today = localDayEpoch(nowMs, zone)
@@ -120,7 +121,7 @@ class StatsRepository(
         val rows = database.snapshotDao().getSince(localDayStartMs(earliest, zone))
         val active =
             rows
-                .filter { it.sampleCount > 0 && it.verifiedAtMs != null }
+                .filter { it.sampleCount > 0 && it.isVerified }
                 .map { localDayEpoch(it.timestampMs, zone) }
                 .toSet()
         var day = if (today in active) today else today - 1

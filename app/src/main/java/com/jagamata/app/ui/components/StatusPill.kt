@@ -13,17 +13,20 @@ import androidx.compose.ui.unit.dp
 import com.jagamata.app.ui.theme.ZoneDanger
 import com.jagamata.app.ui.theme.ZoneSafe
 import com.jagamata.app.ui.theme.ZoneWarn
+import com.jagamata.app.ui.theme.readableContentOn
 
 /**
  * Chip status zona desain: tinggi 22, radius 11, label Nunito Bold 11.
  * Aman #5FD4A7 · Waspada #FFD166 · Bahaya #FF7B6B.
+ * Poin #5: latar zona tetap terang di mode gelap → teks default [readableContentOn]
+ * (Ink), bukan `onBackground` yang menjadi putih.
  */
 @Composable
 fun ZoneChip(
     text: String,
     containerColor: Color,
     modifier: Modifier = Modifier,
-    textColor: Color = MaterialTheme.colorScheme.onBackground,
+    textColor: Color = readableContentOn(containerColor),
 ) {
     Text(
         text = text,
@@ -45,7 +48,7 @@ fun StatusPill(
     text: String,
     containerColor: Color,
     modifier: Modifier = Modifier,
-    textColor: Color = MaterialTheme.colorScheme.onBackground,
+    textColor: Color = readableContentOn(containerColor),
     style: TextStyle = MaterialTheme.typography.bodySmall,
 ) {
     Text(

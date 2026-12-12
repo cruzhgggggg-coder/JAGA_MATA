@@ -266,3 +266,44 @@ Gate akhir: `testDebugUnitTest ktlintCheck detekt assembleDebug` → **269 test 
 | **#5** | Belum ada mode gelap; warna hardcoded | `Theme.kt` (DarkColors), `SettingsRepository` (themeMode), `SettingsScreen` (dialog Tema), sweep 33 file → `colorScheme.*`, `values-night/colors.xml` | Pengaturan → Tema → Gelap/Terang/Ikuti Sistem; overlay warning ikut redup di mode gelap; Kiko tetap terbaca |
 
 **Catatan lintasan teknis:** 28 file Kotlin sempat ter-BOM UTF-8 (menyebabkan 98 false-positive detekt FunctionNaming) → dibersihkan; 3 pemanggilan `Surface(...)` rusak akibat sweep diganti `MaterialTheme.colorScheme.surface(...)` → dikembalikan.
+
+### Audit ulang 11 poin — 11 Des 2026
+
+Gate: `testDebugUnitTest ktlintCheck detekt assembleDebug` → **282 test lulus, 0 gagal; ktlint/detekt bersih; build sukses**. Folder kerja bukan repo git → perubahan belum di-commit.
+
+| # | Temuan audit | File diubah | Cara verifikasi manual |
+|---|---|---|---|
+| **#3** | Auto-resume jeda memanggil `startForegroundService` dari latar → Android 12+ melempar exception di coroutine (app crash); jeda juga tidak pernah selesai bila proses mati/HP restart sebelum aplikasi dibuka | `PauseResumeWorker.kt` (baru, WorkManager), `PauseSessionManager.kt`, `AppNav.kt`, `BootReceiver.kt`, `MainActivity.kt`, `DetectionForegroundService.kt`, `strings.xml` | Jeda 15 mnt → tutup app (swipe dari Recents) → setelah 15 mnt muncul notifikasi "Masa jeda selesai" → ketuk → pemantauan jalan lagi tanpa crash |
+| **#3** | Jeda dari Dashboard orang tua masih dicatat `PAUSED_BY_CHILD` | `PauseSessionManager.kt` (`TYPE_PAUSED_BY_PARENT`), `DashboardViewModel.kt` (hitung keduanya) | Jeda dari Dashboard → kartu "Sesi dijeda" bertambah |
+| **#6/#7** | Suara Kiko di overlay BLOCKED bunyi tiap ~9 dtk (tidak lewat aturan 1x/menit); BACK_TO_SAFE tanpa batas | `VoiceAlertGate.kt` (baru), `KikoVoiceHelper.kt` (sapaan pakai `appClock()`) | Tahan HP terlalu dekat 3 menit → Kiko bicara maks 3–4 kali |
+| **#1** | Pemetaan penyebab → teks banner diduplikasi di 2 tempat | `RiskReason.kt` (`warningTextRes`), `OverlayService.kt`, `AppWarningBanner.kt` | 41 cm + < 150 lux → banner "Ruangan terlalu gelap…" |
+| **#5** | Teks banner kuning, tombol Mint/Sunny memakai `onBackground` → putih di atas kuning/hijau di mode gelap; kotak medis Laporan Mingguan berlatar biru muda tetap | `AppWarningBanner.kt`, `SafeBanner.kt`, `WarningBanner.kt`, `DashboardScreen.kt`, `ChildProfileScreen.kt`, `WeeklyReportScreen.kt` | Mode Gelap → semua teks di banner/tombol berwarna terang tetap terbaca |
+| — | 14 file berisi teks rusak encoding ganda (mis. "Mulai terlalu dekat! âš ï¸" tampil di layar Pantau, "âœ“" di Privasi) | 14 file `ui/**` | Tab Pantau saat zona kuning → emoji ⚠️ tampil benar |
+| — | Teks hardcode Laporan Mingguan dipindah ke `strings.xml` | `WeeklyReportScreen.kt`, `strings.xml` | — |
+
+Test baru: `VoiceAlertGateTest`, `PauseResumeActionTest`, `RiskReasonTest.teks banner mengikuti penyebab prioritas`.
+
+Sisa utang: ±70 teks UI masih hardcode di `ChildProfileScreen`, `SettingsScreen`, `DashboardScreen`, `RewardsScreen`, `PantauLiveScreen`, `LockScreen` (belum dipindah ke `strings.xml`). Poin #6: file audio belum di-generate (developer yang memilih layanan & menjalankan `tools/generate_kiko_voice.py`).
+
+
+### Audit ulang iterasi 2 — 12 Des 2026
+
+Gate: `testDebugUnitTest ktlintCheck detekt assembleDebug` → **343 test lulus, 0 gagal; ktlint/detekt bersih; build sukses**.
+
+| # | Penyebab | File diubah | Cara verifikasi manual |
+|---|---|---|---|
+| **#1** | Zona kuning state machine (ambang+20) ≠ Pantau (ambang+15) → WARNING tanpa penyebab memakai teks jarak; overlay di bawah status bar | `RiskReason.kt` (`CAUTION_ZONE_MARGIN_CM`, `bannerReason`), `OverlayService.kt`, `AppWarningBanner.kt`, `DetectionForegroundService.kt` | 41 cm + < 150 lux → banner cahaya; semua aman → tidak ada banner; judul halaman tidak tertutup |
+| **#2** | Relock tidak lewat listener NavController; relock salah saat ganti konfigurasi | `AppNav.kt`, `ParentGate.kt`, `ParentSession.kt`, `MainActivity.kt` | Unlock → Beranda → Dashboard minta PIN; ganti tema sistem di halaman ortu → tidak minta PIN |
+| **#3** | Jam jeda pakai jam HP; notif jeda hilang setelah reboot; notif info jeda ikut ter-cancel | `PauseSessionManager.kt`, `BootReceiver.kt`, `NotificationHelper.kt` (`NOTIF_ID_PAUSE_INFO`), `AppNav.kt` | Jeda 15 mnt → restart HP → notif "dijeda sampai HH:mm" muncul lagi |
+| **#4** | Chip "Waktu main" menyalin status jarak | `BerandaScreen.kt`, `DailyStatsScreen.kt` | Waktu main ≥ 80% batas → chip waspada |
+| **#5** | Kontras dark/light < AA; peran M3 kosong; overlay tidak ikut tema | `Theme.kt`, `Color.kt`, `AppThemeContext.kt`, `values-night/*`, 15+ layar | Ganti Tema Terang/Gelap → semua teks terbaca |
+| **#6** | Stream suara salah, audio focus tidak dilepas, senyap/DND tidak dihormati | `KikoVoicePlayer.kt`, `KikoVoiceHelper.kt`, `tools/*`, README | Mode senyap → Kiko diam; musik lain kembali normal setelah Kiko bicara |
+| **#7** | Throttle ganda 60+180 dtk; reshow WARNING 4 dtk | `AlertScheduler.kt`, `OverlayService.kt`, `NotificationHelper.kt`, `VoiceAlertGate.kt` | Risiko 3 menit → banner 3–4× masing-masing 5 dtk |
+| **#8** | Overlay BLOCKED pakai ikon launcher | `overlay_alert.xml`, `OverlayService.kt`, `PantauLiveScreen.kt` | Terlalu dekat → overlay menampilkan Kiko pegang penggaris |
+| **#9** | Default clock masih jam HP; test manipulasi salah | `StatsRepository.kt`, `DashboardViewModel.kt`, `DailyRollupWorker.kt`, `StreakFakeClockTest.kt`, `docs/UJI_STREAK.md` | Ikuti `docs/UJI_STREAK.md` |
+| **#10** | Konfirmasi hari offline massal bisa dicurangi | DB v3 (`CheckSnapshot`, `MIGRATION_2_3`), `TrustedTimeProvider.kt`, `TimeSyncWorker.kt` | Offline + mundurkan jam → hari itu tidak menambah streak |
+| **#11** | Jam dibaca sekali; rotasi jalan saat layar tak terlihat; animasi tak hormati setelan sistem | `KikoMood.kt`, `BerandaScreen.kt` | Beranda: ganti mood tiap 6–8 dtk; matikan animasi sistem → tetap ganti tanpa gerak |
+| — | ±185 teks hardcode | `strings_hardcode_moved.xml` + 11 file | — |
+
+Insiden: 6 file `.kt` sempat terhapus isinya oleh skrip sesi Antigravity (11 Des 21:02) → dipulihkan, build + test hijau.
+Folder kerja bukan repo git → belum ada commit per poin.

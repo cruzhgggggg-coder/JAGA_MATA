@@ -1,5 +1,8 @@
 package com.jagamata.app.service
 
+import androidx.annotation.StringRes
+import com.jagamata.app.R
+
 /**
  * Event suara Kiko (poin #6) — dipakai [KikoVoicePlayer] untuk memilih klip
  * pra-rekam di `res/raw` (`kiko_<event>_<n>`) atau teks cadangan TTS.
@@ -83,22 +86,24 @@ enum class KikoVoiceEvent {
         }
 
         /**
-         * Teks cadangan TTS (engine bawaan) bila klip pra-rekam belum ada.
-         * Gaya ramah anak, selaras dengan strings.xml Kiko.
+         * Resource teks cadangan TTS (engine bawaan) bila klip pra-rekam belum ada.
+         * Gaya ramah anak; isi = variasi 1 di `tools/kiko_lines.csv`
+         * (`strings_alerts_extra.xml`). Murni → bisa diuji tanpa Context.
          */
-        fun fallbackSpeakText(event: KikoVoiceEvent): String =
+        @StringRes
+        fun fallbackSpeakTextRes(event: KikoVoiceEvent): Int =
             when (event) {
-                TOO_CLOSE -> "Ups! Mundur sedikit yuk, layarnya terlalu dekat dengan matamu!"
-                BACK_TO_SAFE -> "Nah, pintar! Jaraknya sudah aman lagi."
-                LOW_LIGHT -> "Wah, ruangannya agak redup nih! Nyalakan lampu yang terang ya!"
-                BAD_POSTURE -> "Duduk tegak ya, jangan terlalu menunduk!"
-                BREAK_START -> "Hebat! Sudah waktunya istirahat. Lihat benda yang jauh sebentar ya!"
-                BREAK_END -> "Selesai istirahatnya! Yuk lanjut aktivitas dengan semangat."
-                STREAK_REWARD -> "Wah, streak-mu bertambah lagi! Kiko bangga padamu, hebat!"
-                GREETING_MORNING -> "Selamat pagi! Kiko siap jaga matamu hari ini, ya!"
-                GREETING_NOON -> "Selamat siang! Jangan lupa jaga jaraknya ya."
-                GREETING_EVENING -> "Selamat sore! Matamu sudah lelah seharian, istirahat sebentar ya."
-                GREETING_NIGHT -> "Selamat malam! Sudah waktunya istirahat, matamu butuh tidur."
+                TOO_CLOSE -> R.string.alert_x_voice_too_close
+                BACK_TO_SAFE -> R.string.alert_x_voice_back_to_safe
+                LOW_LIGHT -> R.string.alert_x_voice_low_light
+                BAD_POSTURE -> R.string.alert_x_voice_bad_posture
+                BREAK_START -> R.string.alert_x_voice_break_start
+                BREAK_END -> R.string.alert_x_voice_break_end
+                STREAK_REWARD -> R.string.alert_x_voice_streak_reward
+                GREETING_MORNING -> R.string.alert_x_voice_greeting_morning
+                GREETING_NOON -> R.string.alert_x_voice_greeting_noon
+                GREETING_EVENING -> R.string.alert_x_voice_greeting_evening
+                GREETING_NIGHT -> R.string.alert_x_voice_greeting_night
             }
 
         /**

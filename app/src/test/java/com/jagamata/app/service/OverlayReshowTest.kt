@@ -1,6 +1,7 @@
 package com.jagamata.app.service
 
 import com.jagamata.app.detection.RiskLevel
+import com.jagamata.app.detection.RiskReason
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -122,5 +123,31 @@ class OverlayReshowTest {
                 quietUntilMs = quietUntil,
             ),
         )
+    }
+
+    @Test
+    fun `WARNING tidak lagi memakai re-show 4 detik`() {
+        // Poin #7: WARNING dijadwalkan AlertScheduler (60 dtk), bukan shouldResendIntent.
+        assertFalse(
+            OverlayService.shouldResendIntent(
+                prev = RiskLevel.WARNING,
+                level = RiskLevel.WARNING,
+                overlayShowing = false,
+                nowMs = 600_000L,
+                lastSendAtMs = 0L,
+                quietUntilMs = 0L,
+            ),
+        )
+    }
+
+    @Test
+    fun `slot WARNING tidak diklaim tanpa penyebab atau saat cooldown tutup`() {
+        // Zona hijau saat hysteresis (reason null) → tidak ada banner baru.
+        assertFalse(OverlayService.shouldClaimWarningSlot(null, 10_000L, 0L, 0L))
+        assertTrue(OverlayService.shouldClaimWarningSlot(RiskReason.LOW_LIGHT, 10_000L, 0L, 0L))
+        // Masih dalam jeda setelah tombol tutup → jangan buang slot 1 menit.
+        assertFalse(OverlayService.shouldClaimWarningSlot(RiskReason.DISTANCE, 10_000L, 12_000L, 0L))
+        assertFalse(OverlayService.shouldClaimWarningSlot(RiskReason.DISTANCE, 10_000L, 0L, 18_000L))
+        assertTrue(OverlayService.shouldClaimWarningSlot(RiskReason.DISTANCE, 18_000L, 12_000L, 18_000L))
     }
 }

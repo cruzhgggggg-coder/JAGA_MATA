@@ -23,9 +23,28 @@ data class CheckSnapshot(
     val violations: String,
     val dayEpoch: Long,
     /**
-     * Poin #10: epoch ms saat siklus diverifikasi waktu tepercaya;
-     * null = belum terverifikasi (offline / jam tidak tepercaya / tamper).
-     * Hanya baris dengan `verifiedAtMs != null` yang dihitung ke streak.
+     * Poin #10: status verifikasi waktu tepercaya.
+     * - `> 0`  = epoch ms saat siklus diverifikasi (dihitung ke streak/hadiah).
+     * - `null` = belum terverifikasi (offline / anchor belum ada) — menunggu sync.
+     * - [VERIFICATION_REJECTED] = ditolak (jam HP dimanipulasi / tidak bisa
+     *   dikonfirmasi karena reboot) — tidak pernah dihitung ke streak.
      */
     val verifiedAtMs: Long? = null,
-)
+    /**
+     * Poin #10: `SystemClock.elapsedRealtime()` saat siklus dicatat — dipakai
+     * untuk mengonfirmasi tanggal siklus offline setelah sync (anchor pada boot
+     * yang sama). null = baris lama (sebelum skema v3).
+     */
+    val elapsedRealtimeMs: Long? = null,
+    /** Poin #10: `Settings.Global.BOOT_COUNT` saat siklus dicatat; null = baris lama. */
+    val bootCount: Int? = null,
+) {
+    /** true bila baris terverifikasi waktu tepercaya (boleh dihitung ke streak/hadiah). */
+    val isVerified: Boolean
+        get() = (verifiedAtMs ?: 0L) > 0L
+
+    companion object {
+        /** Penanda baris yang ditolak verifikasi waktu (poin #10). */
+        const val VERIFICATION_REJECTED: Long = -1L
+    }
+}

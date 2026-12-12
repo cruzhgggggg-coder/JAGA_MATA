@@ -3,6 +3,7 @@ package com.jagamata.app.ui.navigation
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
@@ -13,6 +14,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.compose.NavHost
@@ -28,6 +30,7 @@ import com.jagamata.app.data.SettingsRepository
 import com.jagamata.app.data.appClock
 import com.jagamata.app.service.DetectionForegroundService
 import com.jagamata.app.service.NotificationHelper
+import com.jagamata.app.service.PauseResumeWorker
 import com.jagamata.app.service.PauseSessionManager
 import com.jagamata.app.service.SettingsPauseStateStore
 import com.jagamata.app.ui.child.AlarmBlocked
@@ -112,16 +115,20 @@ private fun ParentRouteGuard(
     val currentEntry by navController.currentBackStackEntryAsState()
     val route = currentEntry?.destination?.route
 
-    // POINT 2: lacak rute sebelumnya — saat transisi dari area ortu ke rute anak,
-    // kunci sesi orang tua (logika murni: ParentGate.shouldLockOnDestinationChange).
-    var previousRoute by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(route) {
-        val to = route ?: return@LaunchedEffect
-        val from = previousRoute
-        previousRoute = to
-        if (from != null && ParentGate.shouldLockOnDestinationChange(from, to)) {
-            ParentSession.lock()
-        }
+    // POINT 2: listener perubahan destination NavController — setiap transisi
+    // (termasuk yang terjadi beruntun di satu frame) dievaluasi; meninggalkan
+    // area ortu menuju rute anak mengunci sesi orang tua
+    // (logika murni: ParentGate.shouldLockOnDestinationChange).
+    DisposableEffect(navController) {
+        var previousRoute: String? = null
+        val listener =
+            NavController.OnDestinationChangedListener { _, destination, _ ->
+                val to = destination.route ?: return@OnDestinationChangedListener
+                ParentSession.onDestinationChanged(previousRoute, to)
+                previousRoute = to
+            }
+        navController.addOnDestinationChangedListener(listener)
+        onDispose { navController.removeOnDestinationChangedListener(listener) }
     }
 
     LaunchedEffect(route, unlocked) {
@@ -171,14 +178,26 @@ fun AppNav(
                         appContext.getString(R.string.pause_notify_title),
                         appContext.getString(R.string.pause_notify_body),
                         isCrucial = false,
+                        notificationId = NotificationHelper.NOTIF_ID_PAUSE_INFO,
                     )
                 },
                 // T5/poin #3: jeda = service berhenti sementara (monitoringDesired
                 // tetap true) + notifikasi jeda dengan sisa waktu (jam tepercaya).
                 stopMonitoring = { untilEpoch ->
                     DetectionForegroundService.pauseMonitoring(appContext, untilEpoch)
+                    // Auto-resume tahan proses mati/reboot (WorkManager); manual → tanpa timer.
+                    if (untilEpoch != null) {
+                        PauseResumeWorker.schedule(appContext, untilEpoch - appClock().now())
+                    } else {
+                        PauseResumeWorker.cancel(appContext)
+                    }
                 },
-                startMonitoring = { DetectionForegroundService.start(appContext) },
+                // Start FGS dari latar dilarang di Android 12+ → resumeNow memilih
+                // start langsung (app di depan) atau notifikasi "masa jeda selesai".
+                startMonitoring = {
+                    PauseResumeWorker.cancel(appContext)
+                    PauseResumeWorker.resumeNow(appContext)
+                },
                 clock = { appClock().now() },
                 stateStore = SettingsPauseStateStore(SettingsRepository(appContext)),
             )
@@ -401,7 +420,6 @@ fun AppNav(
         }
         composable(Routes.STATISTIK) {
             DailyStatsScreen(
-                onBack = { navController.popBackStack() },
                 onTab = { navController.openTab(it) },
             )
         }
@@ -501,6 +519,11 @@ fun AppNav(
                         navController.navigate(Routes.BERANDA) {
                             popUpTo(Routes.KUNCI) { inclusive = true }
                         }
+                    }
+                    // POINT 2: PIN tanpa tujuan ortu (mis. hanya "Lanjutkan" pemantauan)
+                    // yang mendarat di layar anak → sesi dikunci lagi.
+                    if (ParentGate.shouldLockAfterUnlock(target, navController.currentDestination?.route)) {
+                        ParentSession.lock()
                     }
                     if (shouldPause && DetectionForegroundService.isRunning.value) {
                         pauseDialogVisible = true

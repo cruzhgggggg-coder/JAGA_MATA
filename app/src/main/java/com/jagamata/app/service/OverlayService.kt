@@ -1,11 +1,13 @@
 package com.jagamata.app.service
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -13,14 +15,19 @@ import android.provider.Settings
 import android.util.Log
 import android.view.Gravity
 import android.view.View
+import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.app.NotificationManagerCompat
 import com.jagamata.app.JagaMataApp
 import com.jagamata.app.R
 import com.jagamata.app.detection.RiskLevel
 import com.jagamata.app.detection.RiskReason
+import com.jagamata.app.detection.warningTextRes
+import com.jagamata.app.ui.components.kikoExpressionFor
+import com.jagamata.app.ui.theme.withAppThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.concurrent.atomic.AtomicReference
@@ -29,13 +36,16 @@ import java.util.concurrent.atomic.AtomicReference
  * Overlay peringatan (PRD §2.12, US-05, DEV-16).
  *
  * - BLOCKED: Layar penuh peringatan + haptic 200 ms + tombol "Tutup" + auto-dismiss 5 detik.
- *   Aturan sendiri (re-show 4 dtk, regresi K1) — TIDAK lewat [AlertScheduler].
- * - WARNING: tampil maksimal 1x per 60 dtk selama 5 dtk ([AlertScheduler]).
- *   Saat aplikasi di depan (poin #1): TIDAK memakai system overlay — state
- *   [bannerState] dikoleksi MainActivity dan ditampilkan sebagai banner in-app
- *   yang mendorong konten ke bawah. Saat di latar/layar lain: overlay atas 56dp
- *   dengan teks sesuai penyebab [RiskReason].
+ *   Aturan sendiri (re-show [BLOCKED_RESHOW_MS], regresi K1) — TIDAK lewat [AlertScheduler].
+ * - WARNING: tampil maksimal 1x per [AlertScheduler.ALERT_INTERVAL_MS] selama
+ *   [AlertScheduler.BANNER_DISPLAY_MS] — satu-satunya jadwal (banner + suara +
+ *   notifikasi fallback). Saat aplikasi di depan (poin #1): TIDAK memakai system
+ *   overlay — state [bannerState] dikoleksi MainActivity dan ditampilkan sebagai
+ *   banner in-app yang mendorong konten ke bawah. Saat anak di aplikasi lain:
+ *   overlay atas 56dp di BAWAH status bar (offset window insets), teks sesuai
+ *   penyebab [RiskReason]. Tanpa izin overlay → notifikasi status bar (fallback).
  * - OK: overlay ditutup, banner in-app disembunyikan, NOTIF_ID_ALERT dibatalkan.
+ * - Jeda pemantauan (poin #3): tidak ada banner/notifikasi/suara.
  */
 class OverlayService : android.app.Service() {
     private var windowManager: WindowManager? = null
@@ -91,8 +101,11 @@ class OverlayService : android.app.Service() {
             hideInAppBanner()
             // Poin #1: semua penyebab aman (lewat hysteresis) → notifikasi alert ikut hilang.
             runCatching { NotificationManagerCompat.from(this).cancel(NotificationHelper.NOTIF_ID_ALERT) }
-            if (prevLevel == RiskLevel.BLOCKED || prevLevel == RiskLevel.WARNING) {
-                // Poin #6: kembali aman → BACK_TO_SAFE (boleh tanpa banner).
+            // Poin #6: kembali aman → BACK_TO_SAFE — hanya bila pemantauan masih
+            // berjalan (OK dari onDestroy saat stop/jeda tidak boleh bersuara dan
+            // tidak boleh menghidupkan lagi TTS yang baru saja di-shutdown).
+            val wasAlerting = prevLevel == RiskLevel.BLOCKED || prevLevel == RiskLevel.WARNING
+            if (wasAlerting && DetectionForegroundService.isRunning.value) {
                 KikoVoiceHelper.speakSafe(this)
             }
             return
@@ -104,7 +117,7 @@ class OverlayService : android.app.Service() {
             return
         }
 
-        val now = System.currentTimeMillis()
+        val now = SystemClock.elapsedRealtime()
         // Cooldown hanya berlaku setelah dismiss MANUAL (tombol tutup). Auto-dismiss tidak
         // boleh mengarminginya, dan level BLOCKED tidak pernah ditekan — keselamatan anak.
         if (level != RiskLevel.BLOCKED && now < userDismissedUntilMs) {
@@ -128,23 +141,20 @@ class OverlayService : android.app.Service() {
 
         if (!canDrawOverlays()) {
             Log.w(TAG, "Izin overlay tidak ada — fallback notifikasi")
-            val isCrucial = level == RiskLevel.BLOCKED
-            val (title, body) =
-                when (level) {
-                    RiskLevel.BLOCKED ->
-                        "JagaMata: Jarak Terlalu Dekat! ✋" to "Jarak matamu terlalu dekat dengan layar. Ayo mundur sedikit ya!"
-                    RiskLevel.WARNING ->
-                        "JagaMata: Peringatan Kesehatan Mata 💡" to warningText(reason)
-                    RiskLevel.OK -> return
-                }
-            NotificationHelper.throttledAlert(
-                this,
-                title,
-                body,
-                isCrucial = isCrucial,
-                // Poin #7: fallback WARNING ikut interval scheduler yang sama (60 dtk).
-                windowMs = if (level == RiskLevel.WARNING) AlertScheduler.ALERT_INTERVAL_MS else null,
-            )
+            currentLevel = level
+            if (level == RiskLevel.WARNING) {
+                // Poin #7: slot sudah diputuskan AlertScheduler di requestLevel
+                // (1x/menit) → kirim langsung, tanpa jendela throttle kedua.
+                NotificationHelper.postAlert(this, getString(R.string.alert_x_warning_notif_title), warningText(reason))
+            } else {
+                // BLOCKED: aturan sendiri (throttle crucial, jendela yang sama).
+                NotificationHelper.throttledAlert(
+                    this,
+                    getString(R.string.alert_x_blocked_notif_title),
+                    getString(R.string.alert_x_blocked_notif_body),
+                    isCrucial = true,
+                )
+            }
             return
         }
 
@@ -154,17 +164,24 @@ class OverlayService : android.app.Service() {
 
     private fun canDrawOverlays(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(this)
 
+    /** Tinggi status bar (+cutout) dalam px — window insets di API 30+, dimen sistem di bawahnya. */
+    @SuppressLint("DiscouragedApi", "InternalInsetResource")
+    private fun statusBarHeightPx(): Int {
+        val wm = windowManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && wm != null) {
+            val insets =
+                wm.currentWindowMetrics.windowInsets.getInsetsIgnoringVisibility(
+                    WindowInsets.Type.statusBars() or WindowInsets.Type.displayCutout(),
+                )
+            return insets.top
+        }
+        val resId = resources.getIdentifier("status_bar_height", "dimen", "android")
+        return if (resId > 0) resources.getDimensionPixelSize(resId) else 0
+    }
+
     /** Teks banner WARNING sesuai penyebab (poin #1); DISTANCE/null → teks jarak + ambang aktif. */
     private fun warningText(reason: RiskReason?): String =
-        when (reason) {
-            RiskReason.LOW_LIGHT -> getString(R.string.risk_low_light)
-            RiskReason.POSTURE -> getString(R.string.risk_posture)
-            RiskReason.DISTANCE, null ->
-                getString(
-                    R.string.overlay_warning_text,
-                    DetectionForegroundService.activeThresholds.closeEnterCm.toInt(),
-                )
-        }
+        getString(warningTextRes(reason), DetectionForegroundService.activeThresholds.closeEnterCm.toInt())
 
     /** Banner in-app (poin #1): update state + sembunyi otomatis setelah 5 detik. */
     private fun showInAppBanner(reason: RiskReason?) {
@@ -196,7 +213,8 @@ class OverlayService : android.app.Service() {
         removeOverlay()
 
         val wm = windowManager ?: return
-        val inflater = android.view.LayoutInflater.from(this)
+        // Poin #5: values-night overlay ikut setelan tema aplikasi, bukan hanya sistem.
+        val inflater = android.view.LayoutInflater.from(withAppThemeMode())
         val type =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -224,7 +242,12 @@ class OverlayService : android.app.Service() {
                                 WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                             PixelFormat.TRANSLUCENT,
-                        ).apply { gravity = Gravity.TOP }
+                        ).apply {
+                            gravity = Gravity.TOP
+                            // Poin #1: offset setinggi status bar — banner tidak
+                            // menutupi status bar / tidak terpotong cutout kamera.
+                            y = statusBarHeightPx()
+                        }
                     v to p
                 }
                 RiskLevel.BLOCKED -> {
@@ -235,11 +258,20 @@ class OverlayService : android.app.Service() {
 
                     title?.text = getString(R.string.alarm_title)
                     subtitle?.text = getString(R.string.alarm_subtitle)
+                    // Poin #8: ekspresi Kiko dari pemetaan jarak yang sama dengan Pantau
+                    // (zona MERAH → Kiko memegang penggaris).
+                    val kiko = v.findViewById<ImageView>(R.id.overlay_kiko)
+                    val expression =
+                        kikoExpressionFor(
+                            DetectionForegroundService.latest.value?.distanceCm,
+                            DetectionForegroundService.activeThresholds.closeEnterCm,
+                        )
+                    kiko?.setImageResource(expression.res)
 
                     // Tombol tutup eksplisit agar HP TIDAK PERNAH terkunci
                     val dismissAction =
                         View.OnClickListener {
-                            userDismissedUntilMs = System.currentTimeMillis() + DISMISS_COOLDOWN_MS
+                            userDismissedUntilMs = SystemClock.elapsedRealtime() + DISMISS_COOLDOWN_MS
                             onManualDismiss()
                             removeOverlay()
                         }
@@ -277,7 +309,9 @@ class OverlayService : android.app.Service() {
                     removeOverlay()
                 }
             autoDismissRunnable = runnable
-            mainHandler.postDelayed(runnable, AUTO_DISMISS_TIMEOUT_MS)
+            // WARNING: lama tampil dari AlertScheduler (poin #7); BLOCKED: aturan sendiri.
+            val displayMs = if (level == RiskLevel.WARNING) AlertScheduler.BANNER_DISPLAY_MS else BLOCKED_AUTO_DISMISS_MS
+            mainHandler.postDelayed(runnable, displayMs)
         }.onFailure { Log.e(TAG, "Gagal menampilkan overlay: ${it.message}") }
     }
 
@@ -330,15 +364,17 @@ class OverlayService : android.app.Service() {
         private const val TAG = "OverlayService"
         private const val EXTRA_LEVEL = "level"
         private const val EXTRA_REASON = "reason"
-        private const val AUTO_DISMISS_TIMEOUT_MS = 5_000L
+
+        /** Auto-dismiss keselamatan sheet BLOCKED (aturan BLOCKED sendiri, bukan jadwal WARNING). */
+        private const val BLOCKED_AUTO_DISMISS_MS = 5_000L
         private const val DISMISS_COOLDOWN_MS = 8_000L
 
         /**
-         * Interval kirim ulang intent saat overlay sudah tidak tampil tapi level
-         * sama — kini hanya berlaku untuk BLOCKED (regresi K1). WARNING digantung
-         * ke [alertScheduler] (poin #7: 1x per menit).
+         * Interval kirim ulang intent BLOCKED saat sheet sudah tidak tampil tapi
+         * level sama (regresi K1). KHUSUS BLOCKED — WARNING hanya memakai
+         * [alertScheduler] (poin #7: konstanta jadwal di [AlertScheduler]).
          */
-        private const val LEVEL_RESHOW_MS = 4_000L
+        private const val BLOCKED_RESHOW_MS = 4_000L
 
         /** Jeda singkat setelah tombol tutup ditekan sebelum overlay boleh tampil lagi. */
         private const val DISMISS_QUIET_MS = 3_000L
@@ -388,14 +424,16 @@ class OverlayService : android.app.Service() {
             reason: RiskReason? = null,
         ) {
             val prev = lastLevel.getAndSet(level)
-            val nowMs = android.os.SystemClock.elapsedRealtime()
+            val nowMs = SystemClock.elapsedRealtime()
+            // Poin #3: selama jeda tidak ada banner/notifikasi/suara (OK tetap
+            // diteruskan supaya banner yang masih tampil langsung ditutup).
+            val paused = DetectionForegroundService.pausedSinceEpochMs.value > 0L
+            if (paused && level != RiskLevel.OK) return
 
             if (level == RiskLevel.WARNING) {
+                if (!shouldClaimWarningSlot(reason, nowMs, dismissQuietUntilMs, userDismissedUntilMs)) return
                 // Poin #7: WARNING hanya tampil saat AlertScheduler mengizinkan
-                // (pertama kali → tampil; re-show setelah 60 dtk). Jeda setelah
-                // dismiss manual dicek dulu supaya slot scheduler tidak terbuang
-                // saat applyLevel menolak karena cooldown.
-                if (nowMs < dismissQuietUntilMs) return
+                // (pertama kali → tampil; re-show setelah 60 dtk).
                 if (!alertScheduler.shouldShowBanner()) return
                 sendIntent(context, level, reason)
                 return
@@ -407,6 +445,20 @@ class OverlayService : android.app.Service() {
             }
             sendIntent(context, level, reason)
         }
+
+        /**
+         * Murni (unit test): boleh mengklaim slot [alertScheduler] untuk WARNING?
+         * - [reason] null = semua penyebab sudah aman tetapi state masih menunggu
+         *   hysteresis (mis. 41 cm zona hijau) → tidak ada banner baru (poin #1).
+         * - Masih dalam jeda/cooldown setelah tombol tutup → jangan buang slot
+         *   (applyLevel akan menolak, lalu banner terlewat 1 menit penuh).
+         */
+        internal fun shouldClaimWarningSlot(
+            reason: RiskReason?,
+            nowMs: Long,
+            quietUntilMs: Long,
+            dismissedUntilMs: Long,
+        ): Boolean = reason != null && nowMs >= quietUntilMs && nowMs >= dismissedUntilMs
 
         private fun sendIntent(
             context: Context,
@@ -442,10 +494,9 @@ class OverlayService : android.app.Service() {
             quietUntilMs: Long,
         ): Boolean {
             if (prev != level) return true
-            val reshowable = level == RiskLevel.BLOCKED || level == RiskLevel.WARNING
-            return reshowable &&
+            return level == RiskLevel.BLOCKED &&
                 !overlayShowing &&
-                nowMs - lastSendAtMs >= LEVEL_RESHOW_MS &&
+                nowMs - lastSendAtMs >= BLOCKED_RESHOW_MS &&
                 nowMs >= quietUntilMs
         }
 

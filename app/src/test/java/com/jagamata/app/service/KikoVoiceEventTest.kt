@@ -13,7 +13,7 @@ import kotlin.random.Random
  * - [KikoVoiceEvent.nextClipIndex]: tanpa repeat dua kali berturut;
  * - [KikoVoiceEvent.resourceName]: mapping event → nama resource;
  * - [KikoVoiceEvent.playbackMode]: resource tidak ada → mode TTS fallback;
- * - [KikoVoiceEvent.fallbackSpeakText]: semua event punya teks cadangan.
+ * - [KikoVoiceEvent.fallbackSpeakTextRes]: semua event punya teks cadangan (string resource).
  */
 class KikoVoiceEventTest {
     // ---------------------------------------------------------- nextClipIndex
@@ -136,11 +136,29 @@ class KikoVoiceEventTest {
     // ---------------------------------------------------------- fallback text
 
     @Test
-    fun `fallbackSpeakText tidak kosong untuk semua event`() {
-        for (event in KikoVoiceEvent.values()) {
-            val text = KikoVoiceEvent.fallbackSpeakText(event)
-            assertTrue("event $event tidak boleh kosong", text.isNotBlank())
-        }
+    fun `fallbackSpeakTextRes ada dan unik untuk semua event`() {
+        val ids = KikoVoiceEvent.values().map { KikoVoiceEvent.fallbackSpeakTextRes(it) }
+        ids.forEach { assertTrue("resource id harus valid", it != 0) }
+        assertEquals("tiap event punya teks sendiri", ids.size, ids.toSet().size)
+    }
+
+    @Test
+    fun `enum memuat 11 event sesuai spesifikasi`() {
+        val expected =
+            setOf(
+                "TOO_CLOSE",
+                "BACK_TO_SAFE",
+                "LOW_LIGHT",
+                "BAD_POSTURE",
+                "BREAK_START",
+                "BREAK_END",
+                "STREAK_REWARD",
+                "GREETING_MORNING",
+                "GREETING_NOON",
+                "GREETING_EVENING",
+                "GREETING_NIGHT",
+            )
+        assertEquals(expected, KikoVoiceEvent.values().map { it.name }.toSet())
     }
 
     // ---------------------------------------------------------- risk mapping

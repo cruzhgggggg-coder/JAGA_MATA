@@ -9,10 +9,14 @@ package com.jagamata.app.service
  *   pertama SELALU lolos; re-show hanya setelah interval penuh.
  * - [BANNER_DISPLAY_MS] (5 detik): lama banner tampil sebelum hilang sendiri.
  *
+ * Ini SATU-SATUNYA tempat konstanta jadwal peringatan: banner WARNING
+ * (overlay sistem / in-app), notifikasi fallback tanpa izin overlay, dan
+ * suara Kiko ([VoiceAlertGate]) semuanya memakai [ALERT_INTERVAL_MS] /
+ * [BANNER_DISPLAY_MS] dari sini.
+ *
  * Catatan: overlay BLOCKED TIDAK melewati scheduler ini — sheet layar penuh
- * memakai aturannya sendiri (re-show 4 detik via `shouldResendIntent`).
- * Suara Kiko (poin #6) akan memakai scheduler yang sama lewat hook di
- * OverlayService — satu "peringatan" = banner 5 dtk + suara bersamaan.
+ * memakai aturannya sendiri (re-show via `OverlayService.shouldResendIntent`).
+ * Satu "peringatan" WARNING = banner 5 dtk + suara Kiko bersamaan.
  */
 class AlertScheduler(
     private val now: () -> Long,
@@ -24,10 +28,15 @@ class AlertScheduler(
      * dari tampilan terakhir sudah >= [ALERT_INTERVAL_MS] (atau belum pernah
      * tampil); saat `true`, waktu tampilan dicatat sehingga panggilan berikutnya
      * dalam 60 detik selalu `false`.
+     *
+     * [toleranceMs] (>= 0) hanya untuk pengikut slot yang SUDAH diputuskan
+     * scheduler lain (suara Kiko yang ikut banner): selisih beberapa ms antara
+     * klaim banner dan klaim suara tidak boleh membuat suara terlewat 1 menit.
      */
-    fun shouldShowBanner(): Boolean {
+    @Synchronized
+    fun shouldShowBanner(toleranceMs: Long = 0L): Boolean {
         val t = now()
-        if (lastShownAtMs != NEVER_SHOWN && t - lastShownAtMs < ALERT_INTERVAL_MS) {
+        if (lastShownAtMs != NEVER_SHOWN && t - lastShownAtMs < ALERT_INTERVAL_MS - toleranceMs) {
             return false
         }
         lastShownAtMs = t
@@ -41,6 +50,7 @@ class AlertScheduler(
     fun lastShownMs(): Long = lastShownAtMs
 
     /** Kembali ke kondisi "belum pernah tampil" (dipakai test / reset sesi). */
+    @Synchronized
     fun reset() {
         lastShownAtMs = NEVER_SHOWN
     }

@@ -52,6 +52,7 @@ import com.jagamata.app.ui.theme.BlueTint
 import com.jagamata.app.ui.theme.BlueTintDeep
 import com.jagamata.app.ui.theme.Coral
 import com.jagamata.app.ui.theme.Primary
+import com.jagamata.app.ui.theme.readableContentOn
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -144,7 +145,7 @@ fun LockScreen(
             Text(
                 text = stringResource(R.string.s13_cancel),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = Primary,
+                color = MaterialTheme.colorScheme.primary,
                 modifier =
                     Modifier
                         .clip(RoundedCornerShape(8.dp))
@@ -172,16 +173,17 @@ fun LockScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Area Khusus Orang Tua",
+                        text = stringResource(R.string.hc_lock_area_title),
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
+                        // Gradien hero tetap terang di mode gelap → teks Ink tetap.
+                        color = readableContentOn(BlueTint),
                         fontWeight = FontWeight.Bold,
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Lindungi setelan & statistik dari anak",
+                        text = stringResource(R.string.hc_lock_area_desc),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
+                        color = readableContentOn(BlueTint).copy(alpha = 0.8f),
                     )
                 }
                 KikoImage(
@@ -194,7 +196,7 @@ fun LockScreen(
         Spacer(modifier = Modifier.height(20.dp))
 
         Text(
-            text = "Masukkan PIN Orang Tua",
+            text = stringResource(R.string.hc_lock_enter_pin),
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onBackground,
             fontWeight = FontWeight.Bold,
@@ -206,13 +208,13 @@ fun LockScreen(
                 lockedOut -> {
                     val remainingSec = lockSecondsLeft.coerceAtLeast(1)
                     if (remainingSec >= 90) {
-                        "Terlalu banyak percobaan. Coba lagi dalam ${(remainingSec + 59) / 60} menit."
+                        stringResource(R.string.hc_lock_locked_minutes, (remainingSec + 59) / 60)
                     } else {
-                        "Terlalu banyak percobaan. Coba lagi dalam $remainingSec detik."
+                        stringResource(R.string.hc_lock_locked_seconds, remainingSec)
                     }
                 }
-                isError -> "PIN salah! Sisa percobaan: ${(MAX_PIN_ATTEMPTS - failedAttempts).coerceAtLeast(0)}"
-                else -> "Masukkan PIN 4 digit orang tua Anda."
+                isError -> stringResource(R.string.hc_lock_wrong_pin, (MAX_PIN_ATTEMPTS - failedAttempts).coerceAtLeast(0))
+                else -> stringResource(R.string.hc_lock_hint)
             }
         Text(
             text = subtitleText,
@@ -332,7 +334,7 @@ private fun NumericKeypad(
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.Backspace,
-                                    contentDescription = "Hapus",
+                                    contentDescription = stringResource(R.string.hc_lock_cd_delete),
                                     tint = MaterialTheme.colorScheme.onBackground,
                                     modifier = Modifier.size(24.dp),
                                 )
@@ -371,5 +373,5 @@ private fun NumericKeypad(
 /** Ambang percobaan pertama sebelum lockout (dipakai untuk teks "sisa percobaan"). */
 private const val MAX_PIN_ATTEMPTS = 5
 
-/** Sisa durasi lockout (ms) â†’ waktu selesai dalam `SystemClock.elapsedRealtime()`. */
+/** Sisa durasi lockout (ms) → waktu selesai dalam `SystemClock.elapsedRealtime()`. */
 private fun lockoutEndFrom(remainingMs: Long): Long = if (remainingMs > 0L) SystemClock.elapsedRealtime() + remainingMs else 0L

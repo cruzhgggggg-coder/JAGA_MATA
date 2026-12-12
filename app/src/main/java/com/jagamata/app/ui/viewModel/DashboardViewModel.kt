@@ -13,6 +13,7 @@ import com.jagamata.app.data.localDaysEndingAt
 import com.jagamata.app.detection.CycleSummary
 import com.jagamata.app.detection.RiskLevel
 import com.jagamata.app.service.DetectionForegroundService
+import com.jagamata.app.service.PauseSessionManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -96,8 +97,11 @@ class DashboardViewModel(
         viewModelScope.launch {
             val now = clock.now()
             val weekly = stats.weeklyCounts(luxThresholdCm, now)
+            val todayStart = dayStartMs(now, clock.zone())
+            // Poin #3: jeda baru dicatat PAUSED_BY_PARENT; data lama PAUSED_BY_CHILD tetap terhitung.
             val pausedToday =
-                database.violationDao().countByTypeSince(TYPE_PAUSED_BY_CHILD, dayStartMs(now, clock.zone()))
+                database.violationDao().countByTypeSince(PauseSessionManager.TYPE_PAUSED_BY_PARENT, todayStart) +
+                    database.violationDao().countByTypeSince(PauseSessionManager.TYPE_PAUSED_BY_CHILD, todayStart)
             _uiState.value =
                 _uiState.value.copy(
                     weeklyCloseViolations = weekly.closeViolations,
@@ -112,19 +116,15 @@ class DashboardViewModel(
                 )
         }
     }
-
-    companion object {
-        private const val TYPE_PAUSED_BY_CHILD = "PAUSED_BY_CHILD"
-    }
 }
 
 /**
  * Awal hari kalender lokal (00:00.000) untuk [nowMs] — jendela hitungan "hari ini".
- * #9: [zone] diinjeksi (default zona sistem); test lama tanpa argumen tetap valid.
+ * #9/#10: default dari [appClock] (waktu tepercaya); test boleh menginjeksi keduanya.
  */
 internal fun dayStartMs(
-    nowMs: Long = System.currentTimeMillis(),
-    zone: TimeZone = TimeZone.getDefault(),
+    nowMs: Long = appClock().now(),
+    zone: TimeZone = appClock().zone(),
 ): Long {
     val cal = java.util.Calendar.getInstance(zone)
     cal.timeInMillis = nowMs

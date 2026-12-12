@@ -7,11 +7,14 @@
     android:orientation="vertical"
     android:padding="32dp">
 
+    <!-- Ekspresi diisi OverlayService lewat kikoExpressionFor (poin #8). -->
     <ImageView
+        android:id="@+id/overlay_kiko"
         android:layout_width="140dp"
         android:layout_height="140dp"
-        android:contentDescription="@string/app_name"
-        android:src="@drawable/ic_launcher_foreground" />
+        android:contentDescription="@string/alert_x_overlay_kiko_desc"
+        android:scaleType="fitCenter"
+        android:src="@drawable/kiko_fokus_penggaris" />
 
     <TextView
         android:id="@+id/overlay_title"
@@ -38,7 +41,7 @@
         android:layout_height="48dp"
         android:layout_marginTop="24dp"
         android:backgroundTint="@color/overlay_alert_btn_bg"
-        android:text="Saya Mengerti (Tutup)"
+        android:text="@string/alert_x_overlay_dismiss"
         android:textColor="@color/overlay_alert_btn_text"
         android:textSize="15sp"
         android:textStyle="bold" />

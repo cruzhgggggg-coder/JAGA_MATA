@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
+import com.jagamata.app.R
 import com.jagamata.app.data.entity.DailyStats
 import java.io.File
 import java.io.FileOutputStream
@@ -238,14 +239,14 @@ object ReportGenerator {
                 textSize = 20f
                 isFakeBoldText = true
             }
-        canvas.drawText("JagaMata — Laporan Kebiasaan Layar Anak", 30f, 45f, titlePaint)
+        canvas.drawText(context.getString(R.string.hc_pdf_title), 30f, 45f, titlePaint)
 
         val subtitlePaint =
             Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.parseColor("#E1EFFF")
                 textSize = 11f
             }
-        canvas.drawText("Ringkasan pemantauan jarak & pencahayaan layar (on-device)", 30f, 68f, subtitlePaint)
+        canvas.drawText(context.getString(R.string.hc_pdf_subtitle), 30f, 68f, subtitlePaint)
 
         // Info Anak Card
         val cardPaint =
@@ -274,21 +275,22 @@ object ReportGenerator {
                 textSize = 11f
             }
 
-        canvas.drawText("Nama Anak:", 45f, 135f, textBold)
-        canvas.drawText("$childName ($childAge Tahun)", 130f, 135f, textBody)
+        canvas.drawText(context.getString(R.string.hc_pdf_child_name_label), 45f, 135f, textBold)
+        canvas.drawText(context.getString(R.string.hc_pdf_child_name_value, childName, childAge), 130f, 135f, textBody)
 
-        canvas.drawText("Periode:", 45f, 155f, textBold)
-        canvas.drawText(summary.periodLabel.ifEmpty { "7 Hari Terakhir" }, 130f, 155f, textBody)
+        canvas.drawText(context.getString(R.string.hc_pdf_period_label), 45f, 155f, textBold)
+        val periodText = summary.periodLabel.ifEmpty { context.getString(R.string.hc_report_period_last_7_days) }
+        canvas.drawText(periodText, 130f, 155f, textBody)
 
-        canvas.drawText("Metode:", 320f, 135f, textBold)
-        canvas.drawText("Kamera Depan 5 FPS (On-Device)", 400f, 135f, textBody)
+        canvas.drawText(context.getString(R.string.hc_pdf_method_label), 320f, 135f, textBold)
+        canvas.drawText(context.getString(R.string.hc_pdf_method_value), 400f, 135f, textBody)
 
-        canvas.drawText("Ambang:", 320f, 155f, textBold)
+        canvas.drawText(context.getString(R.string.hc_pdf_threshold_label), 320f, 155f, textBold)
         canvas.drawText(thresholdLine(closeThresholdCm, luxThreshold), 400f, 155f, textBody)
 
         // Ringkasan Metrik
         var y = 220f
-        canvas.drawText("RINGKASAN PEMANTAUAN", 30f, y, textBold)
+        canvas.drawText(context.getString(R.string.hc_pdf_summary_heading), 30f, y, textBold)
         y += 15f
         val dividerPaint =
             Paint().apply {
@@ -303,14 +305,22 @@ object ReportGenerator {
         val kpiWidth = 125f
         val kpis =
             listOf(
-                Triple("Total Siklus", "${summary.totalCycles}", "#4A86E8"),
+                Triple(context.getString(R.string.hc_pdf_kpi_total_cycles), "${summary.totalCycles}", "#4A86E8"),
                 Triple(
-                    "Pelanggaran Jarak",
-                    "${summary.totalCloseViolations}x",
+                    context.getString(R.string.hc_pdf_kpi_close),
+                    context.getString(R.string.weekly_times_value, summary.totalCloseViolations),
                     if (summary.totalCloseViolations > 10) "#FF7B6B" else "#50C878",
                 ),
-                Triple("Menit Ruang Gelap", "${summary.totalDarkMinutes} mnt", if (summary.totalDarkMinutes > 30) "#FFD166" else "#50C878"),
-                Triple("Pelanggaran Postur", "${summary.totalPostureViolations}x", "#4A86E8"),
+                Triple(
+                    context.getString(R.string.hc_pdf_kpi_dark),
+                    context.getString(R.string.weekly_minutes_value, summary.totalDarkMinutes),
+                    if (summary.totalDarkMinutes > 30) "#FFD166" else "#50C878",
+                ),
+                Triple(
+                    context.getString(R.string.hc_pdf_kpi_posture),
+                    context.getString(R.string.weekly_times_value, summary.totalPostureViolations),
+                    "#4A86E8",
+                ),
             )
         for (i in kpis.indices) {
             val kpiLeft = 30f + i * (kpiWidth + 8f)
@@ -347,7 +357,7 @@ object ReportGenerator {
         }
 
         y += 85f
-        canvas.drawText("RINCIAN PEMANTAUAN HARIAN", 30f, y, textBold)
+        canvas.drawText(context.getString(R.string.hc_pdf_daily_heading), 30f, y, textBold)
         y += 15f
         canvas.drawLine(30f, y, 565f, y, dividerPaint)
         y += 20f
@@ -365,18 +375,18 @@ object ReportGenerator {
                 textSize = 10f
                 isFakeBoldText = true
             }
-        canvas.drawText("Hari / Tanggal", 40f, y + 15f, thText)
-        canvas.drawText("Total Sesi", 170f, y + 15f, thText)
-        canvas.drawText("Jarak < ${formatThreshold(closeThresholdCm)} cm", 270f, y + 15f, thText)
-        canvas.drawText("Ruang Gelap", 380f, y + 15f, thText)
-        canvas.drawText("Status Hari", 480f, y + 15f, thText)
+        canvas.drawText(context.getString(R.string.hc_pdf_th_day), 40f, y + 15f, thText)
+        canvas.drawText(context.getString(R.string.hc_pdf_th_sessions), 170f, y + 15f, thText)
+        canvas.drawText(context.getString(R.string.hc_pdf_th_close, formatThreshold(closeThresholdCm)), 270f, y + 15f, thText)
+        canvas.drawText(context.getString(R.string.hc_pdf_th_dark), 380f, y + 15f, thText)
+        canvas.drawText(context.getString(R.string.hc_pdf_th_status), 480f, y + 15f, thText)
 
         y += 25f
         val days = summary.perDay.take(7)
-        val dayNames = listOf("Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu")
+        val dayNames = context.resources.getStringArray(R.array.hc_pdf_day_names).toList()
         for (idx in 0 until 7) {
             val d = days.getOrNull(idx)
-            val dName = dayNames.getOrElse(idx) { "Hari ${idx + 1}" }
+            val dName = dayNames.getOrElse(idx) { context.getString(R.string.hc_pdf_day_fallback, idx + 1) }
             val rowBg = if (idx % 2 == 0) Color.WHITE else Color.parseColor("#F8FAFC")
             canvas.drawRect(30f, y, 565f, y + 20f, Paint().apply { color = rowBg })
 
@@ -386,12 +396,13 @@ object ReportGenerator {
                     textSize = 10f
                 }
             canvas.drawText(dName, 40f, y + 14f, rowText)
-            canvas.drawText("${d?.totalCycles ?: 0} siklus", 170f, y + 14f, rowText)
-            canvas.drawText("${d?.closeViolations ?: 0} kali", 270f, y + 14f, rowText)
-            canvas.drawText("${d?.darkMinutes ?: 0} menit", 380f, y + 14f, rowText)
+            canvas.drawText(context.getString(R.string.hc_pdf_cycles_value, d?.totalCycles ?: 0), 170f, y + 14f, rowText)
+            canvas.drawText(context.getString(R.string.hc_pdf_times_value, d?.closeViolations ?: 0), 270f, y + 14f, rowText)
+            canvas.drawText(context.getString(R.string.hc_minutes_int, d?.darkMinutes ?: 0), 380f, y + 14f, rowText)
 
-            val status = if ((d?.closeViolations ?: 0) > 5) "Perhatian" else "Aman"
-            val statusColor = if (status == "Aman") "#50C878" else "#FF7B6B"
+            val needsAttention = (d?.closeViolations ?: 0) > 5
+            val status = context.getString(if (needsAttention) R.string.hc_pdf_status_attention else R.string.zone_safe)
+            val statusColor = if (needsAttention) "#FF7B6B" else "#50C878"
             val statusPaint =
                 Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     color = Color.parseColor(statusColor)
@@ -405,7 +416,7 @@ object ReportGenerator {
         // Tips kebiasaan layar sehat — M13: tanpa klaim klinis, tanpa "p < 0.001",
         // tanpa tanda tangan dokter (laporan bukan dokumen medis).
         y += 30f
-        canvas.drawText("TIPS KEBIASAAN LAYAR SEHAT", 30f, y, textBold)
+        canvas.drawText(context.getString(R.string.hc_pdf_tips_heading), 30f, y, textBold)
         y += 15f
         canvas.drawLine(30f, y, 565f, y, dividerPaint)
         y += 20f
@@ -432,12 +443,12 @@ object ReportGenerator {
         var ry = y + 18f
         val recoLines =
             listOf(
-                "1. Aturan 20-20-20: setiap 20 menit menatap layar, pandang objek berjarak 6 meter selama 20 detik.",
-                "2. Sediakan waktu bermain/aktivitas di luar ruangan yang cukup — paparan cahaya alami mendukung",
-                "   kesehatan mata anak.",
-                "3. Pertahankan pencahayaan ruangan di atas ${formatThreshold(luxThreshold)} lux dan hindari penggunaan",
-                "   gawai di ruangan gelap total sebelum tidur.",
-                "4. Bila anak sering mengucek mata atau memicingkan mata saat melihat jauh, periksakan ke dokter.",
+                context.getString(R.string.hc_pdf_tip_1),
+                context.getString(R.string.hc_pdf_tip_2a),
+                context.getString(R.string.hc_pdf_tip_2b),
+                context.getString(R.string.hc_pdf_tip_3a, formatThreshold(luxThreshold)),
+                context.getString(R.string.hc_pdf_tip_3b),
+                context.getString(R.string.hc_pdf_tip_4),
             )
         for (line in recoLines) {
             canvas.drawText(line, 42f, ry, recoText)
@@ -447,7 +458,7 @@ object ReportGenerator {
         // Tanda tangan ortu saja — laporan bukan dokumen medis, tidak ada
         // kolom "Dokter Spesialis Mata / Pemeriksa" (M13).
         y += 135f
-        canvas.drawText("Orang Tua / Wali Murid,", 60f, y, textBody)
+        canvas.drawText(context.getString(R.string.hc_pdf_parent_signature), 60f, y, textBody)
         y += 45f
         canvas.drawLine(
             60f,
@@ -483,7 +494,7 @@ object ReportGenerator {
             fy += 13f
         }
         canvas.drawText(
-            "Dihasilkan otomatis oleh Aplikasi JagaMata.",
+            context.getString(R.string.hc_pdf_footer),
             595f / 2f,
             fy + 2f,
             footerPaint,

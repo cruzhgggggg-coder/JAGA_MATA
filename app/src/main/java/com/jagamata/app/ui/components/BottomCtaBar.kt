@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.jagamata.app.ui.theme.readableContentOn
 
 /**
  * CTA menempel di bawah layar: x=20 (padding samping), bottom margin 40,
@@ -20,6 +21,7 @@ fun BottomCtaBar(
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.onBackground,
     enabled: Boolean = true,
+    contentColor: Color = readableContentOn(containerColor),
 ) {
     Box(
         modifier =
@@ -32,6 +34,7 @@ fun BottomCtaBar(
             onClick = onClick,
             modifier = Modifier.fillMaxWidth(),
             containerColor = containerColor,
+            contentColor = contentColor,
             enabled = enabled,
         )
     }

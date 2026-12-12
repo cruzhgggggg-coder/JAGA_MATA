@@ -42,6 +42,7 @@ import com.jagamata.app.ui.theme.BlueTint
 import com.jagamata.app.ui.theme.BlueTintDeep
 import com.jagamata.app.ui.theme.Lavender
 import com.jagamata.app.ui.theme.Mint
+import com.jagamata.app.ui.theme.readableContentOn
 
 /**
  * Layar 05 — Istirahat 20-20-20.
@@ -104,13 +105,13 @@ private fun BreakHeader() {
             Text(
                 text = stringResource(R.string.s05_chip),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onBackground,
+                color = readableContentOn(Lavender),
             )
         }
     }
 }
 
-/** Hero card gradasi BlueTintâ†’BlueTintDeep: ring hitung mundur + Kiko + kartu "Segar lagi!". */
+/** Hero card gradasi BlueTint→BlueTintDeep: ring hitung mundur + Kiko + kartu "Segar lagi!". */
 @Composable
 private fun BreakHeroCard() {
     Box(
@@ -276,7 +277,7 @@ private fun BreakTipCard() {
             Icon(
                 imageVector = Icons.Outlined.Visibility,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onBackground,
+                tint = MaterialTheme.colorScheme.onSecondary,
                 modifier = Modifier.size(20.dp),
             )
         }

@@ -301,7 +301,237 @@ class TrustedTimeProviderTest {
             assertEquals(0, stats.pendingVerificationDays()) // baris masa depan bukan "hari menunggu" (hari > today)
         }
 
+    /** Catat satu siklus lewat jalur produksi [TrustedTimeProvider.stampCycle]. */
+    private suspend fun recordCycle(
+        clock: TrustedTimeProvider,
+        systemStartedAtMs: Long,
+    ) {
+        val stamp = clock.stampCycle(systemStartedAtMs)
+        db.snapshotDao().insert(
+            CheckSnapshot(
+                timestampMs = stamp.timestampMs,
+                cycleDurationMs = 60_000,
+                sampleCount = 5,
+                noFaceCount = 0,
+                minDistanceCm = 30f,
+                avgDistanceCm = 40f,
+                maxDistanceCm = 55f,
+                avgLux = 300f,
+                maxPitchDeg = 8f,
+                violations = "",
+                dayEpoch = localDayEpoch(stamp.timestampMs, wib),
+                verifiedAtMs = stamp.verifiedAtMs,
+                elapsedRealtimeMs = stamp.elapsedRealtimeMs,
+                bootCount = stamp.bootCount,
+            ),
+        )
+    }
+
+    /** 6. Jam HP dimajukan 2 hari saat anchor valid → siklus ditolak, streak tidak bertambah. */
+    @Test
+    fun jamHPMaju2Hari_siklusBaruDitolak_streakTidakBertambah() =
+        runTest {
+            val t0 = epochOf(2026, Calendar.JUNE, 15, 12, 0, wib)
+            store.anchor = TimeAnchor(utcMs = t0, elapsedMs = 10_000L, bootCount = 1, lastSyncMs = t0)
+            var elapsed = 10_000L + 60_000L
+            var system = t0 + 60_000L
+            val clock = provider(elapsed = { elapsed }, systemNow = { system })
+            clock.ensureAnchorLoaded()
+
+            // Hari D-1 terverifikasi + hari ini tercatat jujur → streak 2.
+            insertSnapshot(noonOf(localDayEpoch(t0, wib) - 1), verified = true)
+            recordCycle(clock, system)
+            val stats = StatsRepository(db, clock)
+            assertEquals(2, stats.consecutiveActiveDays())
+
+            // Anak memajukan jam HP +2 hari (1 jam kemudian) lalu memakai aplikasi.
+            elapsed += 3_600_000L
+            system = t0 + 3_600_000L + 2 * DAY_MS
+            recordCycle(clock, system)
+            elapsed += 60_000L
+            system += 60_000L
+            recordCycle(clock, system)
+
+            // Baris baru dicap waktu tepercaya (hari D) tetapi DITOLAK → streak tetap 2.
+            assertEquals(2, stats.consecutiveActiveDays())
+            val rejected = db.snapshotDao().getAll().filter { it.verifiedAtMs == CheckSnapshot.VERIFICATION_REJECTED }
+            assertEquals(2, rejected.size)
+            assertTrue(rejected.all { localDayEpoch(it.timestampMs, wib) == localDayEpoch(t0, wib) })
+        }
+
+    /** 7. Offline lalu online tanpa reboot: siklus jujur dikonfirmasi (hari benar → streak). */
+    @Test
+    fun offlineLaluSyncTanpaReboot_siklusJujurDikonfirmasi() =
+        runTest {
+            val realStart = epochOf(2026, Calendar.JUNE, 15, 9, 0, wib)
+            var elapsed = 100_000L
+            var system = realStart
+            var sntpResult: Long? = null
+            val clock =
+                provider(
+                    elapsed = { elapsed },
+                    systemNow = { system },
+                    sntp = { sntpResult },
+                )
+            clock.ensureAnchorLoaded()
+            assertFalse(clock.isTrusted())
+
+            // Offline: siklus tercatat "belum terverifikasi".
+            recordCycle(clock, system)
+            val stats = StatsRepository(db, clock)
+            assertEquals(0, stats.consecutiveActiveDays())
+            assertEquals(1, stats.pendingVerificationDays())
+
+            // 3 jam kemudian online (boot sama) → sync → dikonfirmasi.
+            elapsed += 3 * 3_600_000L
+            system = realStart + 3 * 3_600_000L
+            sntpResult = system
+            assertTrue(clock.syncIfOnline())
+
+            val row = db.snapshotDao().getAll().single()
+            assertTrue(row.isVerified)
+            assertEquals(realStart, row.timestampMs)
+            assertEquals(1, stats.consecutiveActiveDays())
+            assertEquals(0, stats.pendingVerificationDays())
+        }
+
+    /** 8. Offline + jam dimundurkan untuk "menambal" hari bolong → ditolak setelah sync. */
+    @Test
+    fun offlineJamDimundurkanMenambalHariBolong_ditolakSetelahSync() =
+        runTest {
+            val realNow = epochOf(2026, Calendar.JUNE, 15, 10, 0, wib)
+            val today = localDayEpoch(realNow, wib)
+            // Riwayat: D-2 terverifikasi, D-1 bolong.
+            insertSnapshot(noonOf(today - 2), verified = true)
+
+            var elapsed = 500_000L
+            var system = realNow - DAY_MS // jam HP dimundurkan ke "kemarin"
+            var sntpResult: Long? = null
+            val clock =
+                provider(
+                    elapsed = { elapsed },
+                    systemNow = { system },
+                    sntp = { sntpResult },
+                )
+            clock.ensureAnchorLoaded()
+            recordCycle(clock, system)
+
+            // Online lagi: jam dikembalikan & sync.
+            elapsed += 60_000L
+            system = realNow + 60_000L
+            sntpResult = system
+            assertTrue(clock.syncIfOnline())
+
+            val patched = db.snapshotDao().getAll().first { it.verifiedAtMs != null && !it.isVerified }
+            assertEquals(CheckSnapshot.VERIFICATION_REJECTED, patched.verifiedAtMs)
+            val stats = StatsRepository(db, clock)
+            // Hari D-1 tetap bolong → hari ini belum ada data, kemarin kosong → 0.
+            assertEquals(0, stats.consecutiveActiveDays())
+            assertEquals(0, stats.pendingVerificationDays())
+        }
+
+    /** 9. Offline, reboot, lalu sync: tanggal tidak bisa dibuktikan → ditolak. */
+    @Test
+    fun offlineRebootLaluSync_tidakBisaDikonfirmasi() =
+        runTest {
+            val realStart = epochOf(2026, Calendar.JUNE, 15, 9, 0, wib)
+            var boot = 4
+            var elapsed = 100_000L
+            var system = realStart
+            var sntpResult: Long? = null
+            val clock =
+                provider(
+                    boot = { boot },
+                    elapsed = { elapsed },
+                    systemNow = { system },
+                    sntp = { sntpResult },
+                )
+            clock.ensureAnchorLoaded()
+            recordCycle(clock, system)
+
+            // Reboot (bootCount naik, elapsed reset) lalu online.
+            boot = 5
+            elapsed = 20_000L
+            system = realStart + 3_600_000L
+            sntpResult = system
+            assertTrue(clock.syncIfOnline())
+
+            val row = db.snapshotDao().getAll().single()
+            assertFalse(row.isVerified)
+            assertEquals(CheckSnapshot.VERIFICATION_REJECTED, row.verifiedAtMs)
+            assertEquals(0, StatsRepository(db, clock).consecutiveActiveDays())
+        }
+
+    /** 10. Setelah reboot offline, jam HP dimundurkan tidak bisa membawa "hari ini" sebelum sync terakhir. */
+    @Test
+    fun rebootOfflineJamDimundurkan_nowTidakLebihAwalDariSyncTerakhir() =
+        runTest {
+            val t0 = epochOf(2026, Calendar.JUNE, 15, 12, 0, wib)
+            store.anchor = TimeAnchor(utcMs = t0, elapsedMs = 10_000L, bootCount = 1, lastSyncMs = t0)
+            val clock =
+                provider(
+                    boot = { 2 },
+                    elapsed = { 5_000L },
+                    systemNow = { t0 - 3 * DAY_MS },
+                    network = { false },
+                )
+            clock.ensureAnchorLoaded()
+
+            assertFalse(clock.isTrusted())
+            assertEquals(t0, clock.now())
+        }
+
+    /** 11. Anchor boot sama tapi > 24 jam: tidak "trusted", namun now() tetap ekstrapolasi anchor (bukan jam HP). */
+    @Test
+    fun anchorLebih24JamBootSama_nowTetapEkstrapolasiAnchor() =
+        runTest {
+            val t0 = epochOf(2026, Calendar.JUNE, 15, 12, 0, wib)
+            store.anchor = TimeAnchor(utcMs = t0, elapsedMs = 10_000L, bootCount = 1, lastSyncMs = t0)
+            val elapsedNow = 10_000L + 2 * DAY_MS
+            val clock =
+                provider(
+                    elapsed = { elapsedNow },
+                    systemNow = { t0 + 9 * DAY_MS },
+                    network = { false },
+                )
+            clock.ensureAnchorLoaded()
+
+            assertFalse(clock.isTrusted())
+            assertEquals(t0 + 2 * DAY_MS, clock.now())
+        }
+
     // ----------------------------------------------------- unit murni (tanpa Android)
+
+    @Test
+    fun stampCycle_tamperAtauJamMenyimpangDitolak() {
+        val trusted = 1_000_000_000L
+        val honest = TrustedTimeMath.stampCycle(trusted - 1_000L, trusted, trusted, tamperFlag = false)
+        assertEquals(trusted - 1_000L, honest.timestampMs)
+        assertEquals(trusted, honest.verifiedAtMs)
+
+        val skewed = TrustedTimeMath.stampCycle(trusted + DAY_MS, trusted + DAY_MS, trusted, tamperFlag = false)
+        assertEquals(trusted, skewed.timestampMs) // dikoreksi ke jam tepercaya
+        assertEquals(CheckSnapshot.VERIFICATION_REJECTED, skewed.verifiedAtMs)
+
+        val flagged = TrustedTimeMath.stampCycle(trusted, trusted, trusted, tamperFlag = true)
+        assertEquals(CheckSnapshot.VERIFICATION_REJECTED, flagged.verifiedAtMs)
+
+        val offline = TrustedTimeMath.stampCycle(5_000L, 5_000L, null, tamperFlag = false)
+        assertEquals(5_000L, offline.timestampMs)
+        assertNull(offline.verifiedAtMs)
+    }
+
+    @Test
+    fun confirmedCycleTime_bootSamaJujurSaja() {
+        val anchor = TimeAnchor(utcMs = 10_000_000L, elapsedMs = 900_000L, bootCount = 7, lastSyncMs = 10_000_000L)
+        // Dicatat 600 dtk sebelum sync, jam HP jujur.
+        assertEquals(9_400_000L, TrustedTimeMath.confirmedCycleTimeMs(9_400_000L, 300_000L, 7, anchor))
+        // Jam HP menyimpang 1 hari → null.
+        assertNull(TrustedTimeMath.confirmedCycleTimeMs(9_400_000L - DAY_MS, 300_000L, 7, anchor))
+        // Beda boot / baris lama → null.
+        assertNull(TrustedTimeMath.confirmedCycleTimeMs(9_400_000L, 300_000L, 6, anchor))
+        assertNull(TrustedTimeMath.confirmedCycleTimeMs(9_400_000L, null, null, anchor))
+    }
 
     @Test
     fun anchorValid_usiaLebih24JamGagal() {

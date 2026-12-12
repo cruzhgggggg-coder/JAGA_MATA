@@ -167,6 +167,8 @@
     <string name="pause_notify_manual">Pemantauan dijeda sampai dilanjutkan</string>
     <string name="pause_notify_resume_hint">Tekan Lanjutkan lalu masukkan PIN orang tua.</string>
     <string name="pause_notify_resume_action">Lanjutkan</string>
+    <string name="pause_ended_title">Masa jeda selesai</string>
+    <string name="pause_ended_body">Ketuk untuk melanjutkan pemantauan JagaMata.</string>
 
     <!-- Status pemantauan di Dashboard (T5) -->
     <string name="monitoring_status_active">Pemantauan aktif</string>
@@ -188,10 +190,6 @@
     <!-- Notification -->
     <string name="notif_channel_name">Peringatan JagaMata</string>
     <string name="notif_channel_desc">Notifikasi pelanggaran jarak, cahaya, dan postur.</string>
-    <string name="notif_title">JagaMata: %1$s</string>
-    <string name="notif_body">Jarak terdeteksi %1$.0f cm. Ayo mundur sedikit.</string>
-    <string name="notif_body_dark">Cahaya ruangan %1$.0f lux. Nyalakan lampu.</string>
-    <string name="notif_body_posture">Sudut kepala %1$.0f°. Duduk lebih tegak.</string>
 
     <!-- Common -->
     <string name="ok">OK</string>
@@ -234,4 +232,18 @@
     <string name="time_travel_fill_dummy">Isi snapshot dummy</string>
     <string name="time_travel_dummy_done">Snapshot dummy ditambahkan: %1$d baris.</string>
     <string name="time_travel_close">Tutup</string>
+
+    <!-- Laporan Mingguan (dipindah dari hardcode di WeeklyReportScreen) -->
+    <string name="weekly_title">Laporan Mingguan</string>
+    <string name="weekly_subtitle">Ringkasan kebiasaan layar untuk %1$s (%2$d th)</string>
+    <string name="weekly_compliance_title">Kepatuhan Skrining Mata</string>
+    <string name="weekly_total_sessions">Total Sesi</string>
+    <string name="weekly_too_close">Terlalu Dekat</string>
+    <string name="weekly_dark_room">Ruang Gelap</string>
+    <string name="weekly_times_value">%1$dx</string>
+    <string name="weekly_minutes_value">%1$d mnt</string>
+    <string name="weekly_clinical_title">Rekomendasi Klinis Dokter Spesialis Mata</string>
+    <string name="weekly_clinical_body">Berdasarkan analisis onset miopia, anak disarankan memperbanyak aktivitas luar ruangan minimal 1.5–2 jam/hari. Sinar matahari merangsang pelepasan dopamin yang terbukti efektif menekan risiko mata minus.</string>
+    <string name="weekly_share_pdf">Bagikan Dokumen PDF (Dokter Mata / Cetak)</string>
+    <string name="weekly_share_whatsapp">Bagikan ke WhatsApp (Ringkasan Gambar)</string>
 </resources>

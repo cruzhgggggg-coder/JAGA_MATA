@@ -64,6 +64,7 @@ import com.jagamata.app.ui.theme.Coral
 import com.jagamata.app.ui.theme.Mint
 import com.jagamata.app.ui.theme.Primary
 import com.jagamata.app.ui.theme.Sunny
+import com.jagamata.app.ui.theme.readableContentOn
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.cos
@@ -164,13 +165,13 @@ private fun InstructionPill() {
             modifier =
                 Modifier
                     .size(8.dp)
-                    .background(MaterialTheme.colorScheme.onBackground, CircleShape),
+                    .background(MaterialTheme.colorScheme.onSecondary, CircleShape),
         )
         Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = stringResource(R.string.s12_pill),
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onBackground,
+            color = MaterialTheme.colorScheme.onSecondary,
         )
     }
 }
@@ -360,7 +361,7 @@ private fun GaugeCard(
             ?: stringResource(R.string.s12_target)
     val displaySub =
         if (distanceCm != null) {
-            "target kalibrasi: 30 cm"
+            stringResource(R.string.hc_calib_target_sub)
         } else {
             stringResource(R.string.s12_target_sub)
         }
@@ -479,7 +480,7 @@ private fun StableBanner(
             // T6c: hasil ditolak batas wajar — minta ulangi.
             rejectMessage != null -> rejectMessage to Coral
             isCalibrated -> stringResource(R.string.s12_stable) to Mint
-            else -> "Pegang stabil 30 cm selama 1,5 detik" to MaterialTheme.colorScheme.surfaceVariant
+            else -> stringResource(R.string.hc_calib_hold_stable) to MaterialTheme.colorScheme.surfaceVariant
         }
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -586,24 +587,26 @@ private fun ProgressCard(
                         color = MaterialTheme.colorScheme.onBackground,
                     )
                     Text(
-                        text = "$percent%",
+                        text = stringResource(R.string.hc_percent_int, percent),
                         style = MaterialTheme.typography.displayMedium,
                         color = MaterialTheme.colorScheme.onBackground,
                     )
                     if (faceHeightPx != null) {
-                        val distInfo = distanceCm?.let { " · Jarak: %.0f cm".format(it) } ?: ""
+                        val distInfo =
+                            if (distanceCm != null) stringResource(R.string.hc_calib_distance_suffix, distanceCm) else ""
                         Text(
                             text =
-                                stringResource(R.string.calib_face_height) +
-                                    ": " +
-                                    "%.0f px".format(faceHeightPx) +
-                                    distInfo,
+                                stringResource(
+                                    R.string.hc_calib_face_height_px,
+                                    stringResource(R.string.calib_face_height),
+                                    faceHeightPx,
+                                ) + distInfo,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     } else {
                         Text(
-                            text = "Arahkan kamera ke wajah...",
+                            text = stringResource(R.string.hc_calib_point_camera),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -684,7 +687,7 @@ private fun StepCircle(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onBackground,
+            tint = readableContentOn(containerColor),
             modifier = Modifier.size(iconSize),
         )
     }

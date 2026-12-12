@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.jagamata.app.MainActivity
@@ -15,7 +16,9 @@ import com.jagamata.app.R
 /**
  * Channel notifikasi:
  * - `jagamata_service`: Senyap, prioritas rendah untuk status background aktif
- * - `jagamata_alerts`: Peringatan kesehatan mata anak, throttled hanya beberapa menit sekali atau saat krusial
+ * - `jagamata_alerts`: Peringatan kesehatan mata anak — HANYA fallback saat izin
+ *   overlay tidak ada (poin #7), mengikuti [AlertScheduler.ALERT_INTERVAL_MS]
+ *   (tidak ada jendela throttle lain), dan dibatalkan saat kembali aman (poin #1).
  */
 object NotificationHelper {
     const val CHANNEL_ID = "jagamata_alerts"
@@ -30,8 +33,8 @@ object NotificationHelper {
      */
     const val NOTIF_ID_PAUSE = 1005
 
-    private const val THROTTLE_WINDOW_CRUCIAL_MS = 60_000L // 1 menit untuk kondisi darurat (alarm bahaya)
-    private const val THROTTLE_WINDOW_NORMAL_MS = 180_000L // 3 menit untuk peringatan rutin
+    /** Info "pemantauan dijeda" untuk orang tua — terpisah dari [NOTIF_ID_ALERT] agar tidak ikut di-cancel saat SAFE. */
+    const val NOTIF_ID_PAUSE_INFO = 1007
 
     @Volatile
     private var lastCrucialAtMs: Long = 0L
@@ -50,7 +53,7 @@ object NotificationHelper {
                 context.getString(R.string.detection_active),
                 NotificationManager.IMPORTANCE_LOW,
             ).apply {
-                description = "Status pemantauan perlindungan mata aktif"
+                description = context.getString(R.string.alert_x_service_channel_desc)
                 setShowBadge(false)
                 setSound(null, null)
                 enableVibration(false)
@@ -165,34 +168,45 @@ object NotificationHelper {
     }
 
     /**
-     * Peringatan adaptif: beberapa menit sekali untuk peringatan biasa, atau cepat pada saat krusial.
-     *
-     * [windowMs] menimpa jendela untuk jalur ini (poin #7): fallback WARNING
-     * dari OverlayService memakai [AlertScheduler.ALERT_INTERVAL_MS] sehingga
-     * konstanta interval tinggal di satu tempat. `null` = jendela bawaan
-     * (crucial 60 dtk / normal 180 dtk untuk notifikasi siklus).
+     * Notifikasi peringatan ber-throttle — satu jendela [AlertScheduler.ALERT_INTERVAL_MS]
+     * (poin #7; jendela lama 60 dtk + 180 dtk dihapus). Timestamp crucial/biasa
+     * terpisah supaya alarm BLOCKED tidak tertelan peringatan biasa.
+     * Clock: `SystemClock.elapsedRealtime()` (kebal ubah jam HP).
      */
     fun throttledAlert(
         context: Context,
         title: String,
         body: String,
-        nowMs: Long = System.currentTimeMillis(),
+        nowMs: Long = SystemClock.elapsedRealtime(),
         isCrucial: Boolean = false,
-        windowMs: Long? = null,
+        notificationId: Int = NOTIF_ID_ALERT,
     ): Boolean {
         // T8: di Android 13+ tanpa POST_NOTIFICATIONS (atau notif dimatikan pengguna)
         // notify() dibuang diam-diam — jangan klaim sukses & jangan konsumsi jendela throttle.
         val notificationsEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
-        val window = windowMs ?: if (isCrucial) THROTTLE_WINDOW_CRUCIAL_MS else THROTTLE_WINDOW_NORMAL_MS
-        // Timestamp terpisah: alert biasa tidak boleh menelan alarm krusial (dan sebaliknya).
         val lastAtMs = if (isCrucial) lastCrucialAtMs else lastNormalAtMs
-        if (!shouldDeliverAlert(notificationsEnabled, nowMs, lastAtMs, window)) return false
+        if (!shouldDeliverAlert(notificationsEnabled, nowMs, lastAtMs, AlertScheduler.ALERT_INTERVAL_MS)) return false
         if (isCrucial) {
             lastCrucialAtMs = nowMs
         } else {
             lastNormalAtMs = nowMs
         }
+        return postAlert(context, title, body, isCrucial, notificationId)
+    }
 
+    /**
+     * Kirim notifikasi peringatan TANPA throttle tambahan — dipakai fallback
+     * WARNING OverlayService yang slotnya sudah diputuskan [AlertScheduler]
+     * (satu gerbang saja, supaya selisih ms antar-jam tidak melewatkan 1 menit).
+     */
+    fun postAlert(
+        context: Context,
+        title: String,
+        body: String,
+        isCrucial: Boolean = false,
+        notificationId: Int = NOTIF_ID_ALERT,
+    ): Boolean {
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
         val intent =
             Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -214,7 +228,7 @@ object NotificationHelper {
                 .setPriority(if (isCrucial) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
                 .build()
         return try {
-            NotificationManagerCompat.from(context).notify(NOTIF_ID_ALERT, notification)
+            NotificationManagerCompat.from(context).notify(notificationId, notification)
             true
         } catch (_: SecurityException) {
             false

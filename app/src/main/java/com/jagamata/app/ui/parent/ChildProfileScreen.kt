@@ -23,9 +23,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.outlined.Edit
@@ -71,11 +71,12 @@ import com.jagamata.app.ui.theme.BlueTint
 import com.jagamata.app.ui.theme.BlueTintDeep
 import com.jagamata.app.ui.theme.Primary
 import com.jagamata.app.ui.theme.Sunny
+import com.jagamata.app.ui.theme.readableContentOn
 import kotlinx.coroutines.launch
 
 /**
  * 08 Profil Anak — kartu profil, target harian, pengaturan sensitif.
- * Tanpa bottom nav (ikut desain). Tombol pengaturan â†’ [onOpenSettings].
+ * Tanpa bottom nav (ikut desain). Tombol pengaturan → [onOpenSettings].
  * CTA outline bottom-anchored mengikuti geometri desain (y698–758 dari 852).
  */
 @Composable
@@ -86,9 +87,9 @@ fun ChildProfileScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val settings = remember { SettingsRepository(context) }
-    val childName by settings.childName.collectAsState(initial = "Sahabat")
+    val childName by settings.childName.collectAsState(initial = stringResource(R.string.hc_default_child_name))
     val childAge by settings.childAge.collectAsState(initial = 8)
-    val childGrade by settings.childGrade.collectAsState(initial = "Kelas 3 SD")
+    val childGrade by settings.childGrade.collectAsState(initial = stringResource(R.string.s08_grade))
     val closeThresholdCm by settings.closeThresholdCm.collectAsState(initial = 30f)
     val dailyLimitMinutes by settings.dailyLimitMinutes.collectAsState(initial = 60)
 
@@ -106,7 +107,7 @@ fun ChildProfileScreen(
             onDismissRequest = { showEditDialog = false },
             title = {
                 Text(
-                    text = "Edit Profil Anak",
+                    text = stringResource(R.string.hc_profile_edit_title),
                     color = MaterialTheme.colorScheme.onBackground,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
@@ -115,28 +116,28 @@ fun ChildProfileScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Data usia dan ambang jarak digunakan untuk kalibrasi perlindungan mata.",
+                        text = stringResource(R.string.hc_profile_edit_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
                     )
                     OutlinedTextField(
                         value = inputName,
                         onValueChange = { inputName = it },
-                        label = { Text("Nama Panggilan") },
+                        label = { Text(stringResource(R.string.hc_profile_field_nickname)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     OutlinedTextField(
                         value = inputAge,
                         onValueChange = { inputAge = it.filter { c -> c.isDigit() } },
-                        label = { Text("Usia Anak (Tahun)") },
+                        label = { Text(stringResource(R.string.hc_profile_field_age)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     OutlinedTextField(
                         value = inputGrade,
                         onValueChange = { inputGrade = it },
-                        label = { Text("Tingkat / Kelas") },
+                        label = { Text(stringResource(R.string.hc_profile_field_grade)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -154,13 +155,13 @@ fun ChildProfileScreen(
                     ) {
                         Column {
                             Text(
-                                text = "Jarak Minimum",
+                                text = stringResource(R.string.hc_profile_min_distance),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onBackground,
                             )
                             Text(
-                                text = "Batas alarm terlalu dekat",
+                                text = stringResource(R.string.hc_profile_min_distance_desc),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f),
                             )
@@ -170,10 +171,14 @@ fun ChildProfileScreen(
                                 onClick = { inputDistanceCm = (inputDistanceCm - 5f).coerceIn(20f, 50f) },
                                 modifier = Modifier.size(36.dp).background(MaterialTheme.colorScheme.surface, CircleShape),
                             ) {
-                                Icon(Icons.Filled.Remove, contentDescription = "Kurang 5 cm", tint = MaterialTheme.colorScheme.onBackground)
+                                Icon(
+                                    Icons.Filled.Remove,
+                                    contentDescription = stringResource(R.string.hc_cd_minus_5_cm),
+                                    tint = MaterialTheme.colorScheme.onBackground,
+                                )
                             }
                             Text(
-                                text = "${inputDistanceCm.toInt()} cm",
+                                text = stringResource(R.string.hc_cm_int, inputDistanceCm.toInt()),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary,
@@ -183,7 +188,11 @@ fun ChildProfileScreen(
                                 onClick = { inputDistanceCm = (inputDistanceCm + 5f).coerceIn(20f, 50f) },
                                 modifier = Modifier.size(36.dp).background(MaterialTheme.colorScheme.surface, CircleShape),
                             ) {
-                                Icon(Icons.Filled.Add, contentDescription = "Tambah 5 cm", tint = MaterialTheme.colorScheme.onBackground)
+                                Icon(
+                                    Icons.Filled.Add,
+                                    contentDescription = stringResource(R.string.hc_cd_plus_5_cm),
+                                    tint = MaterialTheme.colorScheme.onBackground,
+                                )
                             }
                         }
                     }
@@ -194,22 +203,22 @@ fun ChildProfileScreen(
                     onClick = {
                         val parsedAge = inputAge.toIntOrNull()?.coerceIn(3, 17) ?: 8
                         scope.launch {
-                            settings.setChildName(inputName.trim().ifEmpty { "Sahabat" })
+                            settings.setChildName(inputName.trim().ifEmpty { context.getString(R.string.hc_default_child_name) })
                             settings.setChildAge(parsedAge)
-                            settings.setChildGrade(inputGrade.trim().ifEmpty { "Kelas 3 SD" })
+                            settings.setChildGrade(inputGrade.trim().ifEmpty { context.getString(R.string.s08_grade) })
                             settings.setCloseThresholdCm(inputDistanceCm)
-                            Toast.makeText(context, "Profil & jarak minimum berhasil disimpan!", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.hc_profile_toast_saved), Toast.LENGTH_SHORT).show()
                         }
                         showEditDialog = false
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Primary),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                 ) {
-                    Text("Simpan", color = MaterialTheme.colorScheme.onPrimary)
+                    Text(stringResource(R.string.save), color = MaterialTheme.colorScheme.onPrimary)
                 }
             },
             dismissButton = {
                 OutlinedButton(onClick = { showEditDialog = false }) {
-                    Text("Batal", color = MaterialTheme.colorScheme.onBackground)
+                    Text(stringResource(R.string.cancel), color = MaterialTheme.colorScheme.onBackground)
                 }
             },
         )
@@ -223,7 +232,7 @@ fun ChildProfileScreen(
             onDismissRequest = { showSensitiveDialog = false },
             title = {
                 Text(
-                    text = "Atur Pengaturan Sensitif",
+                    text = stringResource(R.string.hc_profile_sensitive_title),
                     color = MaterialTheme.colorScheme.onBackground,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
@@ -232,7 +241,7 @@ fun ChildProfileScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text(
-                        text = "Sesuaikan batas jarak mata ke layar dan durasi bermain aman harian.",
+                        text = stringResource(R.string.hc_profile_sensitive_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
                     )
@@ -252,13 +261,13 @@ fun ChildProfileScreen(
                         ) {
                             Column {
                                 Text(
-                                    text = "Jarak Minimum",
+                                    text = stringResource(R.string.hc_profile_min_distance),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onBackground,
                                 )
                                 Text(
-                                    text = "Batas alarm terlalu dekat",
+                                    text = stringResource(R.string.hc_profile_min_distance_desc),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f),
                                 )
@@ -270,12 +279,12 @@ fun ChildProfileScreen(
                                 ) {
                                     Icon(
                                         Icons.Filled.Remove,
-                                        contentDescription = "Kurang 5 cm",
+                                        contentDescription = stringResource(R.string.hc_cd_minus_5_cm),
                                         tint = MaterialTheme.colorScheme.onBackground,
                                     )
                                 }
                                 Text(
-                                    text = "${tempDistanceCm.toInt()} cm",
+                                    text = stringResource(R.string.hc_cm_int, tempDistanceCm.toInt()),
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary,
@@ -287,7 +296,7 @@ fun ChildProfileScreen(
                                 ) {
                                     Icon(
                                         Icons.Filled.Add,
-                                        contentDescription = "Tambah 5 cm",
+                                        contentDescription = stringResource(R.string.hc_cd_plus_5_cm),
                                         tint = MaterialTheme.colorScheme.onBackground,
                                     )
                                 }
@@ -325,13 +334,13 @@ fun ChildProfileScreen(
                         ) {
                             Column {
                                 Text(
-                                    text = "Batas Waktu Main",
+                                    text = stringResource(R.string.hc_profile_play_limit),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onBackground,
                                 )
                                 Text(
-                                    text = "Durasi per hari",
+                                    text = stringResource(R.string.hc_profile_play_limit_desc),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f),
                                 )
@@ -343,12 +352,12 @@ fun ChildProfileScreen(
                                 ) {
                                     Icon(
                                         Icons.Filled.Remove,
-                                        contentDescription = "Kurang 15 menit",
+                                        contentDescription = stringResource(R.string.hc_cd_minus_15_min),
                                         tint = MaterialTheme.colorScheme.onBackground,
                                     )
                                 }
                                 Text(
-                                    text = "$tempLimitMin mnt",
+                                    text = stringResource(R.string.hc_minutes_short_int, tempLimitMin),
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary,
@@ -360,7 +369,7 @@ fun ChildProfileScreen(
                                 ) {
                                     Icon(
                                         Icons.Filled.Add,
-                                        contentDescription = "Tambah 15 menit",
+                                        contentDescription = stringResource(R.string.hc_cd_plus_15_min),
                                         tint = MaterialTheme.colorScheme.onBackground,
                                     )
                                 }
@@ -375,18 +384,19 @@ fun ChildProfileScreen(
                         scope.launch {
                             settings.setCloseThresholdCm(tempDistanceCm)
                             settings.setDailyLimitMinutes(tempLimitMin)
-                            Toast.makeText(context, "Jarak minimum diubah ke ${tempDistanceCm.toInt()} cm!", Toast.LENGTH_SHORT).show()
+                            val msg = context.getString(R.string.hc_profile_toast_distance_set, tempDistanceCm.toInt())
+                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                         }
                         showSensitiveDialog = false
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Primary),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                 ) {
-                    Text("Simpan", color = MaterialTheme.colorScheme.onPrimary)
+                    Text(stringResource(R.string.save), color = MaterialTheme.colorScheme.onPrimary)
                 }
             },
             dismissButton = {
                 OutlinedButton(onClick = { showSensitiveDialog = false }) {
-                    Text("Batal", color = MaterialTheme.colorScheme.onBackground)
+                    Text(stringResource(R.string.cancel), color = MaterialTheme.colorScheme.onBackground)
                 }
             },
         )
@@ -421,7 +431,7 @@ fun ChildProfileScreen(
                             .background(MaterialTheme.colorScheme.surface),
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.KeyboardArrowLeft,
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                         contentDescription = stringResource(R.string.onboarding_back),
                         tint = MaterialTheme.colorScheme.onBackground,
                     )
@@ -471,7 +481,7 @@ fun ChildProfileScreen(
             }
         }
 
-        // CTA bottom-anchored (desain: y698–758 â†’ margin bawah rapat ke kartu ~4% screen height)
+        // CTA bottom-anchored (desain: y698–758 → margin bawah rapat ke kartu ~4% screen height)
         OpenSettingsButton(
             onClick = onOpenSettings,
             modifier =
@@ -534,18 +544,18 @@ private fun ProfileCard(
                     Text(
                         text = initialChar,
                         style = MaterialTheme.typography.displayLarge,
-                        color = MaterialTheme.colorScheme.onBackground,
+                        color = MaterialTheme.colorScheme.onTertiary,
                     )
                 }
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = "$childName (Anak)",
+                    text = stringResource(R.string.hc_profile_child_name, childName),
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Spacer(modifier = Modifier.height(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    InfoChip(text = "$childAge Tahun")
+                    InfoChip(text = stringResource(R.string.hc_profile_child_age, childAge))
                     InfoChip(text = childGrade)
                 }
                 Spacer(modifier = Modifier.height(14.dp))
@@ -561,7 +571,7 @@ private fun ProfileCard(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Edit Profil Anak",
+                        text = stringResource(R.string.hc_profile_edit_title),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onBackground,
                     )
@@ -642,17 +652,18 @@ private fun TargetCard(
             Text(
                 text = stringResource(R.string.s08_target_label),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onBackground,
+                // Gradien hero tetap terang di mode gelap → teks Ink tetap.
+                color = readableContentOn(BlueTint),
             )
             Text(
-                text = "$dailyLimitMinutes menit",
+                text = stringResource(R.string.hc_minutes_int, dailyLimitMinutes),
                 style = MaterialTheme.typography.displayMedium,
-                color = MaterialTheme.colorScheme.onBackground,
+                color = readableContentOn(BlueTint),
             )
             Text(
                 text = stringResource(R.string.s08_target_desc),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onBackground,
+                color = readableContentOn(BlueTint),
             )
         }
         // Kiko free-standing di kanan (tanpa disc biru)
@@ -709,7 +720,7 @@ private fun SensitiveSettingsCard(
                         color = MaterialTheme.colorScheme.onBackground,
                     )
                     Text(
-                        text = "Ketuk untuk mengubah jarak & waktu",
+                        text = stringResource(R.string.hc_profile_sensitive_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold,
@@ -722,7 +733,7 @@ private fun SensitiveSettingsCard(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Edit,
-                    contentDescription = "Edit Pengaturan Sensitif",
+                    contentDescription = stringResource(R.string.hc_profile_cd_edit_sensitive),
                     tint = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.size(20.dp),
                 )
@@ -732,12 +743,12 @@ private fun SensitiveSettingsCard(
         Spacer(modifier = Modifier.height(20.dp))
         SettingsRow(
             label = stringResource(R.string.s08_row_limit),
-            value = "$dailyLimitMinutes menit",
+            value = stringResource(R.string.hc_minutes_int, dailyLimitMinutes),
         )
         Spacer(modifier = Modifier.height(18.dp))
         SettingsRow(
             label = stringResource(R.string.s08_row_distance),
-            value = "$closeThresholdCm cm",
+            value = stringResource(R.string.hc_cm_int, closeThresholdCm),
         )
     }
 }

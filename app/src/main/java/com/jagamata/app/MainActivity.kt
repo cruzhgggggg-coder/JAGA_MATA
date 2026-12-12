@@ -15,13 +15,16 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import com.jagamata.app.data.SettingsRepository
 import com.jagamata.app.data.ThemeMode
+import com.jagamata.app.service.DetectionForegroundService
 import com.jagamata.app.service.OverlayService
 import com.jagamata.app.ui.components.AppWarningBanner
 import com.jagamata.app.ui.navigation.AppNav
+import com.jagamata.app.ui.navigation.ParentGate
 import com.jagamata.app.ui.navigation.ParentSession
 import com.jagamata.app.ui.navigation.ResumePinRequest
 import com.jagamata.app.ui.navigation.Routes
 import com.jagamata.app.ui.theme.JagaMataTheme
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -45,6 +48,7 @@ class MainActivity : ComponentActivity() {
         )
         // Poin #3: aksi notifikasi "Lanjutkan" → minta PIN dulu, baru resume.
         handleResumeAfterPin(intent)
+        handleResumeMonitoring(intent)
         // Capture desain: adb shell am start ... --es screen "<slug>"
         val screenSlug = intent.getStringExtra(EXTRA_SCREEN)
         // Hanya debug: bypass gerbang PIN agar pipeline screenshot (--es screen) tetap
@@ -105,13 +109,38 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
-        ParentSession.onAppBackground()
+        // POINT 2: relock saat ke latar — tetapi bukan saat activity dibuat ulang
+        // karena perubahan konfigurasi (mis. tema gelap sistem berganti).
+        if (ParentGate.shouldLockOnStop(isChangingConfigurations)) {
+            ParentSession.onAppBackground()
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         // singleTop: notifikasi "Lanjutkan" saat activity sudah hidup → onNewIntent.
         handleResumeAfterPin(intent)
+        handleResumeMonitoring(intent)
+    }
+
+    /**
+     * Poin #3: notifikasi "Masa jeda selesai" (Android 11+ tidak boleh start FGS
+     * kamera dari latar) → activity di depan, lanjutkan pemantauan bila jeda
+     * memang sudah habis. Tanpa PIN: jeda berakhir sesuai pilihan orang tua.
+     */
+    private fun handleResumeMonitoring(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_RESUME_MONITORING, false) != true) return
+        intent.removeExtra(EXTRA_RESUME_MONITORING)
+        val settings = SettingsRepository(applicationContext)
+        lifecycleScope.launch {
+            runCatching {
+                val desired = settings.monitoringDesired.first()
+                val paused = settings.pauseState().isPaused
+                if (desired && !paused && !DetectionForegroundService.isRunning.value) {
+                    DetectionForegroundService.start(applicationContext)
+                }
+            }
+        }
     }
 
     /** Poin #3: extra notifikasi jeda → AppNav membuka KUNCI (PIN) sebelum resume. */
@@ -124,5 +153,6 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_SCREEN = "screen"
         const val EXTRA_RESUME_AFTER_PIN = "resume_after_pin"
+        const val EXTRA_RESUME_MONITORING = "resume_monitoring"
     }
 }

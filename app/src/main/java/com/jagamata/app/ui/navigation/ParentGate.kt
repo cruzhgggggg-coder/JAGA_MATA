@@ -1,5 +1,7 @@
 package com.jagamata.app.ui.navigation
 
+import com.jagamata.app.data.appClock
+
 /**
  * Mesin keputusan gerbang rute orang tua (DEV-37) — murni Kotlin, tanpa dependensi
  * Android/Compose supaya bisa diuji di JVM unit test.
@@ -14,6 +16,8 @@ package com.jagamata.app.ui.navigation
  * - [onAppBackground] mengunci sesi SEGERA (spec POINT 2 — menang aturan lama
  *   T4/DEV-37 "unlock bertahan <5 menit di background"). [onAppForeground] timeout
  *   dipertahankan agar minimal, meski praktisnya sudah tidak tercapai di produksi.
+ * - Poin #10: stempel waktu relock memakai [appClock] (waktu tepercaya), bukan
+ *   jam HP yang bisa dimundurkan untuk menunda relock.
  */
 class ParentGate {
     /** True setelah PIN terverifikasi; false saat terkunci. */
@@ -72,9 +76,22 @@ class ParentGate {
      * Mencatat waktu aplikasi masuk latar-belakang DAN mengunci sesi segera
      * (spec POINT 2: "Relock juga langsung saat app masuk background (onStop)").
      */
-    fun onAppBackground(nowMs: Long = System.currentTimeMillis()) {
+    fun onAppBackground(nowMs: Long = appClock().now()) {
         lastBackgroundAtMs = nowMs
         lock()
+    }
+
+    /**
+     * POINT 2: terapkan relock untuk transisi navigasi [from] → [to]
+     * (lihat [shouldLockOnDestinationChange]). @return true bila sesi dikunci.
+     */
+    fun onDestinationChanged(
+        from: String?,
+        to: String,
+    ): Boolean {
+        val shouldLock = shouldLockOnDestinationChange(from, to)
+        if (shouldLock) lock()
+        return shouldLock
     }
 
     /**
@@ -83,7 +100,7 @@ class ParentGate {
      * ([lastBackgroundAtMs] == 0) tidak pernah di-relock.
      */
     fun onAppForeground(
-        nowMs: Long = System.currentTimeMillis(),
+        nowMs: Long = appClock().now(),
         timeoutMs: Long = DEFAULT_TIMEOUT_MS,
     ) {
         if (unlocked && lastBackgroundAtMs > 0L && nowMs - lastBackgroundAtMs > timeoutMs) {
@@ -102,7 +119,8 @@ class ParentGate {
             setOf(Routes.SETTINGS, Routes.DELETE_DATA, Routes.DASHBOARD, Routes.STATISTIK, Routes.REPORT)
 
         /** Rute anak — meninggalkan area ortu menuju rute ini mengunci sesi. */
-        val CHILD_ROUTES: Set<String> = setOf(Routes.BERANDA, Routes.PANTAU_LIVE, Routes.HADIAH)
+        val CHILD_ROUTES: Set<String> =
+            setOf(Routes.BERANDA, Routes.PANTAU_LIVE, Routes.HADIAH, Routes.PERINGATAN, Routes.ISTIRAHAT)
 
         /**
          * Area orang tua: [GATED_ROUTES] plus turunannya (sub-menu dashboard/
@@ -115,15 +133,40 @@ class ParentGate {
 
         /**
          * POINT 2: true bila transisi navigasi `from` → `to` harus mengunci sesi
-         * orang tua — yaitu saat meninggalkan rute area ortu ([PARENT_AREA_ROUTES],
-         * termasuk keturunan rute gerbang) menuju rute anak ([CHILD_ROUTES]).
-         * Pindah antar-rute ortu (mis. DASHBOARD→SETTINGS) TIDAK mengunci.
-         * Murni/deterministik supaya bisa di-unit-test tanpa Compose.
+         * orang tua — yaitu saat tujuan berada DI LUAR area ortu
+         * ([PARENT_AREA_ROUTES]) dan bukan [Routes.KUNCI]: rute anak
+         * ([CHILD_ROUTES]) maupun rute non-ortu lain (onboarding, galeri debug, …).
+         * Pindah antar-rute ortu (mis. DASHBOARD→SETTINGS→PRIVACY) TIDAK mengunci.
+         *
+         * Pengecualian `from == KUNCI`: setelah PIN sukses, AppNav memanggil
+         * `popBackStack()` lalu `navigate(tujuan)` — entri anak di bawah KUNCI
+         * tampil sesaat dan tidak boleh mengunci ulang (loop PIN). Kasus "PIN
+         * sukses tanpa tujuan ortu" ditutup [shouldLockAfterUnlock].
+         * `from == null` (tujuan awal) juga tidak mengunci. Murni/deterministik.
          */
         fun shouldLockOnDestinationChange(
             from: String?,
             to: String,
-        ): Boolean = from != null && from in PARENT_AREA_ROUTES && to in CHILD_ROUTES
+        ): Boolean = from != null && from != Routes.KUNCI && to != Routes.KUNCI && to !in PARENT_AREA_ROUTES
+
+        /**
+         * POINT 2: setelah PIN sukses TANPA tujuan tertunda (mis. PIN hanya untuk
+         * aksi "Lanjutkan" pemantauan dari notifikasi), sesi dikunci lagi bila
+         * layar yang tampil setelah KUNCI ditutup ([landedRoute]) bukan area
+         * ortu — sesi tidak boleh tetap terbuka di layar anak.
+         */
+        fun shouldLockAfterUnlock(
+            pendingTarget: String?,
+            landedRoute: String?,
+        ): Boolean = pendingTarget == null && (landedRoute == null || landedRoute !in PARENT_AREA_ROUTES)
+
+        /**
+         * POINT 2: onStop karena aplikasi benar-benar ke latar → kunci sesi. onStop
+         * akibat activity dibuat ulang (perubahan konfigurasi: tema gelap sistem,
+         * bahasa, ukuran font) BUKAN masuk latar — sesi tetap terbuka agar orang tua
+         * yang sedang di halaman ortu tidak diminta PIN lagi.
+         */
+        fun shouldLockOnStop(isChangingConfigurations: Boolean): Boolean = !isChangingConfigurations
 
         /** Batas latar-belakang sebelum unlock dicabut (5 menit). */
         const val DEFAULT_TIMEOUT_MS: Long = 5 * 60_000L

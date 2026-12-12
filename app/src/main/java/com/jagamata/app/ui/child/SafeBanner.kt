@@ -15,7 +15,7 @@ import com.jagamata.app.ui.theme.Mint
 
 /**
  * Banner tipis saat AMAN (PRD §2.12) — pill desain h34 r17
- * (seperti "Jarakmu sudah pas! ðŸ‘") di atas Mint. Bisa dimatikan di Settings (US-11).
+ * (seperti "Jarakmu sudah pas! 👍") di atas Mint. Bisa dimatikan di Settings (US-11).
  */
 @Composable
 fun SafeBanner() {
@@ -29,7 +29,7 @@ fun SafeBanner() {
         StatusPill(
             text = stringResource(R.string.banner_safe),
             containerColor = Mint,
-            textColor = MaterialTheme.colorScheme.onBackground,
+            textColor = MaterialTheme.colorScheme.onSecondary,
         )
     }
 }

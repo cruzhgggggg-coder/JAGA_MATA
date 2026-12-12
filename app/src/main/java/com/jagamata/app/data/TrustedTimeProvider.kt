@@ -5,6 +5,7 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.SystemClock
 import android.provider.Settings
+import com.jagamata.app.data.entity.CheckSnapshot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -102,7 +103,88 @@ object TrustedTimeMath {
         timestampMs: Long,
         trustedNowMs: Long,
     ): Boolean = timestampMs <= trustedNowMs
+
+    /**
+     * Waktu ekstrapolasi anchor pada boot yang SAMA walau usia > 24 jam
+     * (elapsedRealtime tetap monotonic dalam satu boot) — dipakai [AppClock.now]
+     * agar "hari ini" tidak jatuh ke jam HP yang bisa dimanipulasi. Tidak
+     * dianggap "tepercaya" ([isTrusted]) — hanya lebih baik dari jam sistem.
+     */
+    fun sameBootNowMs(
+        anchor: TimeAnchor?,
+        currentBootCount: Int,
+        currentElapsedMs: Long,
+    ): Long? {
+        if (anchor == null || anchor.bootCount != currentBootCount) return null
+        if (currentElapsedMs < anchor.elapsedMs) return null
+        return trustedNowMs(anchor, currentElapsedMs)
+    }
+
+    /**
+     * Konfirmasi retroaktif siklus offline (poin #10): siklus dicatat dengan
+     * elapsedRealtime + bootCount; bila anchor hasil sync berada di boot yang
+     * sama, waktu sebenarnya siklus = `utcMs + (elapsedSiklus − elapsedAnchor)`.
+     *
+     * Ditolak (null) bila: baris lama tanpa elapsed/boot, beda boot (reboot di
+     * antaranya → tanggal tidak bisa dibuktikan), atau jam HP saat pencatatan
+     * menyimpang > [thresholdMs] dari waktu sebenarnya (jam dimanipulasi —
+     * mis. dimundurkan saat offline untuk "menambal" hari bolong).
+     */
+    fun confirmedCycleTimeMs(
+        recordedTimestampMs: Long,
+        recordedElapsedMs: Long?,
+        recordedBootCount: Int?,
+        anchor: TimeAnchor,
+        thresholdMs: Long = TAMPER_THRESHOLD_MS,
+    ): Long? {
+        if (recordedElapsedMs == null || recordedBootCount == null) return null
+        if (recordedBootCount != anchor.bootCount) return null
+        val actual = anchor.utcMs + (recordedElapsedMs - anchor.elapsedMs)
+        return if (isTampered(recordedTimestampMs, actual, thresholdMs)) null else actual
+    }
+
+    /**
+     * Cap waktu siklus baru (poin #10).
+     * - Ada waktu tepercaya → timestamp dikoreksi ke jam tepercaya; terverifikasi
+     *   bila jam HP jujur (selisih ≤ 5 menit) dan tidak ada status tamper,
+     *   selain itu DITOLAK (tidak menambah streak/hadiah).
+     * - Tanpa waktu tepercaya (offline / setelah reboot) → jam HP apa adanya,
+     *   status "belum terverifikasi" (null) — dikonfirmasi saat sync berikutnya.
+     */
+    fun stampCycle(
+        systemStartedAtMs: Long,
+        systemNowMs: Long,
+        trustedNowMs: Long?,
+        tamperFlag: Boolean,
+    ): CycleStamp {
+        if (trustedNowMs == null) {
+            return CycleStamp(
+                timestampMs = systemStartedAtMs,
+                verifiedAtMs = if (tamperFlag) CheckSnapshot.VERIFICATION_REJECTED else null,
+            )
+        }
+        val corrected = systemStartedAtMs + (trustedNowMs - systemNowMs)
+        val dishonest = tamperFlag || isTampered(systemNowMs, trustedNowMs)
+        return CycleStamp(
+            timestampMs = corrected,
+            verifiedAtMs = if (dishonest) CheckSnapshot.VERIFICATION_REJECTED else trustedNowMs,
+        )
+    }
 }
+
+/** Hasil [TrustedTimeMath.stampCycle]: timestamp baris + status verifikasi. */
+data class CycleStamp(
+    val timestampMs: Long,
+    val verifiedAtMs: Long?,
+)
+
+/** Cap lengkap siklus (poin #10) — termasuk elapsed + boot untuk konfirmasi offline. */
+data class RecordedCycleStamp(
+    val timestampMs: Long,
+    val verifiedAtMs: Long?,
+    val elapsedRealtimeMs: Long,
+    val bootCount: Int,
+)
 
 /**
  * Klien SNTP minimal (UDP ke [DEFAULT_HOST]:123, timeout ~5 dtk) —
@@ -171,8 +253,9 @@ object SntpClient {
  * - [zone] = zona waktu sistem (bukan lokasi; tanpa izin lokasi).
  * - Sync SNTP: saat app start (bila online), saat ACTION_TIME_CHANGED/
  *   TIMEZONE_CHANGED, dan periodik 1x/jam ([com.jagamata.app.service.TimeSyncWorker]).
- * - Setelah sync sukses: verifikasi retroaktif SATU query update untuk
- *   snapshot `verifiedAtMs IS NULL` dengan `timestampMs <=` waktu tepercaya.
+ * - Setelah sync sukses: konfirmasi retroaktif siklus offline
+ *   (elapsedRealtime + bootCount, lihat [TrustedTimeMath.confirmedCycleTimeMs]);
+ *   baris lama tanpa elapsed memakai satu query update `timestampMs <=` waktu tepercaya.
  *
  * @param databaseProvider sumber database untuk verifikasi retroaktif; null aman (skip).
  * @param sntpFetch penyedia waktu jaringan — bisa dipalsukan di test (tanpa UDP).
@@ -194,7 +277,19 @@ class TrustedTimeProvider(
 
     private val loadMutex = Mutex()
 
-    override fun now(): Long = trustedNowOrNull() ?: systemNowProvider()
+    /**
+     * Urutan sumber: anchor valid → ekstrapolasi anchor boot sama (> 24 jam) →
+     * jam sistem, dengan lantai = waktu sync terakhir (waktu nyata tidak pernah
+     * mundur, jadi jam HP yang dimundurkan setelah reboot tidak bisa
+     * "kembali" ke hari sebelum sync terakhir).
+     */
+    override fun now(): Long {
+        trustedNowOrNull()?.let { return it }
+        val anchor = cachedAnchor
+        TrustedTimeMath.sameBootNowMs(anchor, bootCountProvider(), elapsedProvider())?.let { return it }
+        val system = systemNowProvider()
+        return if (anchor != null) maxOf(system, anchor.utcMs) else system
+    }
 
     override fun zone(): TimeZone = TimeZone.getDefault()
 
@@ -243,13 +338,63 @@ class TrustedTimeProvider(
         cachedAnchor = anchor
         val trustedNow = trustedNowOrNull()
         if (trustedNow != null) {
-            // Satu query update per sync (poin #10): isi semua NULL ≤ waktu tepercaya.
-            databaseProvider()?.snapshotDao()?.verifyPendingUpTo(
-                verifiedAtMs = trustedNow,
-                upperBoundMs = trustedNow,
-            )
+            confirmPendingCycles(anchor, trustedNow)
         }
         return true
+    }
+
+    /**
+     * Poin #10: konfirmasi siklus yang dicatat offline.
+     * - Baris v3 (punya elapsed + boot): dikonfirmasi lewat
+     *   [TrustedTimeMath.confirmedCycleTimeMs] — timestamp/hari dikoreksi ke
+     *   waktu sebenarnya; beda boot / jam dimanipulasi → ditolak.
+     * - Baris lama (tanpa elapsed): satu query update, isi NULL ≤ waktu tepercaya.
+     */
+    private suspend fun confirmPendingCycles(
+        anchor: TimeAnchor,
+        trustedNow: Long,
+    ) {
+        val dao = databaseProvider()?.snapshotDao() ?: return
+        dao.verifyPendingUpTo(verifiedAtMs = trustedNow, upperBoundMs = trustedNow)
+        for (row in dao.getPendingWithElapsed()) {
+            val actual =
+                TrustedTimeMath.confirmedCycleTimeMs(
+                    recordedTimestampMs = row.timestampMs,
+                    recordedElapsedMs = row.elapsedRealtimeMs,
+                    recordedBootCount = row.bootCount,
+                    anchor = anchor,
+                )
+            if (actual != null && actual <= trustedNow) {
+                dao.markVerified(
+                    id = row.id,
+                    timestampMs = actual,
+                    dayEpoch = localDayEpoch(actual, zone()),
+                    verifiedAtMs = trustedNow,
+                )
+            } else {
+                dao.markRejected(row.id, CheckSnapshot.VERIFICATION_REJECTED)
+            }
+        }
+    }
+
+    /**
+     * Cap siklus baru untuk [com.jagamata.app.service.DetectionForegroundService]
+     * (poin #10): waktu tepercaya bila ada, elapsed + boot untuk konfirmasi offline.
+     */
+    fun stampCycle(systemStartedAtMs: Long): RecordedCycleStamp {
+        val stamp =
+            TrustedTimeMath.stampCycle(
+                systemStartedAtMs = systemStartedAtMs,
+                systemNowMs = systemNowProvider(),
+                trustedNowMs = trustedNowOrNull(),
+                tamperFlag = TimeIntegrity.tampered.value,
+            )
+        return RecordedCycleStamp(
+            timestampMs = stamp.timestampMs,
+            verifiedAtMs = stamp.verifiedAtMs,
+            elapsedRealtimeMs = elapsedProvider(),
+            bootCount = bootCountProvider(),
+        )
     }
 
     /**

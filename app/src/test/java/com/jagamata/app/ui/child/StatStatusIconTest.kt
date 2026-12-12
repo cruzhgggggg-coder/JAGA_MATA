@@ -47,4 +47,30 @@ class StatStatusIconTest {
         assertEquals(StatusIconType.WARNING, icon)
         assertEquals(false, icon == StatusIconType.CHECK)
     }
+
+    @Test
+    fun `waktu main - status dari kuota harian bukan status jarak`() {
+        assertEquals(StatStatus.NO_DATA, playTimeStatusFor(playTimeMinutes = 0, dailyLimitMinutes = 60))
+        assertEquals(StatStatus.SAFE, playTimeStatusFor(playTimeMinutes = 30, dailyLimitMinutes = 60))
+        assertEquals(StatStatus.SAFE, playTimeStatusFor(playTimeMinutes = 47, dailyLimitMinutes = 60))
+        assertEquals(StatStatus.WARNING, playTimeStatusFor(playTimeMinutes = 48, dailyLimitMinutes = 60))
+        assertEquals(StatStatus.WARNING, playTimeStatusFor(playTimeMinutes = 59, dailyLimitMinutes = 60))
+        assertEquals(StatStatus.DANGER, playTimeStatusFor(playTimeMinutes = 60, dailyLimitMinutes = 60))
+        assertEquals(StatStatus.DANGER, playTimeStatusFor(playTimeMinutes = 90, dailyLimitMinutes = 60))
+        // Tanpa batas harian → tidak pernah waspada.
+        assertEquals(StatStatus.SAFE, playTimeStatusFor(playTimeMinutes = 500, dailyLimitMinutes = 0))
+    }
+
+    @Test
+    fun `mendekati batas mulai 80 persen kuota`() {
+        assertEquals(false, isPlayTimeNearLimit(playTimeMinutes = 47, dailyLimitMinutes = 60))
+        assertEquals(true, isPlayTimeNearLimit(playTimeMinutes = 48, dailyLimitMinutes = 60))
+        assertEquals(false, isPlayTimeNearLimit(playTimeMinutes = 100, dailyLimitMinutes = 0))
+    }
+
+    @Test
+    fun `ikon chip waktu main hampir batas adalah peringatan bukan centang`() {
+        val icon = statusIconTypeFor(playTimeStatusFor(playTimeMinutes = 50, dailyLimitMinutes = 60))
+        assertEquals(StatusIconType.WARNING, icon)
+    }
 }

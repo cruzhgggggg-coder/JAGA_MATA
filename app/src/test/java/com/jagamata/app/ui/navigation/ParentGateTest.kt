@@ -183,10 +183,59 @@ class ParentGateTest {
     }
 
     @Test
-    fun `transisi dari null atau antar rute anak tidak memicu shouldLock`() {
+    fun `transisi dari null atau dari KUNCI tidak memicu shouldLock`() {
         assertFalse(ParentGate.shouldLockOnDestinationChange(null, Routes.BERANDA))
-        assertFalse(ParentGate.shouldLockOnDestinationChange(Routes.BERANDA, Routes.PANTAU_LIVE))
+        // popBackStack setelah PIN sukses sebelum navigate(tujuan) — tidak boleh loop PIN.
         assertFalse(ParentGate.shouldLockOnDestinationChange(Routes.KUNCI, Routes.BERANDA))
+        assertFalse(ParentGate.shouldLockOnDestinationChange(Routes.DASHBOARD, Routes.KUNCI))
+    }
+
+    @Test
+    fun `tiba di rute anak atau non-ortu lain selalu mengunci`() {
+        // Antar rute anak: kunci ulang tidak berbahaya (sesi memang harus terkunci).
+        assertTrue(ParentGate.shouldLockOnDestinationChange(Routes.BERANDA, Routes.PANTAU_LIVE))
+        assertTrue(ParentGate.shouldLockOnDestinationChange(Routes.DASHBOARD, Routes.ISTIRAHAT))
+        assertTrue(ParentGate.shouldLockOnDestinationChange(Routes.DELETE_DATA, Routes.ONBOARDING))
+        assertTrue(ParentGate.shouldLockOnDestinationChange(Routes.SETTINGS, Routes.DEBUG_GALLERY))
+        // Turunan dashboard (statistik/laporan/profil/privasi) → rute anak.
+        assertTrue(ParentGate.shouldLockOnDestinationChange(Routes.PROFIL_ANAK, Routes.BERANDA))
+        assertTrue(ParentGate.shouldLockOnDestinationChange(Routes.KALIBRASI, Routes.BERANDA))
+    }
+
+    @Test
+    fun `spec POINT 2 unlock lalu listener ke rute anak lalu DASHBOARD kembali ke KUNCI`() {
+        gate.onUnlocked()
+        assertEquals(Routes.DASHBOARD, gate.tryNavigate(Routes.DASHBOARD))
+
+        // Listener destination: DASHBOARD → STATISTIK (tetap terbuka) → HADIAH (kunci).
+        assertFalse(gate.onDestinationChanged(Routes.DASHBOARD, Routes.STATISTIK))
+        assertTrue(gate.unlocked)
+        assertTrue(gate.onDestinationChanged(Routes.STATISTIK, Routes.HADIAH))
+
+        assertFalse(gate.unlocked)
+        assertEquals(Routes.KUNCI, gate.tryNavigate(Routes.DASHBOARD))
+        assertEquals(Routes.DASHBOARD, gate.pending)
+    }
+
+    @Test
+    fun `PIN tanpa tujuan ortu yang mendarat di layar anak mengunci lagi`() {
+        // Aksi "Lanjutkan" dari notifikasi: KUNCI di atas BERANDA, tanpa pending.
+        assertTrue(ParentGate.shouldLockAfterUnlock(pendingTarget = null, landedRoute = Routes.BERANDA))
+        // Cold start: KUNCI root → jatuh ke BERANDA.
+        assertTrue(ParentGate.shouldLockAfterUnlock(pendingTarget = null, landedRoute = null))
+        // KUNCI di atas DASHBOARD (jeda/lanjut dari dashboard) → tetap terbuka.
+        assertFalse(ParentGate.shouldLockAfterUnlock(pendingTarget = null, landedRoute = Routes.DASHBOARD))
+        // Ada tujuan ortu tertunda → dibuka setelah PIN, tidak dikunci.
+        assertFalse(ParentGate.shouldLockAfterUnlock(pendingTarget = Routes.DASHBOARD, landedRoute = Routes.BERANDA))
+    }
+
+    @Test
+    fun `stempel latar belakang default memakai AppClock`() {
+        gate.onUnlocked()
+        gate.onAppBackground()
+
+        assertFalse(gate.unlocked)
+        assertTrue(gate.lastBackgroundAtMs > 0L)
     }
 
     @Test
@@ -216,5 +265,20 @@ class ParentGateTest {
         assertTrue(gate.unlocked)
         assertEquals(Routes.SETTINGS, gate.tryNavigate(Routes.SETTINGS))
         assertNull(gate.pending)
+    }
+
+    @Test
+    fun `onStop ke latar mengunci tetapi activity dibuat ulang karena konfigurasi tidak`() {
+        gate.onUnlocked()
+
+        // Perubahan konfigurasi (tema gelap sistem, bahasa) → onStop bukan latar.
+        if (ParentGate.shouldLockOnStop(isChangingConfigurations = true)) gate.onAppBackground(nowMs = 1L)
+        assertTrue("pindah tema sistem tidak boleh meminta PIN lagi", gate.unlocked)
+        assertEquals(Routes.DASHBOARD, gate.tryNavigate(Routes.DASHBOARD))
+
+        // Benar-benar ke latar → kunci segera.
+        if (ParentGate.shouldLockOnStop(isChangingConfigurations = false)) gate.onAppBackground(nowMs = 2L)
+        assertFalse(gate.unlocked)
+        assertEquals(Routes.KUNCI, gate.tryNavigate(Routes.DASHBOARD))
     }
 }

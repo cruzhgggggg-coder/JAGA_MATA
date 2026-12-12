@@ -21,9 +21,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -77,7 +77,7 @@ fun WeeklyReportScreen(
 ) {
     val context = LocalContext.current
     val settings = remember { SettingsRepository(context) }
-    val childName by settings.childName.collectAsState(initial = "Sahabat")
+    val childName by settings.childName.collectAsState(initial = stringResource(R.string.hc_default_child_name))
     val childAge by settings.childAge.collectAsState(initial = 8)
     // M13: ambang PDF harus dari nilai AKTIF SettingsRepository, bukan hardcoded.
     val closeThresholdCm by settings.closeThresholdCm.collectAsState(initial = SettingsRepository.DEFAULT_CLOSE_CM)
@@ -97,9 +97,10 @@ fun WeeklyReportScreen(
 
     val hasEnoughData = dailyList.isNotEmpty()
 
+    val periodLabel = stringResource(R.string.hc_report_period_last_7_days)
     val summary =
-        remember(dailyList) {
-            ReportGenerator.summarize(dailyList, periodLabel = "7 Hari Terakhir")
+        remember(dailyList, periodLabel) {
+            ReportGenerator.summarize(dailyList, periodLabel = periodLabel)
         }
 
     Column(
@@ -126,7 +127,7 @@ fun WeeklyReportScreen(
                         .background(MaterialTheme.colorScheme.surface),
             ) {
                 Icon(
-                    imageVector = Icons.Filled.KeyboardArrowLeft,
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                     contentDescription = stringResource(R.string.onboarding_back),
                     tint = MaterialTheme.colorScheme.onBackground,
                 )
@@ -134,12 +135,12 @@ fun WeeklyReportScreen(
             Spacer(modifier = Modifier.width(12.dp))
             Column {
                 Text(
-                    text = "Laporan Mingguan",
+                    text = stringResource(R.string.weekly_title),
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Text(
-                    text = "Ringkasan kebiasaan layar untuk $childName ($childAge th)",
+                    text = stringResource(R.string.weekly_subtitle, childName, childAge),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
                 )
@@ -150,7 +151,7 @@ fun WeeklyReportScreen(
         if (hasEnoughData) {
             JagaCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
                 Text(
-                    text = "Kepatuhan Skrining Mata",
+                    text = stringResource(R.string.weekly_compliance_title),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
@@ -159,15 +160,15 @@ fun WeeklyReportScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    StatBadge(title = "Total Sesi", value = "${summary.totalCycles}", color = Primary)
+                    StatBadge(title = stringResource(R.string.weekly_total_sessions), value = "${summary.totalCycles}", color = Primary)
                     StatBadge(
-                        title = "Terlalu Dekat",
-                        value = "${summary.totalCloseViolations}x",
+                        title = stringResource(R.string.weekly_too_close),
+                        value = stringResource(R.string.weekly_times_value, summary.totalCloseViolations),
                         color = if (summary.totalCloseViolations > 5) Coral else Mint,
                     )
                     StatBadge(
-                        title = "Ruang Gelap",
-                        value = "${summary.totalDarkMinutes} mnt",
+                        title = stringResource(R.string.weekly_dark_room),
+                        value = stringResource(R.string.weekly_minutes_value, summary.totalDarkMinutes),
                         color = if (summary.totalDarkMinutes > 20) Sunny else Mint,
                     )
                 }
@@ -175,7 +176,7 @@ fun WeeklyReportScreen(
         } else {
             JagaCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
                 Text(
-                    text = "Kepatuhan Skrining Mata",
+                    text = stringResource(R.string.weekly_compliance_title),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
@@ -194,7 +195,7 @@ fun WeeklyReportScreen(
                 Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Color(0xFFEBF3FF))
+                    .background(MaterialTheme.colorScheme.primaryContainer)
                     .padding(14.dp),
         ) {
             Row(verticalAlignment = Alignment.Top) {
@@ -207,19 +208,16 @@ fun WeeklyReportScreen(
                 Spacer(modifier = Modifier.width(10.dp))
                 Column {
                     Text(
-                        text = "Rekomendasi Klinis Dokter Spesialis Mata",
+                        text = stringResource(R.string.weekly_clinical_title),
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
                         fontWeight = FontWeight.Bold,
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text =
-                            "Berdasarkan analisis onset miopia, anak disarankan memperbanyak aktivitas " +
-                                "luar ruangan minimal 1.5–2 jam/hari. Sinar matahari merangsang pelepasan dopamin " +
-                                "yang terbukti efektif menekan risiko mata minus.",
+                        text = stringResource(R.string.weekly_clinical_body),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
                     )
                 }
             }
@@ -230,7 +228,7 @@ fun WeeklyReportScreen(
             onClick = { shareReportPdf(context, summary, childName, childAge, closeThresholdCm, luxThreshold) },
             enabled = hasEnoughData,
             modifier = Modifier.fillMaxWidth().height(52.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Primary),
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
             shape = RoundedCornerShape(26.dp),
         ) {
             Icon(
@@ -240,7 +238,7 @@ fun WeeklyReportScreen(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Bagikan Dokumen PDF (Dokter Mata / Cetak)",
+                text = stringResource(R.string.weekly_share_pdf),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onPrimary,
             )
@@ -257,13 +255,13 @@ fun WeeklyReportScreen(
             Icon(
                 imageVector = Icons.Filled.Share,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onBackground,
+                tint = MaterialTheme.colorScheme.onSecondary,
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Bagikan ke WhatsApp (Ringkasan Gambar)",
+                text = stringResource(R.string.weekly_share_whatsapp),
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onBackground,
+                color = MaterialTheme.colorScheme.onSecondary,
             )
         }
 
@@ -334,16 +332,12 @@ private fun shareReportPdf(
         Intent(Intent.ACTION_SEND).apply {
             type = "application/pdf"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "Laporan Kebiasaan Layar Anak — JagaMata ($childName)")
-            putExtra(
-                Intent.EXTRA_TEXT,
-                "Halo Bapak/Ibu,\nBerikut terlampir ringkasan kebiasaan layar ananda $childName dari aplikasi JagaMata. " +
-                    "Bukan alat diagnosis — data pengukuran informatif, bukan medis.",
-            )
+            putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.hc_report_share_pdf_subject, childName))
+            putExtra(Intent.EXTRA_TEXT, context.getString(R.string.hc_report_share_pdf_text, childName))
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
     runCatching {
-        context.startActivity(Intent.createChooser(intent, "Bagikan Dokumen PDF Laporan"))
+        context.startActivity(Intent.createChooser(intent, context.getString(R.string.hc_report_share_pdf_chooser)))
     }
 }
 

@@ -173,8 +173,12 @@ Perempuan, anak kecil ±8 tahun, ceria ramah, tempo sedikit pelan, artikulasi je
 
 Opsi util: `--service elevenlabs|google`, `--google-voice <nama>`, `--limit N`, `--csv`, `--out-dir`.
 
-**Normalisasi (bila `ffmpeg` ada):** mono, `loudnorm` −16 LUFS, 48 kHz Opus, klip **≤ 4 detik**.  
-Tanpa `ffmpeg`, ElevenLabs menyimpan `.mp3` dan script mencatat konversi masih perlu ffmpeg.
+**Normalisasi (wajib `ffmpeg` + `ffprobe`):** SEMUA klip (ElevenLabs maupun Google) → mono, 48 kHz,
+`loudnorm` −16 LUFS, OGG Opus; durasi dicek `ffprobe` dan klip **> 4 detik** dilaporkan gagal (persingkat kalimat).
+Kalimat di CSV dijaga ≤ 50 karakter (dry-run menandai yang lebih panjang; unit test `KikoVoicePlayerTest` ikut mengecek).
+Google **Chirp 3 HD** (default `id-ID-Chirp3-HD-Aoede`, perempuan) tidak menerima parameter `pitch` → nada dinaikkan
++2 semitone saat post-processing (`--pitch-semitones` untuk mengubah). Tanpa `ffmpeg`, file mentah disimpan apa adanya
+(belum ternormalisasi) dan script memberi catatan.
 
 **Ukuran perkiraan:** ±27 klip OGG Opus ≈ **&lt; 1 MB** total (aman untuk APK).
 
@@ -187,12 +191,26 @@ Tanpa `ffmpeg`, ElevenLabs menyimpan `.mp3` dan script mencatat konversi masih p
 | **C. Rekam manusia** | WAV/OGG sendiri | Paling natural; pastikan izin talent untuk publikasi komersial |
 
 > **Biaya:** jangan mengandalkan angka di dokumen ini — **cek harga resmi layanan terpilih saat ini**  
-> (jumlah karakter total di dry-run ≈ 1.5k karakter untuk 27 baris).
+> (jumlah karakter total di dry-run ≈ 1.2k karakter untuk 27 baris — kecil untuk kedua layanan,
+> tetapi generate ulang/eksperimen suara ikut terhitung).
+
+#### Checklist lisensi audio hasil generate (wajib dicek developer sebelum rilis Play Store)
+- **ElevenLabs:** hak pakai komersial audio hanya pada **paket berbayar**; paket gratis mensyaratkan atribusi
+  dan tidak untuk komersial. Simpan bukti paket aktif saat generate. Suara dari *Voice Library* milik kreator
+  lain bisa punya syarat tambahan — baca keterangan voice-nya. Jangan memakai *voice cloning* suara orang asli.
+- **Google Cloud TTS:** audio keluaran boleh dipakai di aplikasi sesuai Google Cloud Terms + Acceptable Use Policy
+  (cek Service Specific Terms untuk Text-to-Speech/Chirp 3 HD pada saat generate).
+- **Rekam manusia / anak:** wajib **izin tertulis** pengisi suara; untuk anak di bawah umur, izin tertulis
+  **orang tua/wali**, termasuk hak publikasi komersial.
+- Catat di sini: layanan + nama voice + tanggal generate + jenis paket/lisensi, supaya bisa diaudit ulang.
 
 ### Integrasi aplikasi
 - `KikoVoiceEvent` — enum event (TOO_CLOSE, BACK_TO_SAFE, LOW_LIGHT, BAD_POSTURE, BREAK_*, STREAK_REWARD, GREETING_*).
 - `KikoVoicePlayer` — SoundPool + pilihan variasi acak tanpa repeat 2× berturut + fallback TTS.
 - `KikoVoiceHelper` — API publik (`playEvent`, `speak*`); hormati toggle suara Settings & status jeda.
+  TTS cadangan: suara perempuan `id-ID` bila ada di engine, pitch 1.3, rate 0.9.
+- Volume media (stream MEDIA), mode senyap/getar & Jangan Ganggu → Kiko diam; audio focus `GAIN_TRANSIENT_MAY_DUCK`
+  dilepas lagi setelah klip selesai. SoundPool/TTS dilepas saat service pemantauan berhenti.
 - Jadwal WARNING: hook `OverlayService.warningAlertHook` → suara bersama banner, **maks 1×/menit** (`AlertScheduler`).
 
 ---
@@ -201,7 +219,7 @@ Tanpa `ffmpeg`, ElevenLabs menyimpan `.mp3` dan script mencatat konversi masih p
 
 - **Zero Cloud Upload:** Frame kamera dianalisis secara *ephemeral* di memori RAM dan langsung dibuang setelah ekstraksi titik koordinat. Tidak ada foto/video yang disimpan di penyimpanan lokal maupun dikirim ke internet.
 - **Enkripsi Kunci Orang Tua:** PIN orang tua disimpan dalam bentuk hash SHA-256 menggunakan Jetpack DataStore terenkripsi.
-- **Internet Terbatas untuk Jam Saja (poin #10):** Izin `INTERNET` + `ACCESS_NETWORK_STATE` hanya dipakai untuk mencocokkan jam perangkat lewat SNTP (`time.google.com`) — deteksi kamera, statistik, dan penyimpanan tetap 100% on-device. Tidak ada foto, video, atau data anak yang dikirim ke mana pun; tanpa koneksi, aplikasi tetap berjalan normal (waktu tepercaya baru diisi setelah online).
+- **Internet Terbatas untuk Jam Saja (poin #10):** Internet hanya dipakai untuk mencocokkan jam. Tidak ada foto, video, atau data anak yang dikirim. Izin `INTERNET` + `ACCESS_NETWORK_STATE` hanya dipakai untuk mencocokkan jam perangkat lewat SNTP (`time.google.com`) — deteksi kamera, statistik, dan penyimpanan tetap 100% on-device. Tidak ada foto, video, atau data anak yang dikirim ke mana pun; tanpa koneksi, aplikasi tetap berjalan normal (waktu tepercaya baru diisi setelah online).
 
 ---
 

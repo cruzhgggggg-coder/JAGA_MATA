@@ -31,7 +31,7 @@ import com.jagamata.app.MainActivity
 import com.jagamata.app.R
 import com.jagamata.app.data.AppDatabase
 import com.jagamata.app.data.SettingsRepository
-import com.jagamata.app.data.TimeIntegrity
+import com.jagamata.app.data.TrustedTimeProvider
 import com.jagamata.app.data.appClock
 import com.jagamata.app.data.entity.CheckSnapshot
 import com.jagamata.app.data.entity.ViolationLog
@@ -45,7 +45,7 @@ import com.jagamata.app.detection.ModelPitchBackend
 import com.jagamata.app.detection.PitchBackendFactory
 import com.jagamata.app.detection.RiskLevel
 import com.jagamata.app.detection.Thresholds
-import com.jagamata.app.detection.primaryReason
+import com.jagamata.app.detection.bannerReason
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -116,11 +116,6 @@ class DetectionForegroundService : LifecycleService() {
     private var modelPitchBackend: ModelPitchBackend? = null
     private val isAnalyzing = java.util.concurrent.atomic.AtomicBoolean(false)
     private var initialized = false
-
-    /** Kunci jenis pelanggaran terakhir yang sudah di-alert (logika onset). */
-    private var lastAlertedViolationKey: String? = null
-
-    private var lastViolationAlertAtMs: Long = 0L
 
     override fun onCreate() {
         super.onCreate()
@@ -246,8 +241,8 @@ class DetectionForegroundService : LifecycleService() {
         val notification =
             NotificationCompat.Builder(this, NotificationHelper.CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_launcher_foreground)
-                .setContentTitle("Butuh izin kamera")
-                .setContentText("JagaMata butuh izin kamera untuk memantau kesehatan mata. Buka aplikasi untuk memberikan izin kembali.")
+                .setContentTitle(getString(R.string.hc_notif_camera_permission_title))
+                .setContentText(getString(R.string.hc_notif_camera_permission_body))
                 .setContentIntent(pending)
                 .setAutoCancel(true)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -458,14 +453,9 @@ class DetectionForegroundService : LifecycleService() {
         val level = stateMachine.onResult(withLux)
         _riskLevel.value = level
         _latest.value = withLux
-        // Poin #1: bawa penyebab risiko ke OverlayService — hanya WARNING yang
-        // memakainya (BLOCKED punya teks sheet sendiri, OK tanpa banner).
-        val reason =
-            if (level == RiskLevel.WARNING) {
-                primaryReason(withLux.distanceCm, withLux.lux, withLux.pitchDeg, activeThresholds)
-            } else {
-                null
-            }
+        // Poin #1: bawa penyebab risiko ke OverlayService. WARNING tanpa penyebab
+        // aktif (zona hijau, masih hysteresis) → reason null → tidak ada banner baru.
+        val reason = bannerReason(level, withLux.distanceCm, withLux.lux, withLux.pitchDeg, activeThresholds)
         OverlayService.requestLevel(this, level, reason)
     }
 
@@ -478,12 +468,18 @@ class DetectionForegroundService : LifecycleService() {
                 Log.i(TAG, "Siklus dilewati (tanpa wajah terdeteksi): ${summary.sampleCount} sampel")
                 return
             }
+            // Poin #10: cap waktu siklus memakai waktu tepercaya (bila ada) +
+            // elapsedRealtime/bootCount untuk konfirmasi offline setelah sync.
+            // Jam HP dimanipulasi / tamper → baris ditolak (tidak menambah streak).
+            val stamp =
+                TrustedTimeProvider.init(applicationContext) { database }
+                    .stampCycle(summary.startedAtMs)
             // M8: kunci hari lokal (bukan ms/86.400.000 UTC) — 00:00–07:00 WIB
             // tidak lagi jatuh ke hari sebelumnya.
-            val dayEpoch = localDayEpoch(summary.startedAtMs)
+            val dayEpoch = localDayEpoch(stamp.timestampMs)
             database.snapshotDao().insert(
                 CheckSnapshot(
-                    timestampMs = summary.startedAtMs,
+                    timestampMs = stamp.timestampMs,
                     cycleDurationMs = summary.cycleDurationMs,
                     sampleCount = summary.sampleCount,
                     noFaceCount = summary.noFaceCount,
@@ -494,21 +490,18 @@ class DetectionForegroundService : LifecycleService() {
                     maxPitchDeg = summary.maxPitchDeg,
                     violations = summary.violationsCsv(),
                     dayEpoch = dayEpoch,
-                    // Poin #10: verifikasi hanya bila jam tepercaya DAN belum ada
-                    // manipulasi terdeteksi — selama tamper, streak tidak bertambah.
-                    verifiedAtMs =
-                        if (appClock().isTrusted() && !TimeIntegrity.tampered.value) {
-                            appClock().now()
-                        } else {
-                            null
-                        },
+                    // Poin #10: terverifikasi hanya bila jam tepercaya DAN jam HP
+                    // jujur (tidak ada tamper) — selama tamper, streak tidak bertambah.
+                    verifiedAtMs = stamp.verifiedAtMs,
+                    elapsedRealtimeMs = stamp.elapsedRealtimeMs,
+                    bootCount = stamp.bootCount,
                 ),
             )
             if (summary.hasViolation) {
                 summary.violations.forEach { type ->
                     database.violationDao().insert(
                         ViolationLog(
-                            timestampMs = summary.startedAtMs,
+                            timestampMs = stamp.timestampMs,
                             type = type.name,
                             distanceCm = summary.avgDistanceCm,
                             lux = summary.avgLux,
@@ -516,49 +509,14 @@ class DetectionForegroundService : LifecycleService() {
                         ),
                     )
                 }
-                // Alert hanya saat ONSET (jenis pelanggaran berubah) atau re-alert
-                // berkala — BUKAN tiap siklus. Ini menghentikan "notif looping"
-                // saat kondisi salah (mis. jarak meleset) berlangsung terus.
-                val key = summary.violationsCsv()
-                val now = System.currentTimeMillis()
-                val onset = key != lastAlertedViolationKey
-                val reAlertDue = now - lastViolationAlertAtMs >= ONGOING_VIOLATION_REALERT_MS
-                if (onset || reAlertDue) maybeNotifyViolation(summary, key, now)
-            } else {
-                lastAlertedViolationKey = null
+                // Poin #7: TIDAK ada notifikasi per siklus — notifikasi status bar
+                // hanya fallback OverlayService (tanpa izin overlay) dengan jadwal
+                // AlertScheduler, dan dibatalkan saat kembali aman (poin #1).
             }
             _lastCycle.value = summary
         } catch (t: Throwable) {
             // Satu kegagalan DB (mis. SQLiteFullException) tidak boleh membunuh ticker siklus.
             Log.e(TAG, "persistCycle gagal: ${t.message}", t)
-        }
-    }
-
-    /** Kirim alert pelanggaran (dipanggil hanya saat onset / re-alert berkala). */
-    private fun maybeNotifyViolation(
-        summary: com.jagamata.app.detection.CycleSummary,
-        key: String,
-        now: Long,
-    ) {
-        val title = getString(R.string.notif_title, key)
-        val body =
-            when (summary.violations.first()) {
-                com.jagamata.app.detection.ViolationType.TOO_CLOSE ->
-                    getString(R.string.notif_body, summary.minDistanceCm ?: 0f)
-                com.jagamata.app.detection.ViolationType.TOO_DARK ->
-                    getString(R.string.notif_body_dark, summary.avgLux ?: 0f)
-                com.jagamata.app.detection.ViolationType.BAD_POSTURE ->
-                    getString(R.string.notif_body_posture, summary.maxPitchDeg ?: 0f)
-            }
-        // Ambang "crucial" diturunkan dari ambang jarak aktif (T9): margin 5 cm
-        // di bawah ambang — default 30 cm → <25 cm, sama persis dengan aturan lama.
-        val closeEnter = activeThresholds.closeEnterCm
-        val isCrucial =
-            summary.violations.contains(com.jagamata.app.detection.ViolationType.TOO_CLOSE) &&
-                (summary.minDistanceCm ?: closeEnter) < closeEnter - CRUCIAL_MARGIN_CM
-        if (NotificationHelper.throttledAlert(this, title, body, isCrucial = isCrucial)) {
-            lastAlertedViolationKey = key
-            lastViolationAlertAtMs = now
         }
     }
 
@@ -602,12 +560,6 @@ class DetectionForegroundService : LifecycleService() {
         private const val TAG = "DetectionFgService"
         private const val FRAME_INTERVAL_MS = 200L // 5 FPS (Blueprint §3.1 & §5.2)
         private const val NOTIF_ID_PERMISSION = 1003
-
-        /** Re-alert pelanggaran berkelanjutan maksimal tiap 5 menit (bukan tiap siklus). */
-        private const val ONGOING_VIOLATION_REALERT_MS = 300_000L
-
-        /** Margin "crucial" notifikasi di bawah ambang jarak aktif (default 30→25 cm). */
-        private const val CRUCIAL_MARGIN_CM = 5f
 
         /**
          * Ambang/zona aktif (T9) — dipakai notifikasi pelanggaran dan binding
@@ -701,6 +653,7 @@ class DetectionForegroundService : LifecycleService() {
             persistMonitoringDesired(context, true)
             // Poin #3: resume menghapus notifikasi status jeda.
             runCatching { NotificationManagerCompat.from(context).cancel(NotificationHelper.NOTIF_ID_PAUSE) }
+            PauseResumeWorker.cancelReminder(context)
             val intent = Intent(context, DetectionForegroundService::class.java)
             ContextCompat.startForegroundService(context, intent)
         }

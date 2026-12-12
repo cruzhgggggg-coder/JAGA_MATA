@@ -1,11 +1,14 @@
 package com.jagamata.app.service
 
+import android.app.NotificationManager
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.SoundPool
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import kotlin.random.Random
 
@@ -16,7 +19,11 @@ import kotlin.random.Random
  *   jatuh ke [TtsFallback] tanpa crash.
  * - Variasi dipilih acak tanpa mengulang indeks yang sama dua kali berturut
  *   ([KikoVoiceEvent.nextClipIndex]).
- * - Audio focus: USAGE_ASSISTANCE_SONIFICATION + GAIN_TRANSIENT_MAY_DUCK (API≥26).
+ * - Stream MEDIA ([kikoAudioAttributes]) → mengikuti volume media.
+ * - Mode senyap/getar atau Jangan Ganggu (DND) aktif, atau volume media 0
+ *   → diam ([shouldStaySilent]).
+ * - Audio focus AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK; dilepas lagi setelah klip
+ *   selesai supaya musik aplikasi lain tidak tertahan pelan.
  * - Pemanggil wajib memeriksa toggle suara + status jeda (lihat [KikoVoiceHelper]).
  *
  * Lifecycle: [initialize] saat service mulai, [release] saat berhenti.
@@ -44,6 +51,8 @@ class KikoVoicePlayer(
     private var audioManager: AudioManager? = null
     private var focusRequest: AudioFocusRequest? = null
     private var lastSpokenAtMs: Long = 0L
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val releaseFocusRunnable = Runnable { abandonFocus() }
 
     fun setTtsFallback(fallback: TtsFallback?) {
         tts = fallback
@@ -52,11 +61,7 @@ class KikoVoicePlayer(
     /** Muat semua klip yang tersedia (async load SoundPool). Idempoten. */
     fun initialize() {
         if (released || loaded) return
-        val attrs =
-            AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build()
+        val attrs = kikoAudioAttributes()
         soundPool =
             SoundPool.Builder()
                 .setMaxStreams(2)
@@ -104,7 +109,8 @@ class KikoVoicePlayer(
     private fun resolveRawResId(name: String): Int = appContext.resources.getIdentifier(name, "raw", appContext.packageName)
 
     /**
-     * Putar event. [force] = lewati throttle internal (mis. BREAK_START).
+     * Putar event. [force] = lewati throttle internal 1 dtk (mis. BREAK_START).
+     * Mode senyap/DND/volume media 0 SELALU dihormati (juga saat [force]).
      * Tidak throw — bila klip tidak ada, gunakan TTS cadangan.
      */
     fun play(
@@ -113,9 +119,23 @@ class KikoVoicePlayer(
     ): Boolean {
         if (released) return false
         if (!loaded) initialize()
+        if (isSilencedBySystem()) return false
         if (!force && !shouldSpeak()) return false
-        acquireFocus()
-        return tryPlayClip(event) || tryTts(event, force)
+        if (!acquireFocus()) return false
+        if (tryPlayClip(event)) {
+            scheduleFocusRelease(CLIP_FOCUS_HOLD_MS)
+            return true
+        }
+        val spoke = tryTts(event, force)
+        // TTS melepas focus lewat onSpeechDone(); timer ini hanya pengaman.
+        scheduleFocusRelease(if (spoke) TTS_FOCUS_HOLD_MS else 0L)
+        return spoke
+    }
+
+    /** Dipanggil [KikoVoiceHelper] saat utterance TTS selesai → lepas focus segera. */
+    fun onSpeechDone() {
+        mainHandler.removeCallbacks(releaseFocusRunnable)
+        mainHandler.post(releaseFocusRunnable)
     }
 
     private fun shouldSpeak(): Boolean {
@@ -123,6 +143,16 @@ class KikoVoicePlayer(
         if (lastSpokenAtMs != 0L && now - lastSpokenAtMs < MIN_INTERVAL_MS) return false
         lastSpokenAtMs = now
         return true
+    }
+
+    /** Mode senyap/getar, DND aktif, atau volume media 0 → Kiko diam. */
+    fun isSilencedBySystem(): Boolean {
+        val am = audioManager ?: return false
+        return runCatching {
+            val nm = appContext.getSystemService(NotificationManager::class.java)
+            val filter = nm?.currentInterruptionFilter ?: NotificationManager.INTERRUPTION_FILTER_UNKNOWN
+            shouldStaySilent(am.ringerMode, filter, am.getStreamVolume(AudioManager.STREAM_MUSIC))
+        }.getOrDefault(false)
     }
 
     private fun tryPlayClip(event: KikoVoiceEvent): Boolean {
@@ -154,7 +184,7 @@ class KikoVoicePlayer(
     ): Boolean {
         val fallback = tts ?: return false
         return try {
-            fallback.speak(KikoVoiceEvent.fallbackSpeakText(event), force)
+            fallback.speak(appContext.getString(KikoVoiceEvent.fallbackSpeakTextRes(event)), force)
             true
         } catch (e: Exception) {
             Log.w(TAG, "TTS fallback gagal: ${e.message}")
@@ -162,19 +192,27 @@ class KikoVoicePlayer(
         }
     }
 
-    private fun acquireFocus() {
-        val am = audioManager ?: return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val req = focusRequest ?: return
-            am.requestAudioFocus(req)
-        } else {
-            @Suppress("DEPRECATION")
-            am.requestAudioFocus(
-                null,
-                AudioManager.STREAM_MUSIC,
-                AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK,
-            )
-        }
+    /** Minta focus duck; `false` bila ditolak sistem (mis. sedang telepon) → jangan bunyi. */
+    private fun acquireFocus(): Boolean {
+        val am = audioManager ?: return true
+        val result =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val req = focusRequest ?: return true
+                am.requestAudioFocus(req)
+            } else {
+                @Suppress("DEPRECATION")
+                am.requestAudioFocus(
+                    null,
+                    AudioManager.STREAM_MUSIC,
+                    AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK,
+                )
+            }
+        return result != AudioManager.AUDIOFOCUS_REQUEST_FAILED
+    }
+
+    private fun scheduleFocusRelease(delayMs: Long) {
+        mainHandler.removeCallbacks(releaseFocusRunnable)
+        mainHandler.postDelayed(releaseFocusRunnable, delayMs)
     }
 
     private fun abandonFocus() {
@@ -189,6 +227,7 @@ class KikoVoicePlayer(
 
     fun stop() {
         soundPool?.autoPause()
+        mainHandler.removeCallbacks(releaseFocusRunnable)
         abandonFocus()
     }
 
@@ -196,6 +235,7 @@ class KikoVoicePlayer(
     fun release() {
         if (released) return
         released = true
+        mainHandler.removeCallbacks(releaseFocusRunnable)
         soundPool?.release()
         soundPool = null
         soundIds.clear()
@@ -211,6 +251,55 @@ class KikoVoicePlayer(
         private const val TAG = "KikoVoicePlayer"
         private const val MAX_VARIATIONS = 3
         private const val MIN_INTERVAL_MS = 1_000L
+
+        /** Klip ≤ 4 dtk (tools/generate_kiko_voice.py) + jeda kecil sebelum focus dilepas. */
+        private const val CLIP_FOCUS_HOLD_MS = 4_500L
+
+        /** Pengaman bila callback selesai TTS tidak pernah datang. */
+        private const val TTS_FOCUS_HOLD_MS = 8_000L
+
+        /**
+         * Atribut audio Kiko: stream MEDIA (ikut volume media, poin #6),
+         * konten ucapan. Dipakai SoundPool, AudioFocusRequest, dan TTS cadangan.
+         */
+        fun kikoAudioAttributes(): AudioAttributes =
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                .build()
+
+        /**
+         * Murni (unit test): Kiko diam bila HP mode senyap/getar
+         * ([AudioManager.RINGER_MODE_NORMAL] tidak aktif), Jangan Ganggu aktif
+         * (filter interupsi selain ALL/UNKNOWN), atau volume media 0.
+         */
+        fun shouldStaySilent(
+            ringerMode: Int,
+            interruptionFilter: Int,
+            mediaVolume: Int,
+        ): Boolean {
+            val silentOrVibrate = ringerMode != AudioManager.RINGER_MODE_NORMAL
+            val dndActive =
+                interruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL &&
+                    interruptionFilter != NotificationManager.INTERRUPTION_FILTER_UNKNOWN
+            val muted = mediaVolume <= 0
+            return silentOrVibrate || dndActive || muted
+        }
+
+        /**
+         * Murni (unit test): pilih suara TTS cadangan yang paling mendekati Kiko
+         * — bahasa Indonesia, sudah terpasang, utamakan offline, utamakan suara
+         * berpenanda perempuan ("female" di nama/fitur), lalu kualitas tertinggi.
+         * `null` = tidak ada suara id-ID → biarkan suara default engine.
+         */
+        fun pickFallbackVoiceName(candidates: List<TtsVoiceCandidate>): String? {
+            val order =
+                compareByDescending<TtsVoiceCandidate> { !it.needsNetwork }
+                    .thenByDescending { it.looksFemale() }
+                    .thenByDescending { it.quality }
+            val usable = candidates.filter { it.isIndonesian && it.installed }
+            return usable.sortedWith(order).firstOrNull()?.name
+        }
 
         /** Nama resource (unit test tanpa Android). */
         fun resourceName(
@@ -231,4 +320,18 @@ class KikoVoicePlayer(
             random: Random = Random.Default,
         ): Int = KikoVoiceEvent.nextClipIndex(lastIndex, count, random)
     }
+}
+
+/** Ringkasan `android.speech.tts.Voice` untuk [KikoVoicePlayer.pickFallbackVoiceName] (murni). */
+data class TtsVoiceCandidate(
+    val name: String,
+    val isIndonesian: Boolean,
+    val installed: Boolean,
+    val needsNetwork: Boolean,
+    val quality: Int,
+    val features: Set<String> = emptySet(),
+) {
+    fun looksFemale(): Boolean =
+        name.contains("female", ignoreCase = true) ||
+            features.any { it.contains("female", ignoreCase = true) }
 }

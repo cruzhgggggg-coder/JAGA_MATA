@@ -26,14 +26,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Cloud
-import androidx.compose.material.icons.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Straighten
-import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Face
 import androidx.compose.material.icons.outlined.Language
@@ -134,7 +134,7 @@ internal fun BackCircle(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = Icons.Filled.KeyboardArrowLeft,
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
             contentDescription = stringResource(R.string.onboarding_back),
             tint = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.size(28.dp),
@@ -143,7 +143,7 @@ internal fun BackCircle(
 }
 
 /**
- * Kartu hero desain: gradasi #D6E6FFâ†’#B7D2FF, r24, tinggi 154,
+ * Kartu hero desain: gradasi #D6E6FF→#B7D2FF, r24, tinggi 154,
  * maskot Kiko kiri + gelembung bicara putih kanan.
  */
 @Composable
@@ -382,7 +382,7 @@ internal fun RowIcon(imageVector: androidx.compose.ui.graphics.vector.ImageVecto
 @Composable
 internal fun ChevronTrailing() {
     Icon(
-        imageVector = Icons.Filled.KeyboardArrowRight,
+        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
         contentDescription = null,
         tint = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.size(24.dp),
@@ -441,7 +441,7 @@ fun SettingsScreen(
             },
             onSavePin = { newPin ->
                 viewModel.setParentPin(newPin)
-                Toast.makeText(context, "PIN Orang Tua berhasil diubah!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(R.string.hc_settings_toast_pin_changed), Toast.LENGTH_SHORT).show()
             },
         )
     }
@@ -463,7 +463,8 @@ fun SettingsScreen(
             onDismiss = { showDistanceDialog = false },
             onSave = { newCm ->
                 viewModel.setCloseThresholdCm(newCm)
-                Toast.makeText(context, "Jarak minimum berhasil diubah ke ${newCm.toInt()} cm!", Toast.LENGTH_SHORT).show()
+                val msg = context.getString(R.string.hc_toast_distance_changed, newCm.toInt())
+                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
             },
         )
     }
@@ -530,12 +531,13 @@ private fun ChangePinDialog(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var verifying by remember { mutableStateOf(false) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "Ubah PIN Orang Tua",
+                text = stringResource(R.string.hc_settings_change_pin),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground,
@@ -544,7 +546,7 @@ private fun ChangePinDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = "Verifikasi PIN lama, lalu tentukan PIN baru 4 digit.",
+                    text = stringResource(R.string.hc_settings_change_pin_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
                 )
@@ -556,7 +558,7 @@ private fun ChangePinDialog(
                             errorMessage = null
                         }
                     },
-                    label = { Text("PIN Lama (4 digit)") },
+                    label = { Text(stringResource(R.string.hc_settings_field_old_pin)) },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     singleLine = true,
@@ -570,7 +572,7 @@ private fun ChangePinDialog(
                             errorMessage = null
                         }
                     },
-                    label = { Text("PIN Baru (4 digit)") },
+                    label = { Text(stringResource(R.string.hc_settings_field_new_pin)) },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     singleLine = true,
@@ -584,7 +586,7 @@ private fun ChangePinDialog(
                             errorMessage = null
                         }
                     },
-                    label = { Text("Konfirmasi PIN Baru") },
+                    label = { Text(stringResource(R.string.hc_settings_field_confirm_pin)) },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     singleLine = true,
@@ -604,19 +606,19 @@ private fun ChangePinDialog(
                 onClick = {
                     when {
                         currentPin.length != 4 -> {
-                            errorMessage = "PIN lama harus terdiri dari 4 digit angka."
+                            errorMessage = context.getString(R.string.hc_settings_pin_err_old_length)
                         }
                         pin.length != 4 -> {
-                            errorMessage = "PIN baru harus terdiri dari 4 digit angka."
+                            errorMessage = context.getString(R.string.hc_settings_pin_err_new_length)
                         }
                         pin != confirmPin -> {
-                            errorMessage = "Konfirmasi PIN tidak cocok."
+                            errorMessage = context.getString(R.string.pin_error_mismatch)
                         }
                         pin == currentPin -> {
-                            errorMessage = "PIN baru tidak boleh sama dengan PIN lama."
+                            errorMessage = context.getString(R.string.hc_settings_pin_err_same)
                         }
                         pin == WEAK_PIN -> {
-                            errorMessage = "PIN baru tidak boleh 1234. Pilih PIN yang lebih sulit ditebak."
+                            errorMessage = context.getString(R.string.hc_settings_pin_err_weak, WEAK_PIN)
                         }
                         else -> {
                             verifying = true
@@ -629,11 +631,11 @@ private fun ChangePinDialog(
                                         onDismiss()
                                     }
                                     PinCheckOutcome.WRONG -> {
-                                        errorMessage = "PIN lama salah. Periksa kembali."
+                                        errorMessage = context.getString(R.string.hc_settings_pin_err_wrong_old)
                                     }
                                     PinCheckOutcome.LOCKED -> {
                                         errorMessage =
-                                            "Terlalu banyak percobaan. Coba lagi beberapa menit lagi."
+                                            context.getString(R.string.hc_settings_pin_err_locked)
                                     }
                                 }
                             }
@@ -641,14 +643,14 @@ private fun ChangePinDialog(
                     }
                 },
                 enabled = !verifying,
-                colors = ButtonDefaults.buttonColors(containerColor = Primary),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
             ) {
-                Text("Simpan PIN", color = MaterialTheme.colorScheme.onPrimary)
+                Text(stringResource(R.string.hc_settings_save_pin), color = MaterialTheme.colorScheme.onPrimary)
             }
         },
         dismissButton = {
             OutlinedButton(onClick = onDismiss) {
-                Text("Batal", color = MaterialTheme.colorScheme.onBackground)
+                Text(stringResource(R.string.cancel), color = MaterialTheme.colorScheme.onBackground)
             }
         },
     )
@@ -667,7 +669,7 @@ private fun EditDistanceDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "Atur Jarak Minimum Layar",
+                text = stringResource(R.string.hc_distance_dialog_title),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground,
@@ -680,7 +682,7 @@ private fun EditDistanceDialog(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Text(
-                    text = "Batas jarak aman mata ke layar gadget. Jika lebih dekat dari batas ini, alarm & overlay akan memperingatkan anak.",
+                    text = stringResource(R.string.hc_distance_dialog_desc_warn_child),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
                     textAlign = TextAlign.Center,
@@ -695,11 +697,15 @@ private fun EditDistanceDialog(
                         onClick = { stagedCm = (stagedCm - 5f).coerceIn(20f, 50f) },
                         modifier = Modifier.size(44.dp).background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
                     ) {
-                        Icon(Icons.Filled.Remove, contentDescription = "Kurang 5 cm", tint = MaterialTheme.colorScheme.onBackground)
+                        Icon(
+                            Icons.Filled.Remove,
+                            contentDescription = stringResource(R.string.hc_cd_minus_5_cm),
+                            tint = MaterialTheme.colorScheme.onBackground,
+                        )
                     }
 
                     Text(
-                        text = "${stagedCm.toInt()} cm",
+                        text = stringResource(R.string.hc_cm_int, stagedCm.toInt()),
                         style = MaterialTheme.typography.displaySmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
@@ -710,7 +716,11 @@ private fun EditDistanceDialog(
                         onClick = { stagedCm = (stagedCm + 5f).coerceIn(20f, 50f) },
                         modifier = Modifier.size(44.dp).background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
                     ) {
-                        Icon(Icons.Filled.Add, contentDescription = "Tambah 5 cm", tint = MaterialTheme.colorScheme.onBackground)
+                        Icon(
+                            Icons.Filled.Add,
+                            contentDescription = stringResource(R.string.hc_cd_plus_5_cm),
+                            tint = MaterialTheme.colorScheme.onBackground,
+                        )
                     }
                 }
 
@@ -729,7 +739,7 @@ private fun EditDistanceDialog(
                 )
 
                 Text(
-                    text = "Rekomendasi dokter spesialis mata: 30–40 cm untuk mencegah miopia (rabun jauh) dan ketegangan otot akomodasi mata.",
+                    text = stringResource(R.string.hc_distance_reco_long),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
                     textAlign = TextAlign.Center,
@@ -742,14 +752,14 @@ private fun EditDistanceDialog(
                     onSave(stagedCm)
                     onDismiss()
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = Primary),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
             ) {
-                Text("Simpan Ambang", color = MaterialTheme.colorScheme.onPrimary)
+                Text(stringResource(R.string.hc_settings_save_threshold), color = MaterialTheme.colorScheme.onPrimary)
             }
         },
         dismissButton = {
             OutlinedButton(onClick = onDismiss) {
-                Text("Batal", color = MaterialTheme.colorScheme.onBackground)
+                Text(stringResource(R.string.cancel), color = MaterialTheme.colorScheme.onBackground)
             }
         },
     )
@@ -774,22 +784,22 @@ private fun DesignSettingsCard(
     JagaCard(contentPadding = PaddingValues(16.dp)) {
         SettingsRow(
             icon = { RowIcon(Icons.Outlined.Face) },
-            title = "Profil Anak (Usia & Avatar)",
+            title = stringResource(R.string.hc_settings_row_child_profile),
             onClick = onOpenChildProfile,
             trailing = { ChevronTrailing() },
         )
         Spacer(modifier = Modifier.height(24.dp))
         SettingsRow(
             icon = { RowIcon(Icons.Filled.Straighten) },
-            title = "Jarak Minimum Layar",
-            value = "${closeCm.toInt()} cm",
+            title = stringResource(R.string.hc_settings_row_min_distance),
+            value = stringResource(R.string.hc_cm_int, closeCm.toInt()),
             onClick = onOpenChangeDistance,
             trailing = { ChevronTrailing() },
         )
         Spacer(modifier = Modifier.height(24.dp))
         SettingsRow(
             icon = { RowIcon(Icons.Outlined.Lock) },
-            title = "Ubah PIN Orang Tua",
+            title = stringResource(R.string.hc_settings_change_pin),
             onClick = onOpenChangePin,
             trailing = { ChevronTrailing() },
         )
@@ -803,14 +813,14 @@ private fun DesignSettingsCard(
         Spacer(modifier = Modifier.height(24.dp))
         SettingsRow(
             icon = { RowIcon(Icons.Outlined.Lock) },
-            title = "Kelola Izin & Akses Sistem",
+            title = stringResource(R.string.hc_settings_row_permissions),
             onClick = onOpenPermissions,
             trailing = { ChevronTrailing() },
         )
         Spacer(modifier = Modifier.height(24.dp))
         SettingsRow(
-            icon = { RowIcon(Icons.Filled.VolumeUp) },
-            title = "Suara Ramah Maskot Kiko",
+            icon = { RowIcon(Icons.AutoMirrored.Filled.VolumeUp) },
+            title = stringResource(R.string.hc_settings_row_kiko_voice),
             trailing = { DesignSwitch(checked = voiceOn, onCheckedChange = onVoiceChange) },
         )
         Spacer(modifier = Modifier.height(24.dp))

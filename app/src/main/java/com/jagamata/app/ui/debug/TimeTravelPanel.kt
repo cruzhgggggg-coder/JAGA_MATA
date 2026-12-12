@@ -30,6 +30,7 @@ import androidx.compose.ui.window.Dialog
 import com.jagamata.app.R
 import com.jagamata.app.data.AppDatabase
 import com.jagamata.app.data.DebugTimeOffset
+import com.jagamata.app.data.appClock
 import com.jagamata.app.data.entity.CheckSnapshot
 import com.jagamata.app.data.localDayEpoch
 import com.jagamata.app.data.localDayStartMs
@@ -79,7 +80,7 @@ fun TimeTravelDialog(onDismiss: () -> Unit) {
                     fontWeight = FontWeight.Bold,
                 )
 
-                // Geser Â±N hari: âˆ’7 / âˆ’1 / 0 / +1 / +7
+                // Geser ±N hari: −7 / −1 / 0 / +1 / +7
                 val shifts = listOf(-7, -1, 0, 1, 7)
                 shifts.chunked(3).forEach { rowShifts ->
                     Row(
@@ -115,8 +116,9 @@ fun TimeTravelDialog(onDismiss: () -> Unit) {
                                 insertDummySnapshotsPerDay(
                                     database = AppDatabase.getInstance(context),
                                     days = DUMMY_DAYS,
-                                    nowMs = DebugTimeOffset.offsetMs + System.currentTimeMillis(),
-                                    zone = TimeZone.getDefault(),
+                                    // #9: clock aplikasi (DEBUG = jam tepercaya + offset Time Travel).
+                                    nowMs = appClock().now(),
+                                    zone = appClock().zone(),
                                 )
                             status =
                                 context.getString(R.string.time_travel_dummy_done, inserted)

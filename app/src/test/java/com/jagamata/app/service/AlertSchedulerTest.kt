@@ -69,6 +69,41 @@ class AlertSchedulerTest {
     }
 
     @Test
+    fun `risiko hilang di detik 30 tidak ada tampilan berikutnya selama 3 menit`() {
+        // Simulasi alur produksi: requestLevel hanya mengklaim slot selama risiko
+        // masih ada (reason != null). Risiko hilang di dtk-30 → total 1 tampilan.
+        val showTimes = mutableListOf<Long>()
+        var visibleMs = 0L
+        var t = 0L
+        while (t <= 180_000L) {
+            nowMs = t
+            val riskActive = t < 30_000L
+            if (riskActive && scheduler.shouldShowBanner()) showTimes += t
+            if (scheduler.bannerVisible(t)) visibleMs += 200L
+            t += 200L
+        }
+        assertEquals("hanya tampilan pertama", listOf(0L), showTimes)
+        assertEquals("tampil 5 detik lalu hilang sendiri", AlertScheduler.BANNER_DISPLAY_MS, visibleMs)
+    }
+
+    @Test
+    fun `toleransi pengikut slot tidak membuat suara terlewat satu menit`() {
+        // Banner diklaim di t=0 dan t=60.000; suara (scheduler terpisah) diklaim
+        // sedikit LEBIH LAMBAT pada slot pertama dan sedikit lebih cepat pada slot kedua.
+        val voice = AlertScheduler { nowMs }
+        val strict = AlertScheduler { nowMs }
+        nowMs = 250L
+        assertTrue(voice.shouldShowBanner(toleranceMs = AlertScheduler.BANNER_DISPLAY_MS))
+        assertTrue(strict.shouldShowBanner())
+        nowMs = 60_010L
+        assertFalse("tanpa toleransi suara terlewat", strict.shouldShowBanner())
+        assertTrue(voice.shouldShowBanner(toleranceMs = AlertScheduler.BANNER_DISPLAY_MS))
+        // Toleransi tidak membuka slot jauh sebelum menit berikutnya.
+        nowMs = 90_000L
+        assertFalse(voice.shouldShowBanner(toleranceMs = AlertScheduler.BANNER_DISPLAY_MS))
+    }
+
+    @Test
     fun `gap antar tampilan selalu minimal 60 detik`() {
         val showTimes = mutableListOf<Long>()
         var t = 0L

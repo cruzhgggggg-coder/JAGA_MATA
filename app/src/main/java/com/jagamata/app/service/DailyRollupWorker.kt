@@ -8,6 +8,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.jagamata.app.data.AppDatabase
 import com.jagamata.app.data.SettingsRepository
+import com.jagamata.app.data.TimeIntegrity
 import com.jagamata.app.data.appClock
 import com.jagamata.app.data.entity.DailyStats
 import com.jagamata.app.data.localDayEndMs
@@ -29,8 +30,9 @@ import java.util.concurrent.TimeUnit
  * - M11: backfill — hari yang terlewat (worker mati / device off) di-rollup
  *   ulang dari baris terakhir sampai kemarin, maksimal [MAX_BACKFILL_DAYS].
  * - T9: ambang gelap memakai ambang lux aktif dari [SettingsRepository].
- * - #9: "sekarang" & zona untuk window/day keys diinjeksi via [appClock]
- *   (DEBUG mengikuti Time Travel; release = jam sistem).
+ * - #9/#10: "sekarang" & zona untuk window/day keys DAN jadwal 00:05 diinjeksi
+ *   via [AppClock] ([appClock]: release = waktu tepercaya [com.jagamata.app.data.TrustedTimeProvider];
+ *   DEBUG mengikuti Time Travel).
  */
 class DailyRollupWorker(
     appContext: Context,
@@ -82,9 +84,13 @@ class DailyRollupWorker(
             }
         }
 
-        val cutoff = now - RETENTION_DAYS * DAY_MS
-        database.snapshotDao().deleteOlderThan(cutoff)
-        database.violationDao().deleteOlderThan(cutoff)
+        // Poin #10: prune retensi memakai jam aplikasi; dilewati saat jam HP
+        // terdeteksi dimanipulasi (jam maju tidak boleh menghapus riwayat).
+        if (!TimeIntegrity.tampered.value) {
+            val cutoff = now - RETENTION_DAYS * DAY_MS
+            database.snapshotDao().deleteOlderThan(cutoff)
+            database.violationDao().deleteOlderThan(cutoff)
+        }
         return Result.success()
     }
 
@@ -135,13 +141,16 @@ class DailyRollupWorker(
         }
 
         /**
-         * Delay sampai jam 00:05 berikutnya.
-         * Default memakai jam sistem (penjadwalan WorkManager harus waktu nyata);
-         * param [nowMs] bisa diinjeksi untuk test. Window rollup sendiri memakai [appClock].
+         * Delay sampai jam 00:05 lokal berikutnya menurut [AppClock] (poin #9/#10:
+         * waktu tepercaya, kebal jam HP yang diubah). [nowMs]/[zone] bisa
+         * diinjeksi untuk test.
          */
-        fun initialDelayMs(nowMs: Long = System.currentTimeMillis()): Long {
+        fun initialDelayMs(
+            nowMs: Long = appClock().now(),
+            zone: TimeZone = appClock().zone(),
+        ): Long {
             val cal =
-                Calendar.getInstance().apply {
+                Calendar.getInstance(zone).apply {
                     timeInMillis = nowMs
                     set(Calendar.HOUR_OF_DAY, 0)
                     set(Calendar.MINUTE, 5)

@@ -6,7 +6,14 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.jagamata.app.JagaMataApp
+import com.jagamata.app.data.AppDatabase
+import com.jagamata.app.data.TimeIntegrity
 import com.jagamata.app.data.TrustedTimeProvider
+import com.jagamata.app.data.entity.ViolationLog
+import com.jagamata.app.ui.navigation.ParentSession
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 
 /**
@@ -26,14 +33,43 @@ class TimeSyncWorker(
         // Pastikan anchor termuat dulu (proses bisa saja baru saja start).
         provider.ensureAnchorLoaded()
         provider.syncIfOnline()
-        // Segarkan flag chip Dashboard; lock/ViolationLog tetap di checkTimeIntegrity
-        // (receiver ACTION_TIME_CHANGED / app start) yang menangkap transisi pertama.
-        provider.evaluateIntegrity()
+        // Segarkan flag chip Dashboard. Bila worker yang PERTAMA melihat tamper
+        // (mis. jam diubah saat proses mati), reaksinya tetap lengkap:
+        // ViolationLog TIME_TAMPER + kunci sesi orang tua.
+        evaluateAndReact(applicationContext, provider)
         return Result.success()
     }
 
     companion object {
         private const val WORK_NAME = "jagamata_time_sync"
+
+        /**
+         * Poin #10: evaluasi integritas jam; pada transisi aman → tamper:
+         * kunci sesi orang tua dan catat `ViolationLog` TIME_TAMPER.
+         * @return status tamper terkini.
+         */
+        suspend fun evaluateAndReact(
+            context: Context,
+            provider: TrustedTimeProvider,
+        ): Boolean {
+            val wasTampered = TimeIntegrity.tampered.value
+            val tampered = provider.evaluateIntegrity()
+            if (tampered && !wasTampered) {
+                withContext(Dispatchers.Main) { ParentSession.lock() }
+                runCatching {
+                    AppDatabase.getInstance(context).violationDao().insert(
+                        ViolationLog(
+                            timestampMs = provider.now(),
+                            type = JagaMataApp.TYPE_TIME_TAMPER,
+                            distanceCm = null,
+                            lux = null,
+                            pitchDeg = null,
+                        ),
+                    )
+                }
+            }
+            return tampered
+        }
 
         fun schedule(context: Context) {
             val request =

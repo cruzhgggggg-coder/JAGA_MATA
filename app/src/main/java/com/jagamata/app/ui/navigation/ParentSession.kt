@@ -2,6 +2,7 @@ package com.jagamata.app.ui.navigation
 
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
+import com.jagamata.app.data.appClock
 
 /**
  * Flag unlock sesi orang tua (DEV-37) — singleton per-proses, TIDAK disimpan ke disk.
@@ -79,17 +80,30 @@ object ParentSession {
      * menggantikan aturan lama "unlock bertahan <5 menit di background").
      */
     fun onAppBackground() {
-        gate.onAppBackground()
+        gate.onAppBackground(appClock().now())
         unlockedState.value = gate.unlocked
     }
 
     /** Kembali ke latar-depan: relock bila jeda > [timeoutMs] (dipanggil dari lifecycle onStart). */
     fun onAppForeground(
-        nowMs: Long = System.currentTimeMillis(),
+        nowMs: Long = appClock().now(),
         timeoutMs: Long = ParentGate.DEFAULT_TIMEOUT_MS,
     ) {
         gate.onAppForeground(nowMs, timeoutMs)
         unlockedState.value = gate.unlocked
+    }
+
+    /**
+     * POINT 2: listener destination NavController — kunci sesi saat
+     * meninggalkan area ortu (lihat [ParentGate.shouldLockOnDestinationChange]).
+     */
+    fun onDestinationChanged(
+        from: String?,
+        to: String,
+    ) {
+        if (gate.onDestinationChanged(from, to)) {
+            unlockedState.value = gate.unlocked
+        }
     }
 
     /** Keputusan gerbang: route tujuan, atau [Routes.KUNCI] + pending untuk rute sensitif yang terkunci. */

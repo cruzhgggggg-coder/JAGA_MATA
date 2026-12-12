@@ -5,8 +5,27 @@ import com.jagamata.app.ui.components.KikoExpression
 import kotlin.random.Random
 
 /** Interval rotasi otomatis mood Kiko di Beranda (#11): 6–8 detik. */
-const val KIKO_ROTATION_MIN_MS = 6_500L
+const val KIKO_ROTATION_MIN_MS = 6_000L
 const val KIKO_ROTATION_MAX_MS = 8_000L
+
+/** Jeda acak berikutnya dalam rentang [KIKO_ROTATION_MIN_MS]..[KIKO_ROTATION_MAX_MS] (inklusif). */
+fun nextRotationDelayMs(random: Random): Long = random.nextLong(KIKO_ROTATION_MIN_MS, KIKO_ROTATION_MAX_MS + 1)
+
+/**
+ * Setelan sistem "Hapus animasi" (Aksesibilitas / Opsi pengembang) membuat
+ * `ANIMATOR_DURATION_SCALE` = 0 → mood tetap berganti, tanpa animasi gerak.
+ */
+fun motionEnabledFor(animatorDurationScale: Float): Boolean = animatorDurationScale > 0f
+
+/** Malam (≥ 21:00 s.d. 04:59) — NGANTUK lebih sering & kalimat "sudah malam". */
+fun isNightHour(hour: Int): Boolean = hour >= NIGHT_START_HOUR || hour < MORNING_START_HOUR
+
+/** Pagi (05:00–10:59) — SENANG lebih sering. */
+fun isMorningHour(hour: Int): Boolean = hour in MORNING_START_HOUR until NOON_START_HOUR
+
+private const val MORNING_START_HOUR = 5
+private const val NOON_START_HOUR = 11
+private const val NIGHT_START_HOUR = 21
 
 /** Durasi crossfade ekspresi/gelembung saat mood berganti (ms). */
 const val CROSSFADE_MS = 350
@@ -40,8 +59,8 @@ data class MoodContext(
  * Pasangan ekspresi + daftar kalimat + bobot dasar kemunculan (#11).
  *
  * Kalimat disimpan sebagai referensi string resource individual di
- * `strings_screen02_06.xml` (≥2 per mood) agar unit test JVM murni bisa
- * menghitung jumlahnya tanpa Android Resources.
+ * `strings_screen02_06.xml` / `strings_ui_extra.xml` (≥2 per mood) agar unit
+ * test JVM murni bisa menghitung jumlahnya tanpa Android Resources.
  *
  * Format argumen saat resolve:
  * - [KikoExpression.SENANG_KACAMATA] → `%1$d` = ambang jarak aktif (cm)
@@ -91,7 +110,12 @@ enum class KikoMood(
     ),
     NGANTUK(
         expression = KikoExpression.NGANTUK,
-        sentenceResIds = listOf(R.string.s02_kiko_ngantuk_0, R.string.s02_kiko_ngantuk_1),
+        sentenceResIds =
+            listOf(
+                R.string.s02_kiko_ngantuk_0,
+                R.string.s02_kiko_ngantuk_1,
+                R.string.ux_kiko_ngantuk_2020,
+            ),
         baseWeight = Weight.NGANTUK,
     ),
     SENANG_KACAMATA(
@@ -108,6 +132,14 @@ enum class KikoMood(
 
     companion object {
         val ALL: List<KikoMood> = values().toList()
+
+        /** Indeks kalimat [BANGGA]: pujian jarak aman · streak (`%1$d`) · pujian umum. */
+        const val BANGGA_SAFE_INDEX = 0
+        const val BANGGA_STREAK_INDEX = 1
+        const val BANGGA_GENERIC_INDEX = 2
+
+        /** Indeks kalimat [NGANTUK] khusus malam ("sudah malam"). */
+        const val NGANTUK_NIGHT_INDEX = 0
 
         /**
          * Indeks kalimat [SENANG] sesuai jam (0 pagi · 1 siang · 2 sore · 3 malam).
@@ -154,6 +186,9 @@ object Weight {
 
     /** Streak naik/aktif → BANGGA. */
     const val BOOST_STREAK_BANGGA = 10
+
+    /** Bahaya → BANGGA jarang (pujian tidak cocok dengan data), tetap > 0. */
+    const val PENALTY_DANGER_BANGGA = 4
 }
 
 /**
@@ -170,16 +205,16 @@ fun moodWeights(ctx: MoodContext): Map<KikoMood, Int> {
         weights[mood] = weights.getValue(mood) + amount
     }
 
-    when (ctx.hour) {
-        in 5..10 -> boost(KikoMood.SENANG, Weight.BOOST_PAGI_SENANG)
-        in 21..23, in 0..4 -> boost(KikoMood.NGANTUK, Weight.BOOST_MALAM_NGANTUK)
-        else -> Unit
-    }
+    if (isMorningHour(ctx.hour)) boost(KikoMood.SENANG, Weight.BOOST_PAGI_SENANG)
+    if (isNightHour(ctx.hour)) boost(KikoMood.NGANTUK, Weight.BOOST_MALAM_NGANTUK)
 
     when (ctx.avgStatus) {
         AvgStatus.SAFE -> boost(KikoMood.BANGGA, Weight.BOOST_SAFE_BANGGA)
         AvgStatus.WARNING -> boost(KikoMood.FOKUS_PENGARIS, Weight.BOOST_WARNING_FOKUS_PENGARIS)
-        AvgStatus.DANGER -> boost(KikoMood.FOKUS_PENGARIS, Weight.BOOST_DANGER_FOKUS_PENGARIS)
+        AvgStatus.DANGER -> {
+            boost(KikoMood.FOKUS_PENGARIS, Weight.BOOST_DANGER_FOKUS_PENGARIS)
+            boost(KikoMood.BANGGA, -Weight.PENALTY_DANGER_BANGGA)
+        }
         AvgStatus.NONE -> Unit
     }
 
@@ -229,18 +264,37 @@ fun pickMood(
 fun selectKikoMood(ctx: MoodContext): KikoMood = pickMood(ctx, previous = null, random = Random.Default)
 
 /**
- * Pilih indeks kalimat yang tepat untuk mood + konteks.
- * SENANG selalu ikut jam; mood lain acak dari daftar (deterministik via [random]).
+ * Pilih indeks kalimat yang tepat untuk mood + konteks (ekspresi & kalimat
+ * selalu satu pasang, dan kalimat harus cocok dengan data nyata):
+ * - SENANG → sapaan sesuai jam (pagi/siang/sore/malam).
+ * - BANGGA → streak naik: kalimat streak; jarak aman: pujian jarak; selain itu pujian umum.
+ * - NGANTUK → malam: "sudah malam"; siang (mis. waktu main hampir habis): kalimat istirahat lain.
+ * - Mood lain → acak dari daftar (deterministik via [random]).
  */
 fun pickSentenceIndex(
     mood: KikoMood,
     ctx: MoodContext,
     random: Random = Random.Default,
 ): Int {
-    if (mood.sentenceResIds.isEmpty()) return 0
-    if (mood.expression == KikoExpression.SENANG) {
-        return KikoMood.senangIndexForHour(ctx.hour)
-            .coerceIn(0, mood.sentenceResIds.lastIndex)
-    }
-    return random.nextInt(mood.sentenceResIds.size)
+    val ids = mood.sentenceResIds
+    if (ids.isEmpty()) return 0
+    val index =
+        when (mood) {
+            KikoMood.SENANG -> KikoMood.senangIndexForHour(ctx.hour)
+            KikoMood.BANGGA ->
+                when {
+                    ctx.streakUp -> KikoMood.BANGGA_STREAK_INDEX
+                    ctx.avgStatus == AvgStatus.SAFE -> KikoMood.BANGGA_SAFE_INDEX
+                    else -> KikoMood.BANGGA_GENERIC_INDEX
+                }
+            KikoMood.NGANTUK ->
+                if (isNightHour(ctx.hour)) {
+                    KikoMood.NGANTUK_NIGHT_INDEX
+                } else {
+                    val dayLines = ids.indices.filter { it != KikoMood.NGANTUK_NIGHT_INDEX }
+                    dayLines[random.nextInt(dayLines.size)]
+                }
+            else -> random.nextInt(ids.size)
+        }
+    return index.coerceIn(0, ids.lastIndex)
 }

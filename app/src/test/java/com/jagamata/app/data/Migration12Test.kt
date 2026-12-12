@@ -121,8 +121,10 @@ class Migration12Test {
                 val rows = db.snapshotDao().getAll()
                 assertEquals(1, rows.size)
                 assertEquals(1000L, rows.first().timestampMs)
-                // Kolom baru terisi null untuk baris lama.
+                // Kolom baru terisi null untuk baris lama (v1 → v2 → v3).
                 assertEquals(null, rows.first().verifiedAtMs)
+                assertEquals(null, rows.first().elapsedRealtimeMs)
+                assertEquals(null, rows.first().bootCount)
 
                 // Insert baru memakai kolom verifiedAtMs.
                 db.snapshotDao().insert(
@@ -217,6 +219,9 @@ class Migration12Test {
             AppDatabase.MIGRATION_1_2.migrate(db)
             // Panggilan kedua: kolom sudah ada — tidak boleh throw.
             AppDatabase.MIGRATION_1_2.migrate(db)
+            // Poin #10: v2 → v3 (elapsedRealtimeMs + bootCount), juga idempoten.
+            AppDatabase.MIGRATION_2_3.migrate(db)
+            AppDatabase.MIGRATION_2_3.migrate(db)
             db.query("PRAGMA table_info(check_snapshots)").use { cursor ->
                 val names =
                     buildList {
@@ -224,7 +229,87 @@ class Migration12Test {
                         while (cursor.moveToNext()) add(cursor.getString(idx))
                     }
                 assertTrue("verifiedAtMs harus ada", names.contains("verifiedAtMs"))
+                assertTrue("elapsedRealtimeMs harus ada", names.contains("elapsedRealtimeMs"))
+                assertTrue("bootCount harus ada", names.contains("bootCount"))
             }
         }
     }
+
+    /**
+     * Naikkan file DB v1 ke skema Room v2 (kolom `verifiedAtMs`) + satu baris
+     * terverifikasi — persis kondisi HP yang sudah memasang build v2.
+     * [partialV3] = kolom `elapsedRealtimeMs` sudah ada (migrasi 2→3 pernah terpotong).
+     */
+    private fun upgradeFileToTypedV2(partialV3: Boolean) {
+        createTypedV1Database()
+        val config =
+            SupportSQLiteOpenHelper.Configuration.builder(context)
+                .name(AppDatabase.DB_NAME)
+                .callback(
+                    object : SupportSQLiteOpenHelper.Callback(2) {
+                        override fun onCreate(db: SupportSQLiteDatabase) = Unit
+
+                        override fun onUpgrade(
+                            db: SupportSQLiteDatabase,
+                            oldVersion: Int,
+                            newVersion: Int,
+                        ) {
+                            db.execSQL("ALTER TABLE check_snapshots ADD COLUMN verifiedAtMs INTEGER")
+                            if (partialV3) {
+                                db.execSQL("ALTER TABLE check_snapshots ADD COLUMN elapsedRealtimeMs INTEGER")
+                            }
+                            db.execSQL(
+                                "INSERT INTO check_snapshots (" +
+                                    "timestampMs, cycleDurationMs, sampleCount, noFaceCount, " +
+                                    "minDistanceCm, avgDistanceCm, maxDistanceCm, avgLux, " +
+                                    "maxPitchDeg, violations, dayEpoch, verifiedAtMs) " +
+                                    "VALUES (5000, 60000, 4, 0, 30.0, 45.0, 60.0, 250.0, 8.0, '', 2, 5000)",
+                            )
+                        }
+                    },
+                )
+                .build()
+        FrameworkSQLiteOpenHelperFactory().create(config).use { helper ->
+            helper.writableDatabase.use { /* jalankan upgrade 1 → 2 */ }
+        }
+    }
+
+    @Test
+    fun migrasi23DariV2MempertahankanDataDanStatusVerifikasi() =
+        runTest {
+            upgradeFileToTypedV2(partialV3 = false)
+
+            val db = AppDatabase.getInstance(context)
+            try {
+                val rows = db.snapshotDao().getAll().sortedBy { it.timestampMs }
+                assertEquals(2, rows.size)
+                // Baris v1 lama: tetap belum terverifikasi.
+                assertEquals(null, rows[0].verifiedAtMs)
+                // Baris v2 terverifikasi: status verifikasi TIDAK hilang saat naik ke v3.
+                assertEquals(5000L, rows[1].verifiedAtMs)
+                assertTrue(rows[1].isVerified)
+                // Kolom v3 baru = NULL untuk semua baris lama.
+                rows.forEach { row ->
+                    assertEquals(null, row.elapsedRealtimeMs)
+                    assertEquals(null, row.bootCount)
+                }
+            } finally {
+                AppDatabase.resetInstanceForTest()
+            }
+        }
+
+    @Test
+    fun migrasi23IdempotenSaatKolomV3SebagianSudahAda() =
+        runTest {
+            upgradeFileToTypedV2(partialV3 = true)
+
+            val db = AppDatabase.getInstance(context)
+            try {
+                // Bukan jalur "hapus & bangun ulang": data v2 tetap utuh.
+                assertEquals(2, db.snapshotDao().count())
+                assertEquals(5000L, db.snapshotDao().getAll().first { it.timestampMs == 5000L }.verifiedAtMs)
+            } finally {
+                AppDatabase.resetInstanceForTest()
+            }
+        }
 }

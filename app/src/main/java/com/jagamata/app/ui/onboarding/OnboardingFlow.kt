@@ -146,7 +146,7 @@ internal fun SpeechBubble(
 
 /**
  * Alur onboarding (T1 + T2):
- * 0-2 intro â†’ 3 pilih usia ([AgeSelectScreen]) â†’ 4 buat PIN orang Tua (WAJIB).
+ * 0-2 intro → 3 pilih usia ([AgeSelectScreen]) → 4 buat PIN orang Tua (WAJIB).
  * Skip pada halaman intro hanya melompat ke langkah usia — PIN tidak bisa dilewati.
  * Selesai = PIN tersimpan + [SettingsRepository.setOnboardingDone].
  */
@@ -160,7 +160,7 @@ fun OnboardingFlow(onDone: () -> Unit) {
     val closeCm by settingsRepo.closeThresholdCm.collectAsState(initial = SettingsRepository.DEFAULT_CLOSE_CM)
 
     // Re-entry saat setup belum lengkap (mis. hanya kalibrasi yang kurang):
-    // PIN sudah ada â†’ langsung tutup onboarding; sisanya dijalur IZIN â†’ KALIBRASI.
+    // PIN sudah ada → langsung tutup onboarding; sisanya dijalur IZIN → KALIBRASI.
     // Dilewati untuk capture debug (--es screen) yang men-set ParentSession.unlocked
     // agar halaman onboarding tetap tampil apa adanya.
     LaunchedEffect(Unit) {
@@ -195,7 +195,7 @@ fun OnboardingFlow(onDone: () -> Unit) {
     }
 }
 
-/** Bucket usia [AgeSelectScreen] â†’ usia representatif untuk [SettingsRepository.setChildAge]. */
+/** Bucket usia [AgeSelectScreen] → usia representatif untuk [SettingsRepository.setChildAge]. */
 private fun ageForBucket(bucket: String): Int =
     when (bucket) {
         "5-7" -> 6
@@ -616,7 +616,7 @@ private fun OnboardingPage3(
                 Icon(
                     Icons.Outlined.Straighten,
                     null,
-                    tint = MaterialTheme.colorScheme.onBackground,
+                    tint = MaterialTheme.colorScheme.onSecondary,
                     modifier = Modifier.size(20.dp).rotate(-45f),
                 )
             }

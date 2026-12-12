@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -74,6 +75,8 @@ import com.jagamata.app.ui.theme.Lavender
 import com.jagamata.app.ui.theme.Mint
 import com.jagamata.app.ui.theme.Primary
 import com.jagamata.app.ui.theme.Sunny
+import com.jagamata.app.ui.theme.jagaColors
+import com.jagamata.app.ui.theme.readableContentOn
 
 data class BadgeInfo(
     val title: String,
@@ -104,8 +107,10 @@ fun RewardsScreen(
         val db = AppDatabase.getInstance(context)
         val snapshots = db.snapshotDao().getAll()
         val stats = StatsRepository(db, clock)
-        totalCycles = snapshots.size
-        closeViolations = snapshots.count { it.violations?.contains("TOO_CLOSE") == true }
+        // Poin #10: hadiah hanya dari siklus terverifikasi waktu tepercaya —
+        // siklus offline menunggu verifikasi, siklus saat jam HP diubah ditolak.
+        totalCycles = snapshots.count { it.isVerified }
+        closeViolations = snapshots.count { it.violations.contains("TOO_CLOSE") }
         streakDays = stats.consecutiveActiveDays()
     }
 
@@ -121,34 +126,35 @@ fun RewardsScreen(
     val nextTargetDays = (10 - (totalCycles % 10)).coerceAtLeast(1)
 
     // Logika pembukaan lencana gamifikasi berbasis riwayat pemantauan nyata (Blueprint §4.2)
+    val unlockedLabel = stringResource(R.string.hc_rewards_unlocked_subtitle)
     val badges =
         listOf(
             BadgeInfo(
                 title = stringResource(R.string.s07_badge_mata),
-                subtitle = if (totalCycles >= 1) "Terbuka 🎉" else stringResource(R.string.s07_badge_mata_desc),
-                description = "Lencana penjaga mata setia yang telah mulai membiasakan jarak pandang layar yang sehat.",
-                criteria = "Selesaikan minimal 1 sesi pemantauan jarak layar dengan Kiko.",
+                subtitle = if (totalCycles >= 1) unlockedLabel else stringResource(R.string.s07_badge_mata_desc),
+                description = stringResource(R.string.hc_rewards_mata_desc),
+                criteria = stringResource(R.string.hc_rewards_mata_criteria),
                 locked = totalCycles < 1,
             ),
             BadgeInfo(
                 title = stringResource(R.string.s07_badge_istirahat),
-                subtitle = if (totalCycles >= 5) "Terbuka 🎉" else stringResource(R.string.s07_badge_istirahat_desc),
-                description = "Lencana kepatuhan aturan 20-20-20 untuk memberi jeda istirahat mata dari radiasi layar.",
-                criteria = "Pantau kesehatan mata hingga mencapai minimal 5 siklus pemantauan.",
+                subtitle = if (totalCycles >= 5) unlockedLabel else stringResource(R.string.s07_badge_istirahat_desc),
+                description = stringResource(R.string.hc_rewards_istirahat_desc),
+                criteria = stringResource(R.string.hc_rewards_istirahat_criteria),
                 locked = totalCycles < 5,
             ),
             BadgeInfo(
                 title = stringResource(R.string.s07_badge_jarak),
-                subtitle = if (totalCycles >= 3 && closeViolations == 0) "Terbuka 🎉" else stringResource(R.string.s07_locked),
-                description = "Lencana disiplin menjaga jarak HP selalu aman di atas 30 cm tanpa peringatan bahaya.",
-                criteria = "Selesaikan 3 sesi berturut-turut tanpa pelanggaran jarak terlalu dekat.",
+                subtitle = if (totalCycles >= 3 && closeViolations == 0) unlockedLabel else stringResource(R.string.s07_locked),
+                description = stringResource(R.string.hc_rewards_jarak_desc),
+                criteria = stringResource(R.string.hc_rewards_jarak_criteria),
                 locked = !(totalCycles >= 3 && closeViolations == 0),
             ),
             BadgeInfo(
                 title = stringResource(R.string.s07_badge_super),
-                subtitle = if (streakDays >= 3) "Terbuka 🎉" else stringResource(R.string.s07_locked),
-                description = "Lencana konsistensi tingkat tinggi penjaga mata sejati!",
-                criteria = "Pertahankan kebiasaan melihat layar sehat selama 3 hari berturut-turut.",
+                subtitle = if (streakDays >= 3) unlockedLabel else stringResource(R.string.s07_locked),
+                description = stringResource(R.string.hc_rewards_super_desc),
+                criteria = stringResource(R.string.hc_rewards_super_criteria),
                 locked = streakDays < 3,
             ),
         )
@@ -248,15 +254,16 @@ fun RewardsScreen(
                         if (b.locked) {
                             Icon(
                                 imageVector = Icons.Filled.Lock,
-                                contentDescription = "Terkunci",
+                                contentDescription = stringResource(R.string.s07_locked),
                                 tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f),
                                 modifier = Modifier.size(36.dp),
                             )
                         } else {
                             Icon(
                                 imageVector = Icons.Filled.Star,
-                                contentDescription = "Terbuka",
-                                tint = MaterialTheme.colorScheme.onBackground,
+                                contentDescription = stringResource(R.string.hc_rewards_cd_unlocked),
+                                // Pusat gradien Sunny tetap kuning di mode gelap.
+                                tint = MaterialTheme.colorScheme.onTertiary,
                                 modifier = Modifier.size(44.dp),
                             )
                         }
@@ -278,10 +285,14 @@ fun RewardsScreen(
                                 .padding(horizontal = 14.dp, vertical = 6.dp),
                     ) {
                         Text(
-                            text = if (b.locked) "Terkunci 🔒" else "Lencana Terbuka 🎉",
+                            text =
+                                stringResource(
+                                    if (b.locked) R.string.hc_rewards_chip_locked else R.string.hc_rewards_chip_unlocked,
+                                ),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = if (b.locked) Coral else Mint,
+                            // Teks: varian AA per mode (Mint/Coral asli < 2.6:1 di surface terang).
+                            color = if (b.locked) jagaColors().dangerText else jagaColors().successText,
                         )
                     }
 
@@ -314,10 +325,10 @@ fun RewardsScreen(
                         )
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            text = "Cara Mendapatkan:",
+                            text = stringResource(R.string.hc_rewards_how_to),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
-                            color = Primary,
+                            color = MaterialTheme.colorScheme.primary,
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
@@ -335,8 +346,8 @@ fun RewardsScreen(
                         shape = RoundedCornerShape(24.dp),
                         colors =
                             ButtonDefaults.buttonColors(
-                                containerColor = if (b.locked) Primary else Mint,
-                                contentColor = if (b.locked) Color.White else MaterialTheme.colorScheme.onBackground,
+                                containerColor = if (b.locked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
+                                contentColor = if (b.locked) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondary,
                             ),
                         modifier =
                             Modifier
@@ -344,7 +355,10 @@ fun RewardsScreen(
                                 .height(48.dp),
                     ) {
                         Text(
-                            text = if (b.locked) "Saya Mengerti! 💪" else "Keren Banget! 🎉",
+                            text =
+                                stringResource(
+                                    if (b.locked) R.string.hc_rewards_ack_locked else R.string.hc_rewards_ack_unlocked,
+                                ),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                         )
@@ -372,7 +386,7 @@ private fun StreakCard(streakDays: Int) {
                 FlameIcon(modifier = Modifier.size(16.dp, 21.dp))
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "$streakDays hari",
+                    text = stringResource(R.string.hc_days_int, streakDays),
                     style = MaterialTheme.typography.displayMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
@@ -381,7 +395,7 @@ private fun StreakCard(streakDays: Int) {
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        val days = listOf("S", "S", "R", "K", "J", "S", "M")
+        val days = stringArrayResource(R.array.hc_rewards_day_initials).toList()
         val states =
             List(7) { i ->
                 when {
@@ -489,9 +503,9 @@ private fun KikoGrowthCard(
 ) {
     val stageName =
         when (stage) {
-            1 -> "Tahap 1 · Kiko Pemula"
-            2 -> "Tahap 2 · Kiko Penjaga Berkacamata"
-            else -> "Tahap 3 · Kiko Pahlawan Mata"
+            1 -> stringResource(R.string.hc_rewards_stage_1)
+            2 -> stringResource(R.string.hc_rewards_stage_2)
+            else -> stringResource(R.string.hc_rewards_stage_3)
         }
 
     Box(
@@ -520,12 +534,13 @@ private fun KikoGrowthCard(
             Text(
                 text = stringResource(R.string.s07_kiko_grow),
                 style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onBackground,
+                // Gradien hero tetap terang di mode gelap → teks Ink tetap.
+                color = readableContentOn(BlueTint),
             )
             Text(
                 text = stageName,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onBackground,
+                color = readableContentOn(BlueTint),
             )
             Spacer(modifier = Modifier.height(8.dp))
             // Progress bar putih + isian Primary
@@ -548,9 +563,9 @@ private fun KikoGrowthCard(
             }
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "$nextDays sesi lagi menuju tahap berikutnya",
+                text = stringResource(R.string.hc_rewards_next_stage, nextDays),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onBackground,
+                color = readableContentOn(BlueTint),
             )
         }
     }
@@ -736,13 +751,13 @@ private fun DrawScope.drawConfettiBar(
                 val r = 2f * u
                 moveTo(x0 + r, y0)
                 lineTo(x0 + w - r, y0)
-                quadraticBezierTo(x0 + w, y0, x0 + w, y0 + r)
+                quadraticTo(x0 + w, y0, x0 + w, y0 + r)
                 lineTo(x0 + w, y0 + h - r)
-                quadraticBezierTo(x0 + w, y0 + h, x0 + w - r, y0 + h)
+                quadraticTo(x0 + w, y0 + h, x0 + w - r, y0 + h)
                 lineTo(x0 + r, y0 + h)
-                quadraticBezierTo(x0, y0 + h, x0, y0 + h - r)
+                quadraticTo(x0, y0 + h, x0, y0 + h - r)
                 lineTo(x0, y0 + r)
-                quadraticBezierTo(x0, y0, x0 + r, y0)
+                quadraticTo(x0, y0, x0 + r, y0)
                 close()
             }
         drawPath(rect, color = color)

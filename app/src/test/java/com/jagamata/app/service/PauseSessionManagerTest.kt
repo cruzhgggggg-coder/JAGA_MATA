@@ -45,14 +45,14 @@ class PauseSessionManagerTest {
     // ——— jalur lama (dipertahankan) ———
 
     @Test
-    fun `pause mencatat ViolationLog dengan type PAUSED_BY_CHILD`() =
+    fun `pause mencatat ViolationLog dengan type PAUSED_BY_PARENT`() =
         runTest {
             val mgr = manager(this)
             mgr.pause()
 
             assertEquals(1, recordedLogs.size)
             val log = recordedLogs.first()
-            assertEquals(PauseSessionManager.TYPE_PAUSED_BY_CHILD, log.type)
+            assertEquals(PauseSessionManager.TYPE_PAUSED_BY_PARENT, log.type)
             assertEquals(FIXED_CLOCK_MS, log.timestampMs)
             assertNull(log.distanceCm)
             assertNull(log.lux)
@@ -226,6 +226,20 @@ class PauseSessionManagerTest {
             assertTrue("fail-safe: jeda tidak hilang saat elapsed reset", state.isPaused)
             assertEquals(15 * 60_000L, state.remainingMs)
         }
+
+    @Test
+    fun `notifikasi jeda setelah reboot menampilkan waktu selesai dari sisa durasi`() {
+        val now = FIXED_CLOCK_MS
+        assertEquals(
+            now + 15 * 60_000L,
+            PauseSessionManager.pausedUntilEpochMs(manual = false, remainingMs = 15 * 60_000L, nowEpochMs = now),
+        )
+        // Manual → "sampai dilanjutkan manual" (tanpa jam selesai).
+        assertNull(PauseSessionManager.pausedUntilEpochMs(manual = true, remainingMs = null, nowEpochMs = now))
+        assertNull(PauseSessionManager.pausedUntilEpochMs(manual = true, remainingMs = 60_000L, nowEpochMs = now))
+        // Sisa negatif (data rusak) tidak menghasilkan jam di masa lalu.
+        assertEquals(now, PauseSessionManager.pausedUntilEpochMs(manual = false, remainingMs = -5L, nowEpochMs = now))
+    }
 
     companion object {
         private const val FIXED_CLOCK_MS = 1_700_000_000_000L

@@ -15,6 +15,7 @@ import com.jagamata.app.MainActivity
 import com.jagamata.app.R
 import com.jagamata.app.data.PausePersistedState
 import com.jagamata.app.data.SettingsRepository
+import com.jagamata.app.data.appClock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -51,6 +52,15 @@ class BootReceiver : BroadcastReceiver() {
                         .getOrDefault(PausePersistedState(false, false, null, null, false))
                 if (!PauseSessionManager.shouldStartAfterBoot(desired, pause.isPaused)) {
                     Log.i(TAG, "Masih dalam masa jeda (manual=${pause.manual}, sisa=${pause.remainingMs}ms) — start dilewati")
+                    // Jadwal ulang akhir jeda dari sisa durasi (berbasis elapsedRealtime).
+                    val remaining = pause.remainingMs
+                    if (!pause.manual && remaining != null && remaining > 0L) {
+                        PauseResumeWorker.schedule(context.applicationContext, remaining)
+                    }
+                    // Poin #3: notifikasi "dijeda sampai HH:mm" + aksi "Lanjutkan" (PIN)
+                    // ikut hilang saat HP mati — pasang ulang supaya ortu tetap bisa melihat
+                    // status jeda dan melanjutkan setelah reboot.
+                    repostPauseNotification(context.applicationContext, pause)
                     return@launch
                 }
                 val hasCamera =
@@ -77,6 +87,24 @@ class BootReceiver : BroadcastReceiver() {
                 pendingResult.finish()
             }
         }
+    }
+
+    private fun repostPauseNotification(
+        context: Context,
+        pause: PausePersistedState,
+    ) {
+        runCatching {
+            val until =
+                PauseSessionManager.pausedUntilEpochMs(
+                    manual = pause.manual,
+                    remainingMs = pause.remainingMs,
+                    nowEpochMs = appClock().now(),
+                )
+            NotificationManagerCompat.from(context).notify(
+                NotificationHelper.NOTIF_ID_PAUSE,
+                NotificationHelper.pausedServiceNotification(context, until),
+            )
+        }.onFailure { Log.w(TAG, "Notifikasi jeda setelah boot gagal: ${it.message}") }
     }
 
     private fun notifyRestartReminder(context: Context) {

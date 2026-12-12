@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -46,13 +45,16 @@ import com.jagamata.app.data.appClock
 import com.jagamata.app.data.localDayLabel
 import com.jagamata.app.detection.Thresholds
 import com.jagamata.app.ui.child.DesignSparkle
+import com.jagamata.app.ui.child.StatusIconType
 import com.jagamata.app.ui.child.jagaBottomNavItems
+import com.jagamata.app.ui.child.statusIconVector
 import com.jagamata.app.ui.components.BottomNavBar
 import com.jagamata.app.ui.components.KikoExpression
 import com.jagamata.app.ui.components.KikoImage
 import com.jagamata.app.ui.theme.Coral
 import com.jagamata.app.ui.theme.Mint
 import com.jagamata.app.ui.theme.Sunny
+import com.jagamata.app.ui.theme.readableContentOn
 
 /**
  * Layar 06 — Statistik Harian.
@@ -64,7 +66,6 @@ import com.jagamata.app.ui.theme.Sunny
  */
 @Composable
 fun DailyStatsScreen(
-    onBack: () -> Unit = {},
     onTab: (Int) -> Unit = {},
     initialTab: Int = 1,
     clock: AppClock = appClock(),
@@ -189,7 +190,7 @@ private data class HourBar(
 )
 
 /**
- * Batang jam â†’ tinggi (dp) & warna zona. Tanpa data = batang stub tipis
+ * Batang jam → tinggi (dp) & warna zona. Tanpa data = batang stub tipis
  * berwarna outline (celah jujur, bukan angka karangan).
  */
 private fun barHeightDp(avgCm: Float?): Float = if (avgCm == null) 8f else (24f + (avgCm.coerceIn(0f, 60f) / 60f) * 82f)
@@ -313,9 +314,9 @@ private fun StatCardRow(
     statusText: String = stringResource(R.string.zone_safe),
     statusColor: Color = Mint,
 ) {
-    val distanceText = if (avgDistanceCm > 0) "$avgDistanceCm cm" else "0 cm"
+    val distanceText = stringResource(R.string.hc_cm_int, if (avgDistanceCm > 0) avgDistanceCm else 0)
     val distanceProgress = if (avgDistanceCm > 0) (avgDistanceCm / 60f).coerceIn(0.1f, 1f) else 0f
-    val durationText = if (safeDurationMinutes > 0) "$safeDurationMinutes menit" else "0 menit"
+    val durationText = stringResource(R.string.hc_minutes_int, if (safeDurationMinutes > 0) safeDurationMinutes else 0)
     val durationProgress = if (safeDurationMinutes > 0) (safeDurationMinutes / 60f).coerceIn(0.1f, 1f) else 0f
 
     Row(
@@ -421,24 +422,33 @@ private fun ZoneStatusChip(
                 .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // Poin #4: ikon ikut status (centang hanya untuk Aman) · #5: teks terbaca di latar zona.
+        val iconType =
+            when (containerColor) {
+                Mint -> StatusIconType.CHECK
+                Sunny -> StatusIconType.WARNING
+                Coral -> StatusIconType.DANGER
+                else -> StatusIconType.INFO
+            }
+        val contentColor = readableContentOn(containerColor)
         Icon(
-            imageVector = Icons.Outlined.Check,
+            imageVector = statusIconVector(iconType),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onBackground,
+            tint = contentColor,
             modifier = Modifier.size(12.dp),
         )
         Spacer(modifier = Modifier.width(4.dp))
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onBackground,
+            color = contentColor,
         )
     }
 }
 
 /**
  * Kartu insight — kalimat dihitung dari data hari ini (T13):
- * persentase siklus tanpa pelanggaran; tanpa data â†’ pesan kosong yang jujur.
+ * persentase siklus tanpa pelanggaran; tanpa data → pesan kosong yang jujur.
  */
 @Composable
 private fun InsightCard(safeSharePercent: Int?) {

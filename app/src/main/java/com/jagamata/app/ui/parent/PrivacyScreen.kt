@@ -8,14 +8,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -64,10 +67,11 @@ fun PrivacyScreen(
                 icon = { RowIcon(Icons.Outlined.PhotoCamera) },
                 title = stringResource(R.string.s14_row_photos),
                 trailing = {
-                    Text(
-                        text = "âœ“",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = Mint,
+                    Icon(
+                        imageVector = Icons.Filled.Check,
+                        contentDescription = null,
+                        tint = Mint,
+                        modifier = Modifier.size(20.dp),
                     )
                 },
             )
@@ -75,6 +79,13 @@ fun PrivacyScreen(
             SettingsRow(
                 icon = { RowIcon(Icons.Outlined.Language) },
                 title = stringResource(R.string.s14_row_offline),
+            )
+            // Poin #10: kalimat privasi wajib soal pemakaian internet.
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.privacy_internet_time_only),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(modifier = Modifier.height(24.dp))
             SettingsRow(

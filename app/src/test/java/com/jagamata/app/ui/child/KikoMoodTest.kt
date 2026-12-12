@@ -2,6 +2,7 @@ package com.jagamata.app.ui.child
 
 import com.jagamata.app.ui.components.KikoExpression
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -169,5 +170,142 @@ class KikoMoodTest {
         assertTrue(
             withStreak.getValue(KikoMood.BANGGA) > without.getValue(KikoMood.BANGGA),
         )
+    }
+
+    @Test
+    fun `semua id kalimat unik antar mood`() {
+        val ids = KikoMood.ALL.flatMap { it.sentenceResIds }
+        assertEquals(ids.size, ids.toSet().size)
+    }
+
+    @Test
+    fun `pagi paling condong SENANG`() {
+        val weights = moodWeights(ctx(hour = 7))
+        val senang = weights.getValue(KikoMood.SENANG)
+        for ((mood, w) in weights) {
+            if (mood != KikoMood.SENANG) assertTrue("SENANG($senang) > ${mood.name}($w)", senang > w)
+        }
+    }
+
+    @Test
+    fun `waspada paling condong FOKUS_PENGARIS`() {
+        val weights = moodWeights(ctx(hour = 15, avgStatus = AvgStatus.WARNING))
+        assertEquals(KikoMood.FOKUS_PENGARIS, weights.maxBy { it.value }.key)
+    }
+
+    @Test
+    fun `malam - NGANTUK muncul jauh lebih sering daripada siang`() {
+        val malam = frequency(ctx(hour = 22), KikoMood.NGANTUK)
+        val siang = frequency(ctx(hour = 14), KikoMood.NGANTUK)
+        assertTrue("frekuensi NGANTUK malam ($malam) harus > siang ($siang)", malam > siang)
+        // Batas jam: 21:00 sudah malam, 20:59 belum.
+        assertTrue(isNightHour(21))
+        assertTrue(isNightHour(3))
+        assertFalse(isNightHour(20))
+        assertFalse(isNightHour(5))
+    }
+
+    @Test
+    fun `waktu main hampir habis - NGANTUK lebih sering`() {
+        val near = frequency(ctx(hour = 14, playTimeNearLimit = true), KikoMood.NGANTUK)
+        val normal = frequency(ctx(hour = 14), KikoMood.NGANTUK)
+        assertTrue("NGANTUK dekat batas ($near) > normal ($normal)", near > normal)
+    }
+
+    @Test
+    fun `tidak ada mood berulang berturut-turut di semua konteks`() {
+        val contexts =
+            listOf(
+                ctx(hour = 7),
+                ctx(hour = 22, playTimeNearLimit = true),
+                ctx(hour = 15, avgStatus = AvgStatus.SAFE, streakUp = true),
+                ctx(hour = 15, avgStatus = AvgStatus.DANGER),
+            )
+        for (c in contexts) {
+            val random = Random(7)
+            var previous: KikoMood? = null
+            repeat(500) {
+                val mood = pickMood(c, previous, random)
+                assertNotEquals("ctx=$c iterasi $it", previous, mood)
+                previous = mood
+            }
+        }
+    }
+
+    @Test
+    fun `BANGGA memakai kalimat streak saat streak naik`() {
+        val idx = pickSentenceIndex(KikoMood.BANGGA, ctx(hour = 15, avgStatus = AvgStatus.SAFE, streakUp = true))
+        assertEquals(KikoMood.BANGGA_STREAK_INDEX, idx)
+    }
+
+    @Test
+    fun `BANGGA tanpa streak memuji jarak aman atau pujian umum`() {
+        assertEquals(
+            KikoMood.BANGGA_SAFE_INDEX,
+            pickSentenceIndex(KikoMood.BANGGA, ctx(hour = 15, avgStatus = AvgStatus.SAFE)),
+        )
+        assertEquals(
+            KikoMood.BANGGA_GENERIC_INDEX,
+            pickSentenceIndex(KikoMood.BANGGA, ctx(hour = 15, avgStatus = AvgStatus.NONE)),
+        )
+    }
+
+    @Test
+    fun `NGANTUK - kalimat sudah malam hanya di malam hari`() {
+        assertEquals(KikoMood.NGANTUK_NIGHT_INDEX, pickSentenceIndex(KikoMood.NGANTUK, ctx(hour = 22)))
+        val random = Random(3)
+        repeat(50) {
+            val idx = pickSentenceIndex(KikoMood.NGANTUK, ctx(hour = 14, playTimeNearLimit = true), random)
+            assertNotEquals(KikoMood.NGANTUK_NIGHT_INDEX, idx)
+            assertTrue(idx in KikoMood.NGANTUK.sentenceResIds.indices)
+        }
+    }
+
+    @Test
+    fun `interval rotasi otomatis 6 sampai 8 detik`() {
+        assertTrue(KIKO_ROTATION_MIN_MS >= 6_000L)
+        assertTrue(KIKO_ROTATION_MAX_MS <= 8_000L)
+        assertTrue(KIKO_ROTATION_MIN_MS <= KIKO_ROTATION_MAX_MS)
+        val random = Random(11)
+        repeat(200) {
+            val delay = nextRotationDelayMs(random)
+            assertTrue("delay=$delay", delay in KIKO_ROTATION_MIN_MS..KIKO_ROTATION_MAX_MS)
+        }
+    }
+
+    @Test
+    fun `hapus animasi sistem mematikan gerak tetapi bukan pergantian mood`() {
+        assertFalse(motionEnabledFor(0f))
+        assertTrue(motionEnabledFor(1f))
+        assertTrue(motionEnabledFor(0.5f))
+        // Pemilih mood tidak bergantung pada setelan animasi → tetap berganti.
+        val ctx = ctx(hour = 12)
+        val first = pickMood(ctx, null, Random(1))
+        assertNotEquals(first, pickMood(ctx, first, Random(2)))
+    }
+
+    private fun ctx(
+        hour: Int,
+        avgStatus: AvgStatus = AvgStatus.NONE,
+        playTimeNearLimit: Boolean = false,
+        streakUp: Boolean = false,
+    ) = MoodContext(hour = hour, avgStatus = avgStatus, playTimeNearLimit = playTimeNearLimit, streakUp = streakUp)
+
+    /** Frekuensi [target] pada rotasi berantai (tanpa ulang berurutan), beberapa seed. */
+    private fun frequency(
+        ctx: MoodContext,
+        target: KikoMood,
+    ): Int {
+        var count = 0
+        for (seed in 0L until 5L) {
+            val random = Random(seed)
+            var previous: KikoMood? = null
+            repeat(1_000) {
+                val mood = pickMood(ctx, previous, random)
+                if (mood == target) count++
+                previous = mood
+            }
+        }
+        return count
     }
 }

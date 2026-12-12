@@ -56,17 +56,16 @@ DEFAULT_OUT_DIR = REPO_ROOT / "app" / "src" / "main" / "res" / "raw"
 # Recommended TTS settings for Kiko (documented; services differ slightly).
 ELEVENLABS_MODEL_ID = "eleven_multilingual_v2"
 ELEVENLABS_OUTPUT_FORMAT = "mp3_44100_128"
-GOOGLE_VOICE_NAME = "id-ID-Neural2-A"  # female id-ID; prefer Chirp 3 HD if available on account
+# Google "Chirp 3: HD" female id-ID voice (spec #6). Chirp 3 HD does not accept the
+# `pitch` audioConfig field, so the child-like pitch lift is done in post-processing.
+# Fallback for accounts without Chirp 3 HD: --google-voice id-ID-Neural2-A (female).
+GOOGLE_VOICE_NAME = "id-ID-Chirp3-HD-Aoede"
 GOOGLE_SAMPLE_RATE_HZ = 48000
+OUTPUT_SAMPLE_RATE_HZ = 48000  # spec: 24–48 kHz
 MAX_CLIP_SECONDS = 4.0
-LOUDNORM_ARGS = [
-    "-af",
-    "loudnorm=I=-16:TP=-1.5:LRA=11",
-    "-ar",
-    "48000",
-    "-ac",
-    "1",
-]
+# ~13 chars/second at Kiko's slow child tempo → 50 chars ≈ 4 seconds.
+MAX_LINE_CHARS = 50
+LOUDNORM_FILTER = "loudnorm=I=-16:TP=-1.5:LRA=11"  # spec: ~ -16 LUFS
 
 ELEVENLABS_TERMS_URL = "https://elevenlabs.io/terms-of-use"
 GOOGLE_TTS_PRICING_URL = "https://cloud.google.com/text-to-speech/pricing"
@@ -146,6 +145,50 @@ def ffmpeg_available() -> bool:
     return find_ffmpeg() is not None
 
 
+def is_chirp3(voice_name: str) -> bool:
+    return "chirp3" in voice_name.lower().replace("-", "").replace("_", "")
+
+
+def audio_filter_chain(pitch_semitones: float) -> str:
+    """ffmpeg -af chain: optional pitch lift (tempo kept), then loudnorm -16 LUFS."""
+    filters = []
+    if abs(pitch_semitones) > 1e-6:
+        factor = 2.0 ** (pitch_semitones / 12.0)
+        filters.append(
+            f"aresample={OUTPUT_SAMPLE_RATE_HZ},asetrate={OUTPUT_SAMPLE_RATE_HZ}*{factor:.6f},"
+            f"aresample={OUTPUT_SAMPLE_RATE_HZ},atempo={1.0 / factor:.6f}"
+        )
+    filters.append(LOUDNORM_FILTER)
+    return ",".join(filters)
+
+
+def probe_duration_seconds(path: Path) -> Optional[float]:
+    """Clip length via ffprobe; None when ffprobe is unavailable/fails."""
+    ffprobe = shutil.which("ffprobe")
+    if not ffprobe:
+        return None
+    try:
+        out = subprocess.run(
+            [
+                ffprobe,
+                "-v",
+                "error",
+                "-show_entries",
+                "format=duration",
+                "-of",
+                "default=noprint_wrappers=1:nokey=1",
+                str(path),
+            ],
+            check=True,
+            capture_output=True,
+            timeout=30,
+            text=True,
+        )
+        return float(out.stdout.strip())
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError, ValueError):
+        return None
+
+
 # ---------------------------------------------------------------------------
 # Providers
 # ---------------------------------------------------------------------------
@@ -186,6 +229,18 @@ def synthesize_elevenlabs(text: str, api_key: str, voice_id: str) -> bytes:
     return data
 
 
+def google_audio_config(google_voice: str) -> dict:
+    """Chirp 3 HD rejects `pitch` → pitch lift happens in post (--pitch-semitones)."""
+    config = {
+        "audioEncoding": "OGG_OPUS",
+        "sampleRateHertz": GOOGLE_SAMPLE_RATE_HZ,
+        "speakingRate": 0.92,  # slightly slower for clarity
+    }
+    if not is_chirp3(google_voice):
+        config["pitch"] = 2.0  # slightly higher pitch for child-like character
+    return config
+
+
 def synthesize_google_rest_with_voice(text: str, api_key: str, google_voice: str) -> bytes:
     """OGG_OPUS via Google Cloud TTS REST + API key."""
     url = f"https://texttospeech.googleapis.com/v1/text:synthesize?key={api_key}"
@@ -198,12 +253,7 @@ def synthesize_google_rest_with_voice(text: str, api_key: str, google_voice: str
                 # Chirp 3 HD preferred when the account has it enabled;
                 # --google-voice overrides the default Neural2 name.
             },
-            "audioConfig": {
-                "audioEncoding": "OGG_OPUS",
-                "sampleRateHertz": GOOGLE_SAMPLE_RATE_HZ,
-                "pitch": 2.0,  # slightly higher pitch for child-like character
-                "speakingRate": 0.92,  # slightly slower for clarity
-            },
+            "audioConfig": google_audio_config(google_voice),
         }
     ).encode("utf-8")
     req = urllib.request.Request(
@@ -232,11 +282,12 @@ def synthesize_google_library(text: str, google_voice: str) -> Optional[bytes]:
         language_code="id-ID",
         name=google_voice,
     )
+    cfg = google_audio_config(google_voice)
     audio_config = tts.AudioConfig(
         audio_encoding=tts.AudioEncoding.OGG_OPUS,
         sample_rate_hertz=GOOGLE_SAMPLE_RATE_HZ,
-        pitch=2.0,
-        speaking_rate=0.92,
+        speaking_rate=cfg["speakingRate"],
+        pitch=cfg.get("pitch", 0.0),
     )
     response = client.synthesize_speech(
         input=synthesis_input, voice=voice, audio_config=audio_config
@@ -250,59 +301,73 @@ def write_audio(
     out_dir: Path,
     *,
     source_ext: str,
-    prefer_ogg: bool,
+    pitch_semitones: float = 0.0,
 ) -> Path:
-    """Write bytes; convert MP3→OGG via ffmpeg when possible."""
+    """Write bytes, then normalize with ffmpeg into the final OGG Opus clip.
+
+    Every clip (ElevenLabs MP3 and Google OGG alike): mono, 48 kHz, loudnorm
+    -16 LUFS, optional pitch lift. Without ffmpeg the raw file is kept and a
+    note is printed (normalization is then still pending).
+    """
     out_dir.mkdir(parents=True, exist_ok=True)
-    if source_ext == "ogg":
-        path = out_dir / f"{line.resource_stem}.ogg"
-        path.write_bytes(raw)
-        return path
-
-    # source is mp3 (ElevenLabs)
-    mp3_path = out_dir / f"{line.resource_stem}.mp3"
-    mp3_path.write_bytes(raw)
-
-    if not prefer_ogg:
-        return mp3_path
+    src_path = out_dir / f"{line.resource_stem}.src.{source_ext}"
+    src_path.write_bytes(raw)
+    ogg_path = out_dir / f"{line.resource_stem}.ogg"
 
     ffmpeg = find_ffmpeg()
     if not ffmpeg:
+        fallback = out_dir / f"{line.resource_stem}.{source_ext}"
+        src_path.replace(fallback)
         print(
-            "  [catatan] ffmpeg tidak ditemukan — menyimpan .mp3. "
-            "Konversi ke .ogg perlu ffmpeg (lihat README Suara Kiko)."
+            "  [catatan] ffmpeg tidak ditemukan — klip disimpan TANPA normalisasi "
+            f"({fallback.name}). Pasang ffmpeg lalu jalankan ulang (lihat README Suara Kiko)."
         )
-        return mp3_path
+        return fallback
 
-    ogg_path = out_dir / f"{line.resource_stem}.ogg"
     cmd = [
         ffmpeg,
         "-y",
         "-i",
-        str(mp3_path),
-        *LOUDNORM_ARGS,
+        str(src_path),
+        "-af",
+        audio_filter_chain(pitch_semitones),
+        "-ar",
+        str(OUTPUT_SAMPLE_RATE_HZ),
+        "-ac",
+        "1",
         "-c:a",
         "libopus",
         str(ogg_path),
     ]
     try:
-        subprocess.run(
-            cmd,
-            check=True,
-            capture_output=True,
-            timeout=60,
-        )
-        # Drop intermediate mp3 when ogg succeeded (keeps res/raw clean).
-        try:
-            mp3_path.unlink()
-        except OSError:
-            pass
-        return ogg_path
+        subprocess.run(cmd, check=True, capture_output=True, timeout=60)
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError) as exc:
+        fallback = out_dir / f"{line.resource_stem}.{source_ext}"
+        src_path.replace(fallback)
+        print(f"  [catatan] normalisasi ffmpeg gagal ({exc}); mempertahankan {fallback.name}")
+        return fallback
+    try:
+        src_path.unlink()
+    except OSError:
+        pass
+    return ogg_path
+
+
+def check_duration(path: Path) -> bool:
+    """True when the clip is <= MAX_CLIP_SECONDS (or length cannot be measured)."""
+    seconds = probe_duration_seconds(path)
+    if seconds is None:
+        print("  [catatan] ffprobe tidak ada — durasi belum dicek (wajib <= 4 dtk).")
+        return True
+    if seconds > MAX_CLIP_SECONDS:
         print(
-            f"  [catatan] konversi ffmpeg gagal ({exc}); mempertahankan {mp3_path.name}"
+            f"  TERLALU PANJANG: {seconds:.2f} dtk > {MAX_CLIP_SECONDS} dtk — "
+            "persingkat kalimat di kiko_lines.csv lalu generate ulang baris ini.",
+            file=sys.stderr,
         )
-        return mp3_path
+        return False
+    print(f"  durasi {seconds:.2f} dtk (OK)")
+    return True
 
 
 # ---------------------------------------------------------------------------
@@ -350,6 +415,12 @@ def build_parser() -> argparse.ArgumentParser:
         help=f"Nama suara Google (default {GOOGLE_VOICE_NAME}).",
     )
     p.add_argument(
+        "--pitch-semitones",
+        type=float,
+        default=None,
+        help="Naikkan nada di post-processing (default +2 untuk Chirp 3 HD, 0 lainnya).",
+    )
+    p.add_argument(
         "--env-file",
         type=Path,
         default=REPO_ROOT / ".env",
@@ -371,13 +442,20 @@ def print_plan(lines: List[Line], service: str, out_dir: Path) -> None:
     print(f"Total karakter: {total_chars}")
     print(f"Layanan       : {service}")
     print(f"Folder output : {out_dir}")
-    print(f"ffmpeg        : {'YA' if ffmpeg_available() else 'TIDAK (MP3 tetap disimpan)'}")
-    print(f"Klip maks     : {MAX_CLIP_SECONDS} dtk, loudnorm -16 LUFS (bila ffmpeg)")
+    print(f"ffmpeg        : {'YA' if ffmpeg_available() else 'TIDAK (klip disimpan tanpa normalisasi)'}")
+    print(f"Klip maks     : {MAX_CLIP_SECONDS} dtk, mono {OUTPUT_SAMPLE_RATE_HZ} Hz, loudnorm -16 LUFS (butuh ffmpeg)")
     print("-" * 60)
+    too_long = 0
     for ln in lines:
         dest = out_dir / f"{ln.resource_stem}.ogg"
-        print(f"  {ln.id_event:16s} v{ln.variasi}  {ln.chars:3d} chr  -> {dest.name}")
+        flag = ""
+        if ln.chars > MAX_LINE_CHARS:
+            flag = f"  <-- > {MAX_LINE_CHARS} chr, berisiko > {MAX_CLIP_SECONDS} dtk"
+            too_long += 1
+        print(f"  {ln.id_event:16s} v{ln.variasi}  {ln.chars:3d} chr  -> {dest.name}{flag}")
     print("-" * 60)
+    if too_long:
+        print(f"PERINGATAN: {too_long} kalimat terlalu panjang — persingkat sebelum --execute.")
     print("Estimasi biaya: hitung karakter di atas × harga per karakter layanan terpilih.")
     print("Cek harga resmi saat ini:")
     print(f"  - ElevenLabs : {ELEVENLABS_TERMS_URL}")
@@ -394,6 +472,15 @@ def resolve_service(explicit: Optional[str]) -> str:
     if os.environ.get("GOOGLE_TTS_API_KEY") or os.environ.get("GOOGLE_APPLICATION_CREDENTIALS"):
         return "google"
     return "elevenlabs"
+
+
+def resolve_pitch(service: str, args: argparse.Namespace) -> float:
+    """Default pitch lift: +2 semitone for Chirp 3 HD (no API pitch), else 0."""
+    if args.pitch_semitones is not None:
+        return float(args.pitch_semitones)
+    if service == "google" and is_chirp3(args.google_voice):
+        return 2.0
+    return 0.0
 
 
 def run_execute(lines: List[Line], service: str, args: argparse.Namespace) -> int:
@@ -426,6 +513,9 @@ def run_execute(lines: List[Line], service: str, args: argparse.Namespace) -> in
             )
             return 2
 
+    pitch = resolve_pitch(service, args)
+    print(f"Post-processing: mono {OUTPUT_SAMPLE_RATE_HZ} Hz, loudnorm -16 LUFS, pitch {pitch:+.1f} semitone")
+
     failures = 0
     for i, ln in enumerate(lines, start=1):
         print(f"[{i}/{len(lines)}] {ln.resource_stem}: {ln.teks[:48]}…")
@@ -437,7 +527,7 @@ def run_execute(lines: List[Line], service: str, args: argparse.Namespace) -> in
                     voice_id=(args.voice_id or os.environ["ELEVENLABS_VOICE_ID"]).strip(),
                 )
                 path = write_audio(
-                    ln, raw, args.out_dir, source_ext="mp3", prefer_ogg=True
+                    ln, raw, args.out_dir, source_ext="mp3", pitch_semitones=pitch
                 )
             else:
                 key = os.environ.get("GOOGLE_TTS_API_KEY", "").strip()
@@ -446,7 +536,7 @@ def run_execute(lines: List[Line], service: str, args: argparse.Namespace) -> in
                         ln.teks, key, args.google_voice
                     )
                     path = write_audio(
-                        ln, raw, args.out_dir, source_ext="ogg", prefer_ogg=True
+                        ln, raw, args.out_dir, source_ext="ogg", pitch_semitones=pitch
                     )
                 else:
                     raw = synthesize_google_library(ln.teks, args.google_voice)
@@ -460,9 +550,11 @@ def run_execute(lines: List[Line], service: str, args: argparse.Namespace) -> in
                         failures += 1
                         continue
                     path = write_audio(
-                        ln, raw, args.out_dir, source_ext="ogg", prefer_ogg=True
+                        ln, raw, args.out_dir, source_ext="ogg", pitch_semitones=pitch
                     )
             print(f"  OK -> {path.name} ({path.stat().st_size} bytes)")
+            if not check_duration(path):
+                failures += 1
         except (urllib.error.URLError, urllib.error.HTTPError, RuntimeError, OSError) as exc:
             # Never log request headers / keys.
             print(f"  GAGAL: {exc}", file=sys.stderr)

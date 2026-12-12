@@ -65,7 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.jagamata.app.R
 import com.jagamata.app.data.SettingsRepository
-import com.jagamata.app.detection.RiskLevel
+import com.jagamata.app.detection.CAUTION_ZONE_MARGIN_CM
 import com.jagamata.app.service.DetectionForegroundService
 import com.jagamata.app.ui.child.DesignSparkle
 import com.jagamata.app.ui.child.jagaBottomNavItems
@@ -98,7 +98,6 @@ fun PantauLiveScreen(
     val closeThresholdCm by settings.closeThresholdCm.collectAsState(initial = 30f)
     val isRunning by DetectionForegroundService.isRunning.collectAsState()
     val latest by DetectionForegroundService.latest.collectAsState()
-    val riskLevel by DetectionForegroundService.riskLevel.collectAsState()
 
     val sessionStart = DetectionForegroundService.sessionStartEpochMs
     var elapsedSeconds by remember {
@@ -153,9 +152,9 @@ fun PantauLiveScreen(
         ) {
             PantauHeader(isRunning = isRunning)
             Spacer(modifier = Modifier.height(14.dp))
-            PreviewCard(distanceCm = latest?.distanceCm, riskLevel = riskLevel, thresholdCm = closeThresholdCm)
+            PreviewCard(distanceCm = latest?.distanceCm, thresholdCm = closeThresholdCm)
             Spacer(modifier = Modifier.height(14.dp))
-            GaugeCard(distanceCm = latest?.distanceCm, riskLevel = riskLevel, thresholdCm = closeThresholdCm)
+            GaugeCard(distanceCm = latest?.distanceCm, thresholdCm = closeThresholdCm)
             Spacer(modifier = Modifier.height(14.dp))
             LightConditionCard(lux = latest?.lux)
             Spacer(modifier = Modifier.height(14.dp))
@@ -198,7 +197,7 @@ private fun PantauHeader(isRunning: Boolean) {
 @Composable
 private fun MonitoringPill(isRunning: Boolean) {
     val bg = if (isRunning) Mint else Sunny
-    val label = if (isRunning) stringResource(R.string.s03_monitoring) else "Dijeda"
+    val label = if (isRunning) stringResource(R.string.s03_monitoring) else stringResource(R.string.hc_live_paused)
     Row(
         modifier =
             Modifier
@@ -225,7 +224,6 @@ private fun MonitoringPill(isRunning: Boolean) {
 @Composable
 private fun PreviewCard(
     distanceCm: Float?,
-    riskLevel: RiskLevel,
     thresholdCm: Float = 30f,
 ) {
     val distText =
@@ -368,7 +366,6 @@ private fun PreviewCard(
 @Composable
 private fun GaugeCard(
     distanceCm: Float?,
-    riskLevel: RiskLevel,
     thresholdCm: Float = 30f,
 ) {
     val distText =
@@ -377,11 +374,11 @@ private fun GaugeCard(
     val (statusText, statusBg, statusIcon) =
         when {
             distanceCm == null ->
-                Triple("Mencari wajah...", MaterialTheme.colorScheme.surfaceVariant, Icons.Outlined.Face)
+                Triple(stringResource(R.string.hc_live_searching_face), MaterialTheme.colorScheme.surfaceVariant, Icons.Outlined.Face)
             distanceCm < thresholdCm ->
-                Triple("Terlalu dekat! Mundur ya ✋", Coral, Icons.Outlined.Close)
-            distanceCm < thresholdCm + 15f ->
-                Triple("Mulai terlalu dekat! âš ï¸", Sunny, Icons.Outlined.WarningAmber)
+                Triple(stringResource(R.string.hc_live_too_close), Coral, Icons.Outlined.Close)
+            distanceCm < thresholdCm + CAUTION_ZONE_MARGIN_CM ->
+                Triple(stringResource(R.string.hc_live_getting_close), Sunny, Icons.Outlined.WarningAmber)
             else ->
                 Triple(stringResource(R.string.s03_status_pill), Mint, Icons.Outlined.Check)
         }
@@ -390,10 +387,14 @@ private fun GaugeCard(
             distanceCm == null -> 314.0
             distanceCm < thresholdCm ->
                 180.0 + ((distanceCm.coerceIn(10f, thresholdCm) - 10.0) / (thresholdCm - 10.0).coerceAtLeast(1.0)) * 60.0
-            distanceCm < thresholdCm + 15f ->
-                253.0 + ((distanceCm - thresholdCm) / 15.0) * 34.0
+            distanceCm < thresholdCm + CAUTION_ZONE_MARGIN_CM ->
+                253.0 + ((distanceCm - thresholdCm) / CAUTION_ZONE_MARGIN_CM) * 34.0
             else ->
-                300.0 + ((distanceCm.coerceAtMost(75f) - (thresholdCm + 15.0)) / (75.0 - (thresholdCm + 15.0)).coerceAtLeast(1.0)) * 60.0
+                300.0 +
+                    (
+                        (distanceCm.coerceAtMost(75f) - (thresholdCm + CAUTION_ZONE_MARGIN_CM)) /
+                            (75.0 - (thresholdCm + CAUTION_ZONE_MARGIN_CM)).coerceAtLeast(1.0)
+                    ) * 60.0
         }
     val animatedAngle by animateFloatAsState(
         targetValue = targetAngleDeg.toFloat(),
@@ -664,36 +665,36 @@ private fun LightConditionCard(lux: Float?) {
         when {
             lux == null ->
                 LightStatus(
-                    "Mendeteksi Cahaya...",
-                    "Menyesuaikan sensor lux ruangan",
+                    stringResource(R.string.hc_live_light_detecting),
+                    stringResource(R.string.hc_live_light_detecting_desc),
                     MaterialTheme.colorScheme.surfaceVariant,
                     Icons.Outlined.LightMode,
                 )
             lux < 150f ->
                 LightStatus(
-                    "Ruangan Terlalu Gelap âš ï¸",
-                    "Cahaya < 150 lux berisiko bagi mata anak. Nyalakan lampu ya!",
+                    stringResource(R.string.hc_live_light_too_dark),
+                    stringResource(R.string.hc_live_light_too_dark_desc),
                     Coral,
                     Icons.Outlined.DarkMode,
                 )
             lux < 300f ->
                 LightStatus(
-                    "Cahaya Cukup 💡",
-                    "Penerangan standar (150–300 lux). Disarankan lampu meja belajar.",
+                    stringResource(R.string.hc_live_light_ok),
+                    stringResource(R.string.hc_live_light_ok_desc),
                     Sunny,
                     Icons.Outlined.LightMode,
                 )
             lux <= 600f ->
                 LightStatus(
-                    "Cahaya Ideal & Nyaman ✨",
-                    "Pencahayaan sangat baik dan sehat untuk membaca (300–500 lux).",
+                    stringResource(R.string.hc_live_light_ideal),
+                    stringResource(R.string.hc_live_light_ideal_desc),
                     Mint,
                     Icons.Outlined.Check,
                 )
             else ->
                 LightStatus(
-                    "Ruangan Sangat Terang â˜€ï¸",
-                    "Kondisi pencahayaan terang dan aman untuk mata.",
+                    stringResource(R.string.hc_live_light_bright),
+                    stringResource(R.string.hc_live_light_bright_desc),
                     Mint,
                     Icons.Outlined.LightMode,
                 )
@@ -728,7 +729,7 @@ private fun LightConditionCard(lux: Float?) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Cahaya Sekitar",
+                        text = stringResource(R.string.hc_live_ambient_light),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
                     )

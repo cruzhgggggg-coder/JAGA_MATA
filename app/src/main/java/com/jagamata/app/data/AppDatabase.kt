@@ -23,7 +23,7 @@ import com.jagamata.app.data.entity.ViolationLog
         DailyStats::class,
         AppSettings::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)
@@ -45,9 +45,26 @@ abstract class AppDatabase : RoomDatabase() {
          */
         val MIGRATION_1_2: Migration =
             object : Migration(1, 2) {
-                override fun migrate(database: SupportSQLiteDatabase) {
-                    if (!columnExists(database, "check_snapshots", "verifiedAtMs")) {
-                        database.execSQL("ALTER TABLE check_snapshots ADD COLUMN verifiedAtMs INTEGER")
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    if (!columnExists(db, "check_snapshots", "verifiedAtMs")) {
+                        db.execSQL("ALTER TABLE check_snapshots ADD COLUMN verifiedAtMs INTEGER")
+                    }
+                }
+            }
+
+        /**
+         * Poin #10: `elapsedRealtimeMs` + `bootCount` pada `check_snapshots` —
+         * dasar konfirmasi tanggal siklus offline setelah sync (tanpa reboot di
+         * antaranya). Idempoten seperti [MIGRATION_1_2]; baris lama = NULL.
+         */
+        val MIGRATION_2_3: Migration =
+            object : Migration(2, 3) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    if (!columnExists(db, "check_snapshots", "elapsedRealtimeMs")) {
+                        db.execSQL("ALTER TABLE check_snapshots ADD COLUMN elapsedRealtimeMs INTEGER")
+                    }
+                    if (!columnExists(db, "check_snapshots", "bootCount")) {
+                        db.execSQL("ALTER TABLE check_snapshots ADD COLUMN bootCount INTEGER")
                     }
                 }
             }
@@ -100,7 +117,7 @@ abstract class AppDatabase : RoomDatabase() {
 
         private fun build(context: Context): AppDatabase =
             Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, DB_NAME)
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .fallbackToDestructiveMigration()
                 .build()
 

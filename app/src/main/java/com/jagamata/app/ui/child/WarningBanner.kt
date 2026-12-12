@@ -29,7 +29,7 @@ fun WarningBanner(message: String = stringResource(R.string.status_warning)) {
         StatusPill(
             text = message,
             containerColor = Sunny,
-            textColor = MaterialTheme.colorScheme.onBackground,
+            textColor = MaterialTheme.colorScheme.onTertiary,
         )
     }
 }
