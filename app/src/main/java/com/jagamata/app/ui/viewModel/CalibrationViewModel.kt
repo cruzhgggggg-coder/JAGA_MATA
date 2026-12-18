@@ -72,10 +72,8 @@ class CalibrationViewModel(application: Application) : AndroidViewModel(applicat
     private val _uiState = MutableStateFlow(UiState())
     val uiState: StateFlow<UiState> = _uiState.asStateFlow()
 
-    private var sampleStartTimeMs: Long = 0L
-
-    /** True bila anchor waktu progress sudah diambil dari sampel pertama. */
-    private var progressAnchored: Boolean = false
+    /** Waktu sampel wajah terakhir; null = belum ada sejak kalibrasi dimulai. */
+    private var lastFaceAtMs: Long? = null
 
     /** Tinggi wajah acuan sesuai usia — harus sama dengan yang dipakai runtime. */
     private var childFaceHeightCm: Float = com.jagamata.app.detection.DistanceEstimator.DEFAULT_FACE_HEIGHT_CM
@@ -100,9 +98,7 @@ class CalibrationViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun startCalibration() {
-        calibrationManager.reset()
-        sampleStartTimeMs = 0L
-        progressAnchored = false
+        resetSamples()
         viewModelScope.launch {
             previousFocalPx = settings.currentFocalPx().takeIf { it > 0f }
         }
@@ -119,12 +115,16 @@ class CalibrationViewModel(application: Application) : AndroidViewModel(applicat
         startCalibration()
     }
 
-    fun skipCalibration() {
-        viewModelScope.launch {
-            settings.setFocalPx(SettingsRepository.DEFAULT_FOCAL_PX)
-            settings.setOnboardingDone(true)
-        }
+    private fun resetSamples() {
+        calibrationManager.reset()
+        lastFaceAtMs = null
     }
+
+    /** True bila wajah hilang lebih lama dari [FACE_LOST_RESET_MS]: waktu itu tidak boleh dihitung stabil. */
+    private fun isFaceLost(nowMs: Long): Boolean = lastFaceAtMs?.let { nowMs - it > FACE_LOST_RESET_MS } ?: false
+
+    /** 100% hanya ditampilkan setelah hasil kalibrasi diterima dan disimpan. */
+    private fun shownProgress(): Float = calibrationManager.progress().coerceAtMost(MAX_PENDING_PROGRESS)
 
     private fun onDetectionResult(result: DetectionResult?) {
         val height = result?.faceHeightPx
@@ -141,10 +141,12 @@ class CalibrationViewModel(application: Application) : AndroidViewModel(applicat
         }
 
         if (height == null || height <= 0f) {
+            if (result != null && isFaceLost(result.timestampMs)) resetSamples()
             _uiState.value =
                 currentState.copy(
                     faceHeightPx = null,
                     distanceCm = distance,
+                    progress = shownProgress(),
                 )
             return
         }
@@ -154,23 +156,17 @@ class CalibrationViewModel(application: Application) : AndroidViewModel(applicat
         // Waktu monoton dari pipeline deteksi (elapsedRealtime, M4) —
         // bukan System.currentTimeMillis yang bisa mundur dan memecahkan window stabil.
         val now = detection.timestampMs
-        if (!progressAnchored) {
-            sampleStartTimeMs = now
-            progressAnchored = true
-        }
+        if (isFaceLost(now)) resetSamples()
+        lastFaceAtMs = now
         // T10: teruskan pitch saat ini supaya kalibrasi memakai tinggi efektif
         // yang sama dengan rumus jarak runtime.
         val focalPx = calibrationManager.addSample(height, now, childFaceHeightCm, detection.pitchDeg)
-        val elapsed = (now - sampleStartTimeMs).toFloat()
-        val prog = (elapsed / CalibrationManager.STABILITY_MS.toFloat()).coerceIn(0f, 1f)
 
         if (focalPx != null) {
             // T6c: tolak hasil di luar batas wajar — jangan simpan, minta ulangi.
             val reject = CalibrationBounds.rejectReason(focalPx, previousFocalPx)
             if (reject != null) {
-                calibrationManager.reset()
-                sampleStartTimeMs = 0L
-                progressAnchored = false
+                resetSamples()
                 _uiState.value =
                     currentState.copy(
                         faceHeightPx = height,
@@ -201,8 +197,13 @@ class CalibrationViewModel(application: Application) : AndroidViewModel(applicat
                 currentState.copy(
                     faceHeightPx = height,
                     distanceCm = distance,
-                    progress = prog,
+                    progress = shownProgress(),
                 )
         }
+    }
+
+    private companion object {
+        const val FACE_LOST_RESET_MS = 1000L
+        const val MAX_PENDING_PROGRESS = 0.99f
     }
 }

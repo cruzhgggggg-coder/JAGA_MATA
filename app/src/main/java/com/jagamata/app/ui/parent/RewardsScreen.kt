@@ -62,6 +62,7 @@ import com.jagamata.app.data.AppClock
 import com.jagamata.app.data.AppDatabase
 import com.jagamata.app.data.StatsRepository
 import com.jagamata.app.data.appClock
+import com.jagamata.app.ui.components.BOTTOM_NAV_HEIGHT
 import com.jagamata.app.ui.components.BottomNavBar
 import com.jagamata.app.ui.components.BottomNavItem
 import com.jagamata.app.ui.components.JagaCard
@@ -159,18 +160,19 @@ fun RewardsScreen(
             ),
         )
 
-    Column(
+    // Nav di luar area scroll supaya selalu menempel di dasar layar.
+    Box(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .verticalScroll(rememberScrollState()),
+                .background(MaterialTheme.colorScheme.background),
     ) {
         Column(
             modifier =
                 Modifier
-                    .fillMaxWidth()
-                    .padding(start = 20.dp, end = 20.dp, top = 48.dp, bottom = 16.dp),
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 20.dp, end = 20.dp, top = 48.dp, bottom = BOTTOM_NAV_HEIGHT + 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(
@@ -207,6 +209,7 @@ fun RewardsScreen(
             items = defaultBottomNavItems(),
             selectedIndex = 2,
             onSelect = onTab,
+            modifier = Modifier.align(Alignment.BottomCenter),
         )
     }
 

@@ -56,6 +56,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.jagamata.app.R
+import com.jagamata.app.data.PinPolicy
 import com.jagamata.app.data.SettingsRepository
 import com.jagamata.app.ui.components.BottomCtaBar
 import com.jagamata.app.ui.components.KikoExpression
@@ -206,7 +207,7 @@ private fun ageForBucket(bucket: String): Int =
 
 /**
  * Langkah wajib "Buat PIN Orang Tua (4 digit)" (T1) — halaman terakhir onboarding,
- * tidak punya tombol Lewati. Menolak PIN lemah ("1234") dan non-digit ASCII.
+ * tidak punya tombol Lewati. Menolak PIN berpola lemah ([PinPolicy]) dan non-digit ASCII.
  */
 @Composable
 private fun CreatePinStep(onCreated: (String) -> Unit) {
@@ -285,7 +286,7 @@ private fun CreatePinStep(onCreated: (String) -> Unit) {
                 when {
                     pin.length != 4 || confirmPin.length != 4 -> errorMessage = errLength
                     pin != confirmPin -> errorMessage = errMismatch
-                    pin == WEAK_ONBOARDING_PIN -> errorMessage = errWeak
+                    PinPolicy.isWeak(pin) -> errorMessage = errWeak
                     else -> onCreated(pin)
                 }
             },
@@ -311,9 +312,6 @@ private fun PinField(
         modifier = Modifier.fillMaxWidth(),
     )
 }
-
-/** PIN yang terlalu mudah ditebak — ditolak saat pembuatan PIN pertama. */
-private const val WEAK_ONBOARDING_PIN = "1234"
 
 @Composable
 private fun OnboardingScaffold(

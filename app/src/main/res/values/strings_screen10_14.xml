@@ -23,7 +23,7 @@
     <string name="s11_row_overlay">Tampilan di atas aplikasi</string>
     <string name="s11_row_calib_next">Kalibrasi Kamera (langkah\nberikut)</string>
     <string name="s11_value_required">Wajib ketiganya</string>
-    <string name="s11_footer">Semua izin bisa diatur ulang kapan saja.</string>
+    <string name="s11_footer">Ketiga izin wajib aktif agar JagaMata bisa dipakai.</string>
 
     <!-- 12 Kalibrasi Kamera (3323) -->
     <string name="s12_title">Kalibrasi Kamera</string>

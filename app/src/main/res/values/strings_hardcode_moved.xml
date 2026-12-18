@@ -54,7 +54,6 @@
     <string name="hc_settings_pin_err_old_length">PIN lama harus terdiri dari 4 digit angka.</string>
     <string name="hc_settings_pin_err_new_length">PIN baru harus terdiri dari 4 digit angka.</string>
     <string name="hc_settings_pin_err_same">PIN baru tidak boleh sama dengan PIN lama.</string>
-    <string name="hc_settings_pin_err_weak">PIN baru tidak boleh %1$s. Pilih PIN yang lebih sulit ditebak.</string>
     <string name="hc_settings_pin_err_wrong_old">PIN lama salah. Periksa kembali.</string>
     <string name="hc_settings_pin_err_locked">Terlalu banyak percobaan. Coba lagi beberapa menit lagi.</string>
     <string name="hc_settings_save_pin">Simpan PIN</string>

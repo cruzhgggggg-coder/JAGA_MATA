@@ -11,9 +11,11 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import java.security.MessageDigest
 
 /**
@@ -84,7 +86,7 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 /**
  * Pengaturan aplikasi (PRD §2.8, §2.17–18, US-11).
  * Ambang bisa diubah dari Settings dan langsung berlaku ke state machine
- * tanpa restart service. PIN disimpan sebagai SHA-256 + salt.
+ * tanpa restart service. PIN disimpan sebagai SHA-256 + salt, dienkripsi [PinHashCipher].
  *
  * Poin #10: juga menjadi [TimeAnchorStore] — anchor waktu tepercaya
  * (utc + elapsedRealtime + bootCount) disimpan di DataStore yang sama;
@@ -113,6 +115,13 @@ class SettingsRepository(private val context: Context) : TimeAnchorStore {
 
     /** T5: keinginan memantau — dipersist agar BOOT_COMPLETED bisa melanjutkan pemantauan. */
     val monitoringDesired: Flow<Boolean> = read(KEY_MONITORING_DESIRED, false)
+
+    /** Waktu perlindungan uninstall dicabut tanpa PIN; 0 = tidak pernah / sudah dinyalakan lagi. */
+    val protectionTamperedAt: Flow<Long> = read(KEY_PROTECTION_TAMPERED_AT, 0L)
+
+    private val pinCipher = PinHashCipher()
+
+    suspend fun setProtectionTamperedAt(value: Long) = write(KEY_PROTECTION_TAMPERED_AT, value)
 
     suspend fun setCloseThresholdCm(value: Float) = write(KEY_CLOSE_CM, value)
 
@@ -146,7 +155,7 @@ class SettingsRepository(private val context: Context) : TimeAnchorStore {
 
     suspend fun setParentPin(pin: String) {
         val salt = System.currentTimeMillis().toString()
-        val hash = hashPin(pin, salt)
+        val hash = withContext(Dispatchers.IO) { pinCipher.encrypt(hashPin(pin, salt)) }
         // Salt + hash harus satu transaksi: dua write terpisah bisa menyisakan
         // salt baru + hash lama jika proses mati di tengah (PIN tidak bisa diverifikasi).
         context.dataStore.edit {
@@ -161,9 +170,12 @@ class SettingsRepository(private val context: Context) : TimeAnchorStore {
      * Pembuatan PIN pertama lewat [setParentPin] yang tidak memverifikasi PIN lama.
      */
     suspend fun verifyParentPin(pin: String): Boolean {
-        val hash = parentPinHash.first()
+        val stored = parentPinHash.first()
         val salt = context.dataStore.data.first()[KEY_PIN_SALT]
-        return pinMatches(pin, salt, hash)
+        val matches = pinMatches(pin, salt, withContext(Dispatchers.IO) { pinCipher.decrypt(stored) })
+        // PIN dari versi lama masih berupa hash polos: enkripsi begitu terbukti benar.
+        if (matches && !pinCipher.isEncrypted(stored)) setParentPin(pin)
+        return matches
     }
 
     /** Status onboarding untuk routing splash (T2). */
@@ -371,6 +383,7 @@ class SettingsRepository(private val context: Context) : TimeAnchorStore {
         private val KEY_PIN_FAILED_ATTEMPTS = intPreferencesKey("pin_failed_attempts")
         private val KEY_PIN_LOCKOUT_REMAINING_MS = longPreferencesKey("pin_lockout_remaining_ms")
         private val KEY_PIN_LOCKOUT_STAMP_ELAPSED_MS = longPreferencesKey("pin_lockout_stamp_elapsed_ms")
+        private val KEY_PROTECTION_TAMPERED_AT = longPreferencesKey("protection_tampered_at")
         private val KEY_VOICE_ENABLED = booleanPreferencesKey("kiko_voice_enabled")
         private val KEY_CHILD_NAME = stringPreferencesKey("child_name")
         private val KEY_CHILD_AGE = intPreferencesKey("child_age")

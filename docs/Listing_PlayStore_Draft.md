@@ -38,7 +38,11 @@ Pantau kebiasaan layar anak secara offline, bersama maskot Kiko.
 6. **Statistik & Laporan Mingguan**
    Ringkasan kebiasaan layar 7 hari, grafik, dan ekspor laporan (PDF/PNG) untuk dibagikan ke WhatsApp keluarga.
 
+7. **Cegah Penghapusan Aplikasi (opsional)**
+   Orang tua bisa mengunci tombol uninstall memakai Device Admin Android. Mematikannya dari aplikasi membutuhkan PIN.
+
 ### Batas yang Perlu Diketahui (jujur)
+- Perlindungan uninstall **tidak mutlak**: akses Device Admin tetap bisa dicabut lewat Pengaturan HP. Bila itu terjadi, aplikasi mencatatnya dan menampilkan notifikasi di HP tersebut.
 - Estimasi jarak berbasis ukuran wajah — presisi tergantung kalibrasi & pencahayaan; **bukan alat ukur medis**.
 - Fitur istirahat 20-20-20, batas waktu bermain harian, dan target usia 3+ **belum** berfungsi penuh pada versi ini.
 - Aplikasi ini **bukan** alat diagnosis/pencegah miopia — murni pengingat kebiasaan layar sehat.
@@ -59,6 +63,19 @@ Teen (13+) atau sesuai kebijakan Play — aplikasi memantau perangkat anak; waji
 
 ## Kata Kunci Penelusuran (Keywords)
 pengingat jarak layar, screen time anak, postur anak, kebiasaan layar, offline, maskot kiko
+
+---
+
+## Deklarasi Izin Sensitif (Play Console)
+
+**Device Admin (`BIND_DEVICE_ADMIN`)**
+> JagaMata adalah aplikasi kontrol orang tua. Device Admin dipakai hanya untuk mencegah anak menghapus aplikasi tanpa izin orang tua. Fitur ini opsional, mati secara bawaan, dan dinyalakan orang tua dari halaman ber-PIN setelah membaca penjelasan. Aplikasi tidak meminta kebijakan apa pun (tanpa hapus data, kunci layar, atau aturan sandi). Orang tua dapat mematikannya kapan saja dari Pengaturan JagaMata atau Pengaturan Android.
+
+**`REQUEST_DELETE_PACKAGES`**
+> Dipakai hanya oleh tombol "Nonaktifkan & Uninstall" untuk membuka dialog uninstall Android bagi JagaMata sendiri. Penghapusan tetap dikonfirmasi pengguna.
+
+**`AccessibilityService`**
+> Tidak dipakai.
 
 ---
 

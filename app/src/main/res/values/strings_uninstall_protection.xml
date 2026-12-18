@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="up_admin_label">Perlindungan JagaMata</string>
+    <string name="up_admin_desc">Mencegah anak menghapus JagaMata tanpa izin orang tua. Tidak bisa menghapus data, mengunci layar, atau mengubah sandi HP.</string>
+    <string name="up_admin_explanation">JagaMata memakai akses ini hanya untuk mencegah aplikasi dihapus anak tanpa PIN orang tua. Orang tua bisa mematikannya kapan saja dari Pengaturan JagaMata.</string>
+    <string name="up_switch_title">Cegah Penghapusan Aplikasi</string>
+    <string name="up_switch_desc">Tombol uninstall dikunci sampai orang tua mematikannya dengan PIN.</string>
+    <string name="up_tampered">Perlindungan dimatikan lewat Pengaturan HP pada %1$s, tanpa PIN. Nyalakan lagi.</string>
+    <string name="up_uninstall">Nonaktifkan &amp; Uninstall</string>
+    <string name="up_pin_disable_title">Matikan perlindungan?</string>
+    <string name="up_pin_disable_desc">Masukkan PIN orang tua. Setelah ini aplikasi bisa dihapus siapa saja.</string>
+    <string name="up_pin_uninstall_title">Hapus JagaMata?</string>
+    <string name="up_pin_uninstall_desc">Masukkan PIN orang tua. Perlindungan dimatikan, lalu Android meminta konfirmasi hapus. Bila batal menghapus, nyalakan perlindungan lagi.</string>
+    <string name="up_confirm">Lanjut</string>
+    <string name="up_error_wrong_pin">PIN salah. Coba lagi.</string>
+    <string name="up_error_unsupported">HP ini tidak mendukung perlindungan uninstall.</string>
+    <string name="up_error_still_active">Perlindungan belum berhasil dimatikan. Coba lagi.</string>
+    <string name="up_disable_warning">JagaMata dijaga orang tua. Kalau perlindungan ini dimatikan di sini, kejadiannya dicatat di aplikasi.</string>
+    <string name="up_tamper_notif_title">Perlindungan JagaMata dimatikan</string>
+    <string name="up_tamper_notif_body">Seseorang mematikan perlindungan uninstall lewat Pengaturan HP tanpa PIN.</string>
+</resources>

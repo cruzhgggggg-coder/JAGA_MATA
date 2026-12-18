@@ -56,6 +56,20 @@ class CalibrationManager(
         )
     }
 
+    /**
+     * Progres 0..1: lama rangkaian sampel stabil TERBARU dibanding [stabilityMs].
+     * Turun lagi bila wajah bergerak, jadi 1 hanya tercapai saat kalibrasi benar-benar stabil.
+     */
+    fun progress(): Float {
+        val (end, _) = recentSamples.lastOrNull() ?: return 0f
+        val heights = recentSamples.map { it.second }
+        val start =
+            heights.indices.firstOrNull { i ->
+                DistanceEstimator.isStableSeries(heights.drop(i), tolerance = stabilityTolerancePx)
+            } ?: return 0f
+        return ((end - recentSamples[start].first).toFloat() / stabilityMs).coerceIn(0f, 1f)
+    }
+
     fun reset() {
         recentSamples.clear()
     }
