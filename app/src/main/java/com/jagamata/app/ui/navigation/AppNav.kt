@@ -1,6 +1,8 @@
 package com.jagamata.app.ui.navigation
 
 import android.Manifest
+import android.app.Activity
+import android.content.Context
 import android.content.pm.PackageManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -8,12 +10,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.NavOptionsBuilder
@@ -42,6 +48,7 @@ import com.jagamata.app.ui.live.PantauLiveScreen
 import com.jagamata.app.ui.onboarding.CalibrationScreen
 import com.jagamata.app.ui.onboarding.OnboardingFlow
 import com.jagamata.app.ui.onboarding.PermissionWizardScreen
+import com.jagamata.app.ui.onboarding.RequiredPermissions
 import com.jagamata.app.ui.onboarding.SplashScreen
 import com.jagamata.app.ui.parent.ChildProfileScreen
 import com.jagamata.app.ui.parent.DailyStatsScreen
@@ -90,7 +97,13 @@ private fun NavHostController.navigateGated(
     // target != route = dialihkan ke KUNCI (route == KUNCI sendiri bukan pengalihan).
     if (target != route) {
         pending.value = route
-        navigate(target)
+        // B5: terapkan options (mis. popUpTo) juga pada navigasi ke KUNCI, supaya
+        // entry seperti IZIN tidak tertinggal di back stack setelah PIN dibuka.
+        if (options != null) {
+            navigate(target, options)
+        } else {
+            navigate(target)
+        }
     } else if (options != null) {
         navigate(target, options)
     } else {
@@ -145,6 +158,38 @@ private fun ParentRouteGuard(
         }
     }
 }
+
+/**
+ * Memaksa wizard izin: setiap kali aplikasi tampil atau pindah layar, izin wajib yang
+ * kurang (termasuk yang dicabut belakangan) mengalihkan pengguna ke [Routes.IZIN].
+ */
+@Composable
+private fun RequiredPermissionGuard(navController: NavHostController) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var resumeCount by remember { mutableIntStateOf(0) }
+    DisposableEffect(lifecycleOwner) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) resumeCount++
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val currentEntry by navController.currentBackStackEntryAsState()
+    val route = currentEntry?.destination?.route
+    LaunchedEffect(route, resumeCount) {
+        val current = navController.currentBackStackEntry?.destination?.route ?: return@LaunchedEffect
+        if (isDebugCapture(context)) return@LaunchedEffect
+        if (RequiredPermissions.mustShowWizard(current, RequiredPermissions.missing(context))) {
+            navController.navigate(Routes.IZIN) { launchSingleTop = true }
+        }
+    }
+}
+
+/** Capture desain debug (`--es screen`) menampilkan layar apa adanya tanpa gerbang setup. */
+private fun isDebugCapture(context: Context): Boolean =
+    BuildConfig.DEBUG && (context as? Activity)?.intent?.getStringExtra(MainActivity.EXTRA_SCREEN) != null
 
 @Composable
 fun AppNav(
@@ -236,7 +281,8 @@ fun AppNav(
     }
 
     // T4: setelah process death tanpa sesi ortu, buang back stack yang di-restore
-    // dan mulai dari BERANDA. pending ikut dikosongkan agar unlock berikutnya netral.
+    // dan mulai dari SPLASH, yang meneruskan ke BERANDA hanya bila setup (PIN, izin,
+    // kalibrasi) sudah selesai. pending ikut dikosongkan agar unlock berikutnya netral.
     if (resetBackStackToBeranda) {
         LaunchedEffect(navController) {
             pending.value = null
@@ -247,7 +293,7 @@ fun AppNav(
                     launchSingleTop = true
                 }
             } else {
-                navController.navigate(Routes.BERANDA) {
+                navController.navigate(Routes.SPLASH) {
                     popUpTo(navController.graph.id) { inclusive = true }
                     launchSingleTop = true
                 }
@@ -256,6 +302,7 @@ fun AppNav(
     }
 
     ParentRouteGuard(navController = navController, pending = pending)
+    RequiredPermissionGuard(navController = navController)
 
     NavHost(navController = navController, startDestination = startDestination) {
         composable(Routes.SPLASH) {
@@ -268,13 +315,7 @@ fun AppNav(
             // Capture desain (--es screen) tidak boleh terjebak onboarding —
             // koordinasi dengan MainActivity yang men-set ParentSession.unlocked (T2).
             val debugCapture =
-                ParentSession.unlocked ||
-                    (
-                        BuildConfig.DEBUG &&
-                            (context as? android.app.Activity)
-                                ?.intent
-                                ?.getStringExtra(MainActivity.EXTRA_SCREEN) != null
-                    )
+                ParentSession.unlocked || isDebugCapture(context)
             SplashScreen(
                 onFinished = {
                     when {
@@ -433,15 +474,40 @@ fun AppNav(
             )
         }
         composable(Routes.IZIN) {
+            val context = LocalContext.current
+            // T6: kalibrasi ulang (focal sudah tersimpan) wajib PIN; kalibrasi
+            // pertama saat setup lolos tanpa gerbang.
+            // B5: launchSingleTop + popUpTo(KALIBRASI) mencegah entry KALIBRASI
+            // duplikat bila guard sudah menumpuk IZIN di atas kalibrasi berjalan.
+            val openCalibration = {
+                navController.navigateGated(Routes.KALIBRASI, pending) {
+                    popUpTo(Routes.KALIBRASI) { inclusive = true }
+                    launchSingleTop = true
+                }
+            }
             PermissionWizardScreen(
                 onNext = {
-                    // T6: kalibrasi ulang (focal sudah tersimpan) wajib PIN; kalibrasi
-                    // pertama saat setup lolos tanpa gerbang.
-                    navController.navigateGated(Routes.KALIBRASI, pending) {
-                        popUpTo(Routes.IZIN) { inclusive = true }
+                    when {
+                        !ParentSession.hasSavedFocal -> openCalibration()
+                        // Wizard dipaksa di tengah pemakaian: kembali ke layar semula.
+                        navController.previousBackStackEntry != null -> navController.popBackStack()
+                        else ->
+                            navController.navigate(Routes.BERANDA) {
+                                popUpTo(Routes.IZIN) { inclusive = true }
+                            }
                     }
                 },
-                onBack = { navController.popBackStack() },
+                onBack = {
+                    val canLeave =
+                        navController.previousBackStackEntry != null && RequiredPermissions.missing(context).isEmpty()
+                    if (canLeave) {
+                        navController.popBackStack()
+                    } else {
+                        // Izin belum lengkap: keluar dari aplikasi, bukan masuk ke layar lain.
+                        (context as? Activity)?.moveTaskToBack(true)
+                    }
+                },
+                onOpenCalibration = openCalibration,
             )
         }
         composable(Routes.KALIBRASI) {
@@ -466,6 +532,16 @@ fun AppNav(
                 // T6: kalibrasi TIDAK auto-start — tunggu CTA eksplisit di CalibrationScreen.
             }
 
+            val leaveCalibration = { fallback: String ->
+                if (navController.previousBackStackEntry != null) {
+                    navController.popBackStack()
+                } else {
+                    navController.navigate(fallback) {
+                        popUpTo(Routes.KALIBRASI) { inclusive = true }
+                    }
+                }
+            }
+
             CalibrationScreen(
                 faceHeightPx = state.faceHeightPx,
                 distanceCm = state.distanceCm,
@@ -475,18 +551,13 @@ fun AppNav(
                 onStart = { viewModel.startCalibration() },
                 onRetry = { viewModel.retryCalibration() },
                 onNext = {
-                    if (!navController.popBackStack()) {
-                        navController.navigate(Routes.BERANDA) {
-                            popUpTo(Routes.KALIBRASI) { inclusive = true }
-                        }
-                    }
+                    // Hanya boleh lanjut setelah progres 100% dan hasilnya tersimpan.
+                    if (state.isCalibrated) leaveCalibration(Routes.BERANDA)
                 },
                 onBack = {
-                    if (!navController.popBackStack()) {
-                        navController.navigate(Routes.BERANDA) {
-                            popUpTo(Routes.KALIBRASI) { inclusive = true }
-                        }
-                    }
+                    // Setup awal yang belum terkalibrasi mundur ke wizard izin, tidak ke Beranda.
+                    val calibrated = state.isCalibrated || ParentSession.hasSavedFocal
+                    leaveCalibration(if (calibrated) Routes.BERANDA else Routes.IZIN)
                 },
             )
         }

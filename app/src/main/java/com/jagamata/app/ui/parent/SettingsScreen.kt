@@ -76,6 +76,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jagamata.app.R
+import com.jagamata.app.data.PinPolicy
 import com.jagamata.app.data.SettingsRepository
 import com.jagamata.app.data.ThemeMode
 import com.jagamata.app.ui.components.JagaCard
@@ -423,25 +424,18 @@ fun SettingsScreen(
     if (showChangePinDialog) {
         ChangePinDialog(
             onDismiss = { showChangePinDialog = false },
-            onVerifyCurrent = { candidate ->
-                // A11/T3: verifikasi PIN lama memakai counter & lockout persisten
-                // yang sama dengan layar Kunci.
-                val lock = settingsRepo.pinLockoutState()
-                when {
-                    lock.isLockedOut -> PinCheckOutcome.LOCKED
-                    settingsRepo.verifyParentPin(candidate) -> {
-                        settingsRepo.resetPinAttempts()
-                        PinCheckOutcome.OK
-                    }
-                    else -> {
-                        settingsRepo.registerFailedPinAttempt()
-                        PinCheckOutcome.WRONG
-                    }
-                }
-            },
+            onVerifyCurrent = { verifyPinWithLockout(settingsRepo, it) },
             onSavePin = { newPin ->
-                viewModel.setParentPin(newPin)
-                Toast.makeText(context, context.getString(R.string.hc_settings_toast_pin_changed), Toast.LENGTH_SHORT).show()
+                // B3: Keystore gagal → PIN tidak disimpan, tampilkan error.
+                viewModel.setParentPin(newPin) { ok ->
+                    val msg =
+                        if (ok) {
+                            context.getString(R.string.hc_settings_toast_pin_changed)
+                        } else {
+                            context.getString(R.string.up_error_pin_storage)
+                        }
+                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                }
             },
         )
     }
@@ -508,15 +502,31 @@ fun SettingsScreen(
             viewModel = viewModel,
             onOpenPrivacy = onOpenPrivacy,
         )
+        Spacer(modifier = Modifier.height(24.dp))
+        UninstallProtectionCard(settingsRepo = settingsRepo)
         Spacer(modifier = Modifier.height(60.dp))
     }
 }
 
-/** Hasil verifikasi PIN lama pada dialog Ubah PIN (A11 — dengan guard lockout). */
-private enum class PinCheckOutcome { OK, WRONG, LOCKED }
+/** Hasil verifikasi PIN pada dialog pengaturan (A11 — dengan guard lockout). */
+internal enum class PinCheckOutcome { OK, WRONG, LOCKED }
 
-/** PIN lemah yang ditolak saat membuat/mengganti PIN (bekas PIN default yang sudah dihapus, T1). */
-private const val WEAK_PIN = "1234"
+/** A11/T3: verifikasi PIN dengan counter & lockout persisten yang sama dengan layar Kunci. */
+internal suspend fun verifyPinWithLockout(
+    settingsRepo: SettingsRepository,
+    candidate: String,
+): PinCheckOutcome =
+    when {
+        settingsRepo.pinLockoutState().isLockedOut -> PinCheckOutcome.LOCKED
+        settingsRepo.verifyParentPin(candidate) -> {
+            settingsRepo.resetPinAttempts()
+            PinCheckOutcome.OK
+        }
+        else -> {
+            settingsRepo.registerFailedPinAttempt()
+            PinCheckOutcome.WRONG
+        }
+    }
 
 /** Dialog untuk mengubah PIN Orang Tua (4-digit). */
 @Composable
@@ -617,8 +627,8 @@ private fun ChangePinDialog(
                         pin == currentPin -> {
                             errorMessage = context.getString(R.string.hc_settings_pin_err_same)
                         }
-                        pin == WEAK_PIN -> {
-                            errorMessage = context.getString(R.string.hc_settings_pin_err_weak, WEAK_PIN)
+                        PinPolicy.isWeak(pin) -> {
+                            errorMessage = context.getString(R.string.pin_error_weak)
                         }
                         else -> {
                             verifying = true
@@ -1007,7 +1017,7 @@ private fun ThresholdSlider(
 }
 
 @Composable
-private fun ToggleRow(
+internal fun ToggleRow(
     title: String,
     desc: String,
     checked: Boolean,

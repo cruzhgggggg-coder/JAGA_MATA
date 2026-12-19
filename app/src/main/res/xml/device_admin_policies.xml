@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sengaja tanpa uses-policies: admin hanya dipakai untuk mencegah uninstall,
+     bukan untuk wipe data, kunci layar, atau kebijakan sandi. -->
+<device-admin />

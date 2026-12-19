@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import com.jagamata.app.R
 import com.jagamata.app.data.TimeIntegrity
 import com.jagamata.app.detection.RiskLevel
+import com.jagamata.app.ui.components.BOTTOM_NAV_HEIGHT
 import com.jagamata.app.ui.components.BottomNavBar
 import com.jagamata.app.ui.components.JagaCard
 import com.jagamata.app.ui.components.KikoExpression
@@ -231,18 +232,19 @@ fun DashboardScreen(
         )
     }
 
-    Column(
+    // Nav di luar area scroll supaya selalu menempel di dasar layar.
+    Box(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .verticalScroll(rememberScrollState()),
+                .background(MaterialTheme.colorScheme.background),
     ) {
         Column(
             modifier =
                 Modifier
-                    .fillMaxWidth()
-                    .padding(start = 20.dp, end = 20.dp, top = 48.dp, bottom = 16.dp),
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 20.dp, end = 20.dp, top = 48.dp, bottom = BOTTOM_NAV_HEIGHT + 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             // Header: judul + sparkle, maskot Kiko free-standing di kanan
@@ -350,6 +352,7 @@ fun DashboardScreen(
             items = defaultBottomNavItems(),
             selectedIndex = 3,
             onSelect = onTab,
+            modifier = Modifier.align(Alignment.BottomCenter),
         )
     }
 }

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="up_admin_label">Perlindungan JagaMata</string>
+    <string name="up_admin_desc">Memberi peringatan dan mencatat percobaan hapus JagaMata tanpa izin orang tua. Tidak bisa menghapus data, mengunci layar, atau mengubah sandi HP.</string>
+    <string name="up_admin_explanation">JagaMata memakai akses ini untuk memperingatkan dan mencatat bila aplikasi akan dihapus tanpa PIN orang tua. Orang tua bisa mematikannya kapan saja dari Pengaturan JagaMata.</string>
+    <string name="up_switch_title">Cegah Penghapusan Aplikasi</string>
+    <string name="up_switch_desc">Menampilkan peringatan dan mencatat bila ada yang mencoba menghapus aplikasi. Mematikan dari aplikasi ini butuh PIN.</string>
+    <string name="up_limitation_note">Catatan jujur: Android tidak mengizinkan aplikasi memblokir uninstall sepenuhnya. Anak yang paham Pengaturan HP tetap bisa menghapus — tetapi peringatan akan muncul dan kejadiannya tercatat di aplikasi ini.</string>
+    <string name="up_tampered">Perlindungan dimatikan lewat Pengaturan HP pada %1$s, tanpa PIN. Nyalakan lagi.</string>
+    <!-- B7: format tanggal ringkasan (SimpleDateFormat) untuk baris up_tampered. -->
+    <string name="up_tampered_date_format">d MMM HH:mm</string>
+    <string name="up_error_pin_storage">Keystore perangkat bermasalah — PIN tidak bisa diamankan. Coba lagi setelah restart HP.</string>
+    <string name="up_uninstall">Nonaktifkan &amp; Uninstall</string>
+    <string name="up_pin_disable_title">Matikan perlindungan?</string>
+    <string name="up_pin_disable_desc">Masukkan PIN orang tua. Setelah ini aplikasi bisa dihapus siapa saja.</string>
+    <string name="up_pin_uninstall_title">Hapus JagaMata?</string>
+    <string name="up_pin_uninstall_desc">Masukkan PIN orang tua. Perlindungan dimatikan, lalu Android meminta konfirmasi hapus. Bila batal menghapus, nyalakan perlindungan lagi.</string>
+    <string name="up_confirm">Lanjut</string>
+    <string name="up_error_wrong_pin">PIN salah. Coba lagi.</string>
+    <string name="up_error_unsupported">HP ini tidak mendukung perlindungan uninstall.</string>
+    <string name="up_error_still_active">Perlindungan belum berhasil dimatikan. Coba lagi.</string>
+    <string name="up_disable_warning">JagaMata dijaga orang tua. Kalau perlindungan ini dimatikan di sini, kejadiannya dicatat di aplikasi.</string>
+    <string name="up_tamper_notif_title">Perlindungan JagaMata dimatikan</string>
+    <string name="up_tamper_notif_body">Seseorang mematikan perlindungan uninstall lewat Pengaturan HP tanpa PIN.</string>
+</resources>

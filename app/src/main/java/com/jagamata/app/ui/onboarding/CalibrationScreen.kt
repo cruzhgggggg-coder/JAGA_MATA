@@ -58,6 +58,7 @@ import com.jagamata.app.R
 import com.jagamata.app.ui.components.JagaCard
 import com.jagamata.app.ui.components.KikoExpression
 import com.jagamata.app.ui.components.KikoImage
+import com.jagamata.app.ui.components.PrimaryButton
 import com.jagamata.app.ui.parent.HeroSparkle
 import com.jagamata.app.ui.theme.BlueTintDeep
 import com.jagamata.app.ui.theme.Coral
@@ -118,7 +119,16 @@ fun CalibrationScreen(
             isCalibrated = isCalibrated,
             onStart = onStart,
             onRetry = onRetry,
-            onNext = onNext,
+            // B6: ActionCircle tidak lagi memanggil onNext saat calibrated —
+            // hanya PrimaryButton di bawah yang menjadi CTA "Lanjut" tunggal.
+            onNext = {},
+        )
+        Spacer(modifier = Modifier.height(18.dp))
+        PrimaryButton(
+            text = stringResource(if (isCalibrated) R.string.onboarding_next else R.string.calib_next_locked),
+            onClick = onNext,
+            enabled = isCalibrated,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
         )
         Spacer(modifier = Modifier.height(60.dp))
     }

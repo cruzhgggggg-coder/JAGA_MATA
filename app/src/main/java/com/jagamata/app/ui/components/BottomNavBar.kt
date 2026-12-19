@@ -23,6 +23,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 
+/** Tinggi bottom nav; konten scroll di belakangnya memakai nilai ini sebagai padding bawah. */
+val BOTTOM_NAV_HEIGHT = 100.dp
+
 /** Item tab pada BottomNavBar desain (Beranda · Pantau · Hadiah · Orang Tua). */
 data class BottomNavItem(
     val label: String,
@@ -50,7 +53,7 @@ fun BottomNavBar(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(100.dp)
+                    .height(BOTTOM_NAV_HEIGHT)
                     .padding(top = 12.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.Top,

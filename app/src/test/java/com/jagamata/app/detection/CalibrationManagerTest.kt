@@ -53,4 +53,30 @@ class CalibrationManagerTest {
         manager.reset()
         assertFalse(manager.isStable())
     }
+
+    @Test
+    fun `progres naik bertahap dan penuh tepat saat hasil keluar`() {
+        val manager = CalibrationManager()
+        assertEquals(0f, manager.progress(), 0.001f)
+        var time = 0L
+        var previous = -1f
+        while (manager.addSample(250f, time) == null) {
+            assertTrue(manager.progress() < 1f)
+            assertTrue(manager.progress() > previous)
+            previous = manager.progress()
+            time += 200L
+        }
+        assertEquals(1f, manager.progress(), 0.001f)
+    }
+
+    @Test
+    fun `progres turun saat wajah bergerak walau waktu terus berjalan`() {
+        val manager = CalibrationManager()
+        for (t in 0L..1200L step 200L) assertNull(manager.addSample(250f, t))
+        assertTrue(manager.progress() > 0.7f)
+        assertNull(manager.addSample(400f, 1400L))
+        assertEquals(0f, manager.progress(), 0.001f)
+        assertNull(manager.addSample(400f, 1600L))
+        assertTrue(manager.progress() < 0.2f)
+    }
 }
