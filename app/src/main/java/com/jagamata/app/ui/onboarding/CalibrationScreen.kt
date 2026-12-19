@@ -119,7 +119,9 @@ fun CalibrationScreen(
             isCalibrated = isCalibrated,
             onStart = onStart,
             onRetry = onRetry,
-            onNext = onNext,
+            // B6: ActionCircle tidak lagi memanggil onNext saat calibrated —
+            // hanya PrimaryButton di bawah yang menjadi CTA "Lanjut" tunggal.
+            onNext = {},
         )
         Spacer(modifier = Modifier.height(18.dp))
         PrimaryButton(

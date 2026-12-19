@@ -86,15 +86,23 @@ fun PermissionWizardScreen(
             ActivityResultContracts.RequestMultiplePermissions(),
         ) { results ->
             missing = RequiredPermissions.missing(context)
-            // Masih kurang setelah diminta: bila dialog Android tidak bisa muncul lagi,
-            // atau izinnya memang hanya ada di Pengaturan, langsung buka halamannya.
-            val next = RequiredPermission.entries.firstOrNull { it in tapped && it in missing }
-            val manifestName = next?.let(::runtimePermissionOf)
-            val canAskAgain =
-                manifestName != null &&
-                    results[manifestName] == false &&
-                    (context as? Activity)?.let { ActivityCompat.shouldShowRequestPermissionRationale(it, manifestName) } == true
-            if (next != null && !canAskAgain) RequiredPermissions.openSettings(context, next)
+            // B10: buka Settings untuk SEMUA izin yang masih kurang dan tidak bisa
+            // diminta lagi via dialog (bukan hanya yang pertama) — satu per satu
+            // agar tidak menumpuk activity Pengaturan.
+            val stillMissing = RequiredPermission.entries.filter { it in tapped && it in missing }
+            for (perm in stillMissing) {
+                val manifestName = runtimePermissionOf(perm)
+                val canAskAgain =
+                    manifestName != null &&
+                        results[manifestName] == false &&
+                        (context as? Activity)?.let {
+                            ActivityCompat.shouldShowRequestPermissionRationale(it, manifestName)
+                        } == true
+                if (!canAskAgain) {
+                    RequiredPermissions.openSettings(context, perm)
+                    break
+                }
+            }
         }
 
     fun request(targets: Set<RequiredPermission>) {

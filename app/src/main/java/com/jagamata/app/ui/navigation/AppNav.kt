@@ -97,7 +97,13 @@ private fun NavHostController.navigateGated(
     // target != route = dialihkan ke KUNCI (route == KUNCI sendiri bukan pengalihan).
     if (target != route) {
         pending.value = route
-        navigate(target)
+        // B5: terapkan options (mis. popUpTo) juga pada navigasi ke KUNCI, supaya
+        // entry seperti IZIN tidak tertinggal di back stack setelah PIN dibuka.
+        if (options != null) {
+            navigate(target, options)
+        } else {
+            navigate(target)
+        }
     } else if (options != null) {
         navigate(target, options)
     } else {
@@ -471,9 +477,11 @@ fun AppNav(
             val context = LocalContext.current
             // T6: kalibrasi ulang (focal sudah tersimpan) wajib PIN; kalibrasi
             // pertama saat setup lolos tanpa gerbang.
+            // B5: launchSingleTop + popUpTo(KALIBRASI) mencegah entry KALIBRASI
+            // duplikat bila guard sudah menumpuk IZIN di atas kalibrasi berjalan.
             val openCalibration = {
                 navController.navigateGated(Routes.KALIBRASI, pending) {
-                    popUpTo(Routes.IZIN) { inclusive = true }
+                    popUpTo(Routes.KALIBRASI) { inclusive = true }
                     launchSingleTop = true
                 }
             }

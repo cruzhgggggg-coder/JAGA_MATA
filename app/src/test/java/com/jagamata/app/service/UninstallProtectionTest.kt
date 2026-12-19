@@ -16,6 +16,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,7 +38,7 @@ class UninstallProtectionTest {
 
     @After
     fun tearDown() {
-        UninstallProtection.consumeAuthorization()
+        UninstallProtection.consumeAuthorization(context)
         unmockkObject(UninstallProtection)
     }
 
@@ -49,7 +50,7 @@ class UninstallProtectionTest {
     fun pencabutanLewatAplikasiBerhasilDanTidakDicatatSabotase() {
         activate()
         assertTrue(UninstallProtection.isActive(context))
-        assertTrue(runBlocking { UninstallProtection.deactivate(context) })
+        assertTrue(runBlocking { UninstallProtection.deactivate(context, pinVerified = true) })
         assertFalse(UninstallProtection.isActive(context))
         JagaDeviceAdminReceiver().onDisabled(context, Intent())
         Thread.sleep(300)
@@ -66,10 +67,32 @@ class UninstallProtectionTest {
     @Test
     fun otorisasiHanyaBerlakuSekali() {
         activate()
-        runBlocking { UninstallProtection.deactivate(context) }
+        runBlocking { UninstallProtection.deactivate(context, pinVerified = true) }
         JagaDeviceAdminReceiver().onDisabled(context, Intent())
         JagaDeviceAdminReceiver().onDisabled(context, Intent())
         coVerify(exactly = 1, timeout = 2_000) { UninstallProtection.recordTamper(any()) }
+    }
+
+    @Test
+    fun otorisasiTahanProcessDeathDenganGraceWindow() {
+        // B1: izin di-persist SEBELUM removeActiveAdmin — simulasi receiver yang
+        // baru diproses setelah proses sempat "mati" (flag in-memory hilang).
+        activate()
+        runBlocking { UninstallProtection.deactivate(context, pinVerified = true) }
+        // Konsumsi dari "proses baru" (SharedPreferences, bukan memori).
+        assertTrue(UninstallProtection.consumeAuthorization(context))
+    }
+
+    @Test
+    fun deactivateTanpaPinDitolak() {
+        activate()
+        try {
+            runBlocking { UninstallProtection.deactivate(context, pinVerified = false) }
+            fail("deactivate tanpa pinVerified harus gagal (B9)")
+        } catch (e: IllegalStateException) {
+            // diharapkan
+        }
+        assertTrue("proteksi tetap aktif", UninstallProtection.isActive(context))
     }
 
     @Test

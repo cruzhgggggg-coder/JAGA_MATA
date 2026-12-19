@@ -78,7 +78,7 @@ internal fun UninstallProtectionCard(settingsRepo: SettingsRepository) {
             onVerified = {
                 pendingAction = null
                 scope.launch {
-                    val removed = UninstallProtection.deactivate(context)
+                    val removed = UninstallProtection.deactivate(context, pinVerified = true)
                     active = !removed
                     when {
                         !removed -> toast(context, R.string.up_error_still_active)
@@ -104,7 +104,12 @@ internal fun UninstallProtectionCard(settingsRepo: SettingsRepository) {
             },
         )
         if (!active && tamperedAt > 0L) {
-            val time = remember(tamperedAt) { SimpleDateFormat("d MMM HH:mm", Locale("id")).format(Date(tamperedAt)) }
+            // B7: format tanggal dari resource, Locale.forLanguageTag (bukan Locale("id")).
+            val time =
+                remember(tamperedAt) {
+                    val pattern = context.getString(R.string.up_tampered_date_format)
+                    SimpleDateFormat(pattern, Locale.forLanguageTag("id")).format(Date(tamperedAt))
+                }
             Text(
                 text = stringResource(R.string.up_tampered, time),
                 style = MaterialTheme.typography.bodySmall,

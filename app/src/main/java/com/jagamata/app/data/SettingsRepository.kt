@@ -155,6 +155,8 @@ class SettingsRepository(private val context: Context) : TimeAnchorStore {
 
     suspend fun setParentPin(pin: String) {
         val salt = System.currentTimeMillis().toString()
+        // B3: fail-closed — hash polos tidak boleh tersimpan diam-diam. Bila Keystore
+        // gagal, lempar PinStorageException dan pemanggil (UI) menampilkan error.
         val hash = withContext(Dispatchers.IO) { pinCipher.encrypt(hashPin(pin, salt)) }
         // Salt + hash harus satu transaksi: dua write terpisah bisa menyisakan
         // salt baru + hash lama jika proses mati di tengah (PIN tidak bisa diverifikasi).
@@ -174,7 +176,10 @@ class SettingsRepository(private val context: Context) : TimeAnchorStore {
         val salt = context.dataStore.data.first()[KEY_PIN_SALT]
         val matches = pinMatches(pin, salt, withContext(Dispatchers.IO) { pinCipher.decrypt(stored) })
         // PIN dari versi lama masih berupa hash polos: enkripsi begitu terbukti benar.
-        if (matches && !pinCipher.isEncrypted(stored)) setParentPin(pin)
+        // B3: bila Keystore gagal, migrasi ditunda — hash lama tetap dipakai, jangan throw.
+        if (matches && !pinCipher.isEncrypted(stored)) {
+            runCatching { setParentPin(pin) }
+        }
         return matches
     }
 

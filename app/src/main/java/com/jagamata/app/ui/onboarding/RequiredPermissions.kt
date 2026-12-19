@@ -17,13 +17,18 @@ enum class RequiredPermission { CAMERA, NOTIFICATION, OVERLAY }
 
 /** Pemeriksa izin wajib + pembuka halaman Pengaturan Android yang sesuai. */
 object RequiredPermissions {
-    /** Rute yang tetap boleh tampil tanpa izin lengkap (setup awal, PIN, dan alat debug). */
+    /**
+     * Rute yang tetap boleh tampil tanpa izin lengkap (setup awal, PIN, dan alat debug).
+     * B4: [Routes.KALIBRASI] ikut exempt — izin yang dicabut di tengah kalibrasi tidak
+     * boleh melempar pengguna ke wizard dan membuang progres kalibrasi.
+     */
     private val EXEMPT_ROUTES =
         setOf(
             Routes.SPLASH,
             Routes.ONBOARDING,
             Routes.IZIN,
             Routes.KUNCI,
+            Routes.KALIBRASI,
             Routes.OVERLAY_DITOLAK,
             Routes.DEBUG_GALLERY,
         )

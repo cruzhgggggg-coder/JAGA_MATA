@@ -4,7 +4,9 @@ import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.net.Uri
+import android.os.SystemClock
 import com.jagamata.app.R
 import com.jagamata.app.data.AppDatabase
 import com.jagamata.app.data.SettingsRepository
@@ -24,14 +26,22 @@ object UninstallProtection {
     private const val DEACTIVATE_TIMEOUT_MS = 3_000L
     private const val DEACTIVATE_POLL_MS = 50L
 
-    /** True sejak [deactivate] dipanggil sampai receiver menerimanya, supaya tidak dianggap sabotase. */
-    @Volatile
-    private var removalAuthorized: Boolean = false
+    /**
+     * B1: izin pencabutan di-persist dengan cap waktu (SharedPreferences, sinkron untuk
+     * receiver broadcast) dan grace window — tahan process death antara [deactivate]
+     * dan callback [JagaDeviceAdminReceiver.onDisabled].
+     */
+    private const val AUTH_PREFS = "jagamata_uninstall_auth"
+    private const val KEY_REMOVAL_AUTH_AT_MS = "removal_auth_at_elapsed"
+    private const val AUTH_GRACE_MS = 30_000L
 
     private fun component(context: Context) = ComponentName(context, JagaDeviceAdminReceiver::class.java)
 
     private fun policyManager(context: Context): DevicePolicyManager? =
         context.getSystemService(Context.DEVICE_POLICY_SERVICE) as? DevicePolicyManager
+
+    private fun authPrefs(context: Context): SharedPreferences =
+        context.applicationContext.getSharedPreferences(AUTH_PREFS, Context.MODE_PRIVATE)
 
     fun isActive(context: Context): Boolean = policyManager(context)?.isAdminActive(component(context)) == true
 
@@ -46,27 +56,60 @@ object UninstallProtection {
     /**
      * Cabut Device Admin. Panggil hanya setelah PIN orang tua terverifikasi.
      * Pencabutan berjalan asinkron di sistem, jadi ditunggu sampai benar-benar nonaktif.
+     * @param pinVerified B9: bukti bahwa PIN sudah diverifikasi oleh UI (defense-in-depth).
      * @return true bila perlindungan sudah nonaktif.
      */
-    suspend fun deactivate(context: Context): Boolean {
+    suspend fun deactivate(
+        context: Context,
+        pinVerified: Boolean = false,
+    ): Boolean {
+        if (!pinVerified) {
+            error("deactivate() hanya boleh dipanggil setelah PIN orang tua terverifikasi (B9)")
+        }
         if (!isActive(context)) return true
-        removalAuthorized = true
+        // B1: persist izin SEBELUM removeActiveAdmin — proses boleh mati kapan saja.
+        markRemovalAuthorized(context)
         policyManager(context)?.removeActiveAdmin(component(context))
         withTimeoutOrNull(DEACTIVATE_TIMEOUT_MS) {
             while (isActive(context)) delay(DEACTIVATE_POLL_MS)
         }
         val removed = !isActive(context)
         // Gagal dicabut: pencabutan berikutnya dari Pengaturan tetap harus tercatat.
-        if (!removed) removalAuthorized = false
+        if (!removed) clearRemovalAuthorization(context)
         return removed
     }
 
-    /** Izin pencabutan hanya berlaku sekali. @return true bila pencabutan ini sah (lewat PIN). */
-    fun consumeAuthorization(): Boolean = removalAuthorized.also { removalAuthorized = false }
+    /**
+     * B1: izin pencabutan hanya berlaku satu kali dan kedaluwarsa dalam [AUTH_GRACE_MS].
+     * Persist di SharedPreferences supaya selamat bila proses mati sebelum broadcast
+     * [onDisabled] terproses; bila kedaluwarsa, pencabutan dianggap sabotase.
+     * @return true bila pencabutan ini sah (lewat PIN, dalam grace window).
+     */
+    fun consumeAuthorization(context: Context): Boolean {
+        val prefs = authPrefs(context)
+        val at = prefs.getLong(KEY_REMOVAL_AUTH_AT_MS, 0L)
+        // Atomic read-then-clear: SharedPreferences tidak menjamin atomic multi-key,
+        // tapi remove() adalah langkah tunggal yang idempoten untuk sekali pakai.
+        prefs.edit().remove(KEY_REMOVAL_AUTH_AT_MS).commit()
+        if (at <= 0L) return false
+        val age = SystemClock.elapsedRealtime() - at
+        return age in 0L..AUTH_GRACE_MS
+    }
+
+    private fun markRemovalAuthorized(context: Context) {
+        authPrefs(context)
+            .edit()
+            .putLong(KEY_REMOVAL_AUTH_AT_MS, SystemClock.elapsedRealtime())
+            .commit()
+    }
+
+    private fun clearRemovalAuthorization(context: Context) {
+        authPrefs(context).edit().remove(KEY_REMOVAL_AUTH_AT_MS).commit()
+    }
 
     /** Perlindungan menyala (lagi): hapus jejak sabotase dan izin pencabutan yang tersisa. */
     suspend fun onActivated(context: Context) {
-        removalAuthorized = false
+        clearRemovalAuthorization(context)
         SettingsRepository(context).setProtectionTamperedAt(0L)
     }
 

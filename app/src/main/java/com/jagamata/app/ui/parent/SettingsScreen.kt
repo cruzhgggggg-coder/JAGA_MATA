@@ -426,8 +426,16 @@ fun SettingsScreen(
             onDismiss = { showChangePinDialog = false },
             onVerifyCurrent = { verifyPinWithLockout(settingsRepo, it) },
             onSavePin = { newPin ->
-                viewModel.setParentPin(newPin)
-                Toast.makeText(context, context.getString(R.string.hc_settings_toast_pin_changed), Toast.LENGTH_SHORT).show()
+                // B3: Keystore gagal → PIN tidak disimpan, tampilkan error.
+                viewModel.setParentPin(newPin) { ok ->
+                    val msg =
+                        if (ok) {
+                            context.getString(R.string.hc_settings_toast_pin_changed)
+                        } else {
+                            context.getString(R.string.up_error_pin_storage)
+                        }
+                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                }
             },
         )
     }

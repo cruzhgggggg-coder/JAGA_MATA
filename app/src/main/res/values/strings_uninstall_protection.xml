@@ -6,6 +6,9 @@
     <string name="up_switch_title">Cegah Penghapusan Aplikasi</string>
     <string name="up_switch_desc">Tombol uninstall dikunci sampai orang tua mematikannya dengan PIN.</string>
     <string name="up_tampered">Perlindungan dimatikan lewat Pengaturan HP pada %1$s, tanpa PIN. Nyalakan lagi.</string>
+    <!-- B7: format tanggal ringkasan (SimpleDateFormat) untuk baris up_tampered. -->
+    <string name="up_tampered_date_format">d MMM HH:mm</string>
+    <string name="up_error_pin_storage">Keystore perangkat bermasalah — PIN tidak bisa diamankan. Coba lagi setelah restart HP.</string>
     <string name="up_uninstall">Nonaktifkan &amp; Uninstall</string>
     <string name="up_pin_disable_title">Matikan perlindungan?</string>
     <string name="up_pin_disable_desc">Masukkan PIN orang tua. Setelah ini aplikasi bisa dihapus siapa saja.</string>

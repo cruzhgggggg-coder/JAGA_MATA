@@ -29,7 +29,8 @@ class JagaDeviceAdminReceiver : DeviceAdminReceiver() {
         context: Context,
         intent: Intent,
     ) {
-        if (UninstallProtection.consumeAuthorization()) return
+        // B1: konsumsi izin persisten (grace window) — tahan process death.
+        if (UninstallProtection.consumeAuthorization(context)) return
         runAsync { UninstallProtection.recordTamper(context.applicationContext) }
     }
 

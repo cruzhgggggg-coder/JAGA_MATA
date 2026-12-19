@@ -26,12 +26,22 @@ class PinPolicyTest {
     }
 
     @Test
+    fun polaKeypadLengkapDitolak() {
+        // B8: semua permutasi sudut keypad (1-3-7-9) + garis lurus 4 titik (2-5-8-0).
+        listOf("1937", "1379", "7391", "3917", "3179", "7139", "9317", "7931", "3971", "9713", "1793", "1973")
+            .forEach { assertTrue("sudut $it", PinPolicy.isWeak(it)) }
+        listOf("2580", "0852", "8520", "5208", "2085", "2850", "5802", "0258")
+            .forEach { assertTrue("garis $it", PinPolicy.isWeak(it)) }
+    }
+
+    @Test
     fun formatSalahDitolak() {
         listOf("", "482", "48271", "48a7").forEach { assertTrue(it, PinPolicy.isWeak(it)) }
     }
 
     @Test
     fun pinAcakDiterima() {
-        listOf("4827", "7306", "9153", "6094", "8285").forEach { assertFalse(it, PinPolicy.isWeak(it)) }
+        // 8285 sengaja dihapus: 2-5-8 berada pada garis vertikal keypad (B8 menolaknya).
+        listOf("4827", "7306", "9153", "6094", "3816", "4729").forEach { assertFalse(it, PinPolicy.isWeak(it)) }
     }
 }

@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 import java.security.KeyStoreException
 import javax.crypto.KeyGenerator
@@ -42,8 +43,14 @@ class PinHashCipherTest {
     }
 
     @Test
-    fun keystoreBermasalahTidakMenggagalkanPembuatanPin() {
+    fun keystoreBermasalahTidakMenyimpanHashPolos() {
+        // B3: fail-closed — encrypt melempar, TIDAK jatuh ke hash polos.
         val broken = PinHashCipher { throw KeyStoreException("rusak") }
-        assertEquals(hash, broken.decrypt(broken.encrypt(hash)))
+        try {
+            broken.encrypt(hash)
+            fail("encrypt harus melempar PinStorageException saat Keystore bermasalah")
+        } catch (e: PinStorageException) {
+            // diharapkan
+        }
     }
 }

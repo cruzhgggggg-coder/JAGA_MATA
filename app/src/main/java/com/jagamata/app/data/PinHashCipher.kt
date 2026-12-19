@@ -12,15 +12,22 @@ import javax.crypto.spec.GCMParameterSpec
  * Enkripsi AES-GCM untuk hash PIN dengan kunci di Android Keystore. Hash PIN 4 digit mudah
  * di-brute-force bila file pengaturannya bocor; kunci Keystore tidak bisa ikut disalin.
  * Pengganti EncryptedSharedPreferences, yang sudah deprecated.
+ *
+ * B2: [keystoreKey] disinkronkan — dua pembuatan kunci bersamaan bisa menimpa alias
+ * sehingga ciphertext lama tidak terbuka.
+ * B3: fallback enkripsi TIDAK lagi menyimpan hash polos diam-diam; [encrypt] melempar
+ * [PinStorageException] dan pemanggil memutuskan (fail-closed).
  */
 class PinHashCipher(private val keyProvider: () -> SecretKey = { keystoreKey() }) {
-    /** Nilai siap simpan. Bila Keystore perangkat bermasalah, hash disimpan apa adanya agar PIN tetap bisa dibuat. */
+    /** Nilai siap simpan. Melempar [PinStorageException] bila Keystore perangkat bermasalah. */
     fun encrypt(hash: String): String =
-        runCatching {
+        try {
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.ENCRYPT_MODE, keyProvider())
             PREFIX + toHex(cipher.iv) + SEPARATOR + toHex(cipher.doFinal(hash.toByteArray(Charsets.UTF_8)))
-        }.getOrDefault(hash)
+        } catch (t: Throwable) {
+            throw PinStorageException("Enkripsi hash PIN gagal", t)
+        }
 
     /** Hash asli; nilai lama tanpa enkripsi dikembalikan apa adanya, data rusak menjadi "" (semua PIN ditolak). */
     fun decrypt(stored: String): String {
@@ -47,18 +54,29 @@ class PinHashCipher(private val keyProvider: () -> SecretKey = { keystoreKey() }
         const val KEYSTORE = "AndroidKeyStore"
         const val KEY_ALIAS = "jagamata_parent_pin"
 
+        private val keyLock = Any()
+
+        /** B2: sinkron — cek-then-act pada alias Keystore tidak boleh balapan. */
         fun keystoreKey(): SecretKey {
-            val keyStore = KeyStore.getInstance(KEYSTORE).apply { load(null) }
-            (keyStore.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
-            val spec =
-                KeyGenParameterSpec.Builder(KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                    .build()
-            return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE).run {
-                init(spec)
-                generateKey()
+            synchronized(keyLock) {
+                val keyStore = KeyStore.getInstance(KEYSTORE).apply { load(null) }
+                (keyStore.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
+                val spec =
+                    KeyGenParameterSpec.Builder(KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                        .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                        .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                        .build()
+                return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE).run {
+                    init(spec)
+                    generateKey()
+                }
             }
         }
     }
 }
+
+/** Enkripsi/hash PIN tidak bisa diamankan ke penyimpanan perangkat. */
+class PinStorageException(
+    message: String,
+    cause: Throwable? = null,
+) : Exception(message, cause)

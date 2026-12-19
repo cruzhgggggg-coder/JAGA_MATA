@@ -7,7 +7,7 @@ import org.junit.Test
 
 class RequiredPermissionsTest {
     private val appRoutes =
-        listOf(Routes.BERANDA, Routes.PANTAU_LIVE, Routes.HADIAH, Routes.DASHBOARD, Routes.SETTINGS, Routes.KALIBRASI)
+        listOf(Routes.BERANDA, Routes.PANTAU_LIVE, Routes.HADIAH, Routes.DASHBOARD, Routes.SETTINGS)
 
     @Test
     fun satuIzinKurangMemaksaWizardDiSemuaLayarAplikasi() {
@@ -27,6 +27,17 @@ class RequiredPermissionsTest {
     fun wizardDanSetupAwalTidakDialihkanAgarTidakLooping() {
         listOf(Routes.SPLASH, Routes.ONBOARDING, Routes.IZIN, Routes.KUNCI).forEach {
             assertFalse(it, RequiredPermissions.mustShowWizard(it, RequiredPermission.entries.toSet()))
+        }
+    }
+
+    @Test
+    fun kalibrasiTidakDialihkanAgarProgresTidakHilang() {
+        // B4: izin yang dicabut di tengah kalibrasi tidak boleh membuang progres.
+        RequiredPermission.entries.forEach { permission ->
+            assertFalse(
+                "$permission di kalibrasi",
+                RequiredPermissions.mustShowWizard(Routes.KALIBRASI, setOf(permission)),
+            )
         }
     }
 }

@@ -72,8 +72,18 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { settings.setSafeBannerEnabled(value) }
     }
 
-    fun setParentPin(pin: String) {
-        viewModelScope.launch { settings.setParentPin(pin) }
+    /**
+     * Simpan PIN baru. @return false bila Keystore bermasalah (B3, fail-closed) —
+     * hash polos tidak disimpan, pengguna diminta mencoba lagi.
+     */
+    fun setParentPin(
+        pin: String,
+        onResult: (Boolean) -> Unit = {},
+    ) {
+        viewModelScope.launch {
+            val ok = runCatching { settings.setParentPin(pin) }.isSuccess
+            onResult(ok)
+        }
     }
 
     fun verifyParentPin(

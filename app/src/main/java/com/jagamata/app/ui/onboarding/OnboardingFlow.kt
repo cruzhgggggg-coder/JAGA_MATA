@@ -186,11 +186,11 @@ fun OnboardingFlow(onDone: () -> Unit) {
         else ->
             CreatePinStep(
                 onCreated = { newPin ->
-                    scope.launch {
-                        settingsRepo.setParentPin(newPin)
-                        settingsRepo.setOnboardingDone(true)
-                        onDone()
-                    }
+                    // B3: setParentPin melempar PinStorageException bila Keystore gagal;
+                    // CreatePinStep menangkapnya dan menampilkan error ke pengguna.
+                    settingsRepo.setParentPin(newPin)
+                    settingsRepo.setOnboardingDone(true)
+                    onDone()
                 },
             )
     }
@@ -208,15 +208,18 @@ private fun ageForBucket(bucket: String): Int =
 /**
  * Langkah wajib "Buat PIN Orang Tua (4 digit)" (T1) — halaman terakhir onboarding,
  * tidak punya tombol Lewati. Menolak PIN berpola lemah ([PinPolicy]) dan non-digit ASCII.
+ * [onCreated] suspend: bisa melempar [com.jagamata.app.data.PinStorageException] (B3).
  */
 @Composable
-private fun CreatePinStep(onCreated: (String) -> Unit) {
+private fun CreatePinStep(onCreated: suspend (String) -> Unit) {
+    val scope = rememberCoroutineScope()
     var pin by remember { mutableStateOf("") }
     var confirmPin by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     val errLength = stringResource(R.string.pin_error_length)
     val errMismatch = stringResource(R.string.pin_error_mismatch)
     val errWeak = stringResource(R.string.pin_error_weak)
+    val errStorage = stringResource(R.string.up_error_pin_storage)
 
     Column(
         modifier =
@@ -287,7 +290,16 @@ private fun CreatePinStep(onCreated: (String) -> Unit) {
                     pin.length != 4 || confirmPin.length != 4 -> errorMessage = errLength
                     pin != confirmPin -> errorMessage = errMismatch
                     PinPolicy.isWeak(pin) -> errorMessage = errWeak
-                    else -> onCreated(pin)
+                    else ->
+                        scope.launch {
+                            val result =
+                                runCatching { onCreated(pin) }
+                                    .onFailure {
+                                        // B3: Keystore gagal — hash polos tidak tersimpan, minta coba lagi.
+                                        errorMessage = errStorage
+                                    }
+                            if (result.isSuccess) errorMessage = null
+                        }
                 }
             },
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
