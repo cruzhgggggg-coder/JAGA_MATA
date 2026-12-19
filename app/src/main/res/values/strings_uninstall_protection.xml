@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="up_admin_label">Perlindungan JagaMata</string>
-    <string name="up_admin_desc">Mencegah anak menghapus JagaMata tanpa izin orang tua. Tidak bisa menghapus data, mengunci layar, atau mengubah sandi HP.</string>
-    <string name="up_admin_explanation">JagaMata memakai akses ini hanya untuk mencegah aplikasi dihapus anak tanpa PIN orang tua. Orang tua bisa mematikannya kapan saja dari Pengaturan JagaMata.</string>
+    <string name="up_admin_desc">Memberi peringatan dan mencatat percobaan hapus JagaMata tanpa izin orang tua. Tidak bisa menghapus data, mengunci layar, atau mengubah sandi HP.</string>
+    <string name="up_admin_explanation">JagaMata memakai akses ini untuk memperingatkan dan mencatat bila aplikasi akan dihapus tanpa PIN orang tua. Orang tua bisa mematikannya kapan saja dari Pengaturan JagaMata.</string>
     <string name="up_switch_title">Cegah Penghapusan Aplikasi</string>
-    <string name="up_switch_desc">Tombol uninstall dikunci sampai orang tua mematikannya dengan PIN.</string>
+    <string name="up_switch_desc">Menampilkan peringatan dan mencatat bila ada yang mencoba menghapus aplikasi. Mematikan dari aplikasi ini butuh PIN.</string>
+    <string name="up_limitation_note">Catatan jujur: Android tidak mengizinkan aplikasi memblokir uninstall sepenuhnya. Anak yang paham Pengaturan HP tetap bisa menghapus — tetapi peringatan akan muncul dan kejadiannya tercatat di aplikasi ini.</string>
     <string name="up_tampered">Perlindungan dimatikan lewat Pengaturan HP pada %1$s, tanpa PIN. Nyalakan lagi.</string>
     <!-- B7: format tanggal ringkasan (SimpleDateFormat) untuk baris up_tampered. -->
     <string name="up_tampered_date_format">d MMM HH:mm</string>

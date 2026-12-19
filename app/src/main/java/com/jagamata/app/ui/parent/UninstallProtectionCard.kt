@@ -116,6 +116,12 @@ internal fun UninstallProtectionCard(settingsRepo: SettingsRepository) {
                 color = Coral,
             )
         }
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.up_limitation_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Spacer(modifier = Modifier.height(12.dp))
         OutlinedButton(
             onClick = { pendingAction = ProtectedAction.UNINSTALL },
